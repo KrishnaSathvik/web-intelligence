@@ -87,7 +87,7 @@ export const Help = () => {
             </div>
           ))}
         </div>
-        <p className="m s" style={{ marginTop: 20 }}>
+        <p className="m s only-desk" style={{ marginTop: 20 }}>
           Press Command K or Control K anywhere in {me.app} to find something.
         </p>
       </div>

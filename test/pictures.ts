@@ -90,7 +90,7 @@ for (const theme of ['light', 'dark'] as const)
         const own = (e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
         for (const row of document.querySelectorAll('.tr, .kv, .row, .between')) {
           if (!row.offsetParent) continue;
-          const t = [...row.querySelectorAll('*')].filter((e) => own(e) && e.offsetParent && !e.closest('.sr, .over, .code')).map((e) => [e, e.getBoundingClientRect()]).filter((x) => x[1].width > 4);
+          const t = [...row.querySelectorAll('*')].filter((e) => own(e) && e.offsetParent && !e.closest('.sr, .over, .code')).map((e) => { const r = e.getBoundingClientRect(), c = e.closest('.cut')?.getBoundingClientRect(); return [e, c ? { left: r.left, top: r.top, bottom: r.bottom, right: Math.min(r.right, c.right), width: Math.min(r.right, c.right) - r.left } : r]; }).filter((x) => x[1].width > 4);
           for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) {
             const [a, x] = t[i], [b, y] = t[j];
             if (a.contains(b) || b.contains(a)) continue;

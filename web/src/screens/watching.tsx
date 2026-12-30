@@ -524,10 +524,7 @@ export const WatchOne = ({ id }: { id: string }) => {
   };
   return (
     <Screen
-      path={[
-        ['Watching', '/watching'],
-        ['Pages', '/watching?tab=pages'],
-      ]}
+      path={[['Watching', '/watching?tab=pages']]}
       title={w.name}
       as="loose"
       most="md"

@@ -352,7 +352,7 @@ export const Keys = () => {
           A key lets another app use this one. Give each app its own, so you can switch one off without breaking the rest.
         </Empty>
       ) : (
-        <div className="table">
+        <div className="table keys">
           <div className="tr th" style={{ gridTemplateColumns: KC }}>
             <span>Name</span>
             <span>This month</span>

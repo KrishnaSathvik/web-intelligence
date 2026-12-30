@@ -212,7 +212,7 @@ const Table = ({ c, a, cite }: { c: any; a: any; cite: (l: number[]) => ReactNod
         <thead>
           <tr>
             {c.columns.map((h: string, j: number) => (
-              <th key={h} style={j === col ? { minWidth: 170 } : undefined}>
+              <th key={h} className={j === col ? 'amounts' : undefined}>
                 {h}
               </th>
             ))}

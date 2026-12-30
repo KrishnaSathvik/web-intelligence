@@ -485,7 +485,7 @@ export const Pictures = ({ id }: { id: string }) => {
           <NeedsBrowser what="Taking pictures" />
         ) : (
           <>
-            <div className="between" style={{ marginBottom: 16 }}>
+            <div className="between wraps" style={{ marginBottom: 16 }}>
               <Seg
                 label="Screen"
                 list={[

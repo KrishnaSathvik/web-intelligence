@@ -35,7 +35,9 @@ CREATE TABLE IF NOT EXISTS watches(
 CREATE TABLE IF NOT EXISTS changes(
   id TEXT PRIMARY KEY, watch_id TEXT, page_id TEXT, at INTEGER NOT NULL, title TEXT NOT NULL, detail TEXT NOT NULL, before_id TEXT, after_id TEXT, seen INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS changes_at ON changes(at DESC);
-CREATE TABLE IF NOT EXISTS hooks(id TEXT PRIMARY KEY, name TEXT, url TEXT NOT NULL, secret TEXT NOT NULL, events TEXT NOT NULL, state TEXT NOT NULL, created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS notices(id TEXT PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT, link TEXT, seen INTEGER DEFAULT 0);
+CREATE INDEX IF NOT EXISTS notices_at ON notices(at DESC);
+CREATE TABLE IF NOT EXISTS hooks(id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT, url TEXT NOT NULL, secret TEXT NOT NULL, events TEXT NOT NULL, state TEXT NOT NULL, created INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS deliveries(id TEXT PRIMARY KEY, hook_id TEXT NOT NULL REFERENCES hooks(id) ON DELETE CASCADE, event TEXT NOT NULL, body TEXT NOT NULL, state TEXT NOT NULL, status INTEGER, tries INTEGER DEFAULT 0, next_at INTEGER, at INTEGER NOT NULL, error TEXT);
 CREATE TABLE IF NOT EXISTS collections(id TEXT PRIMARY KEY, name TEXT NOT NULL, color TEXT NOT NULL, created INTEGER NOT NULL, refresh INTEGER DEFAULT 0, refreshed INTEGER);
 CREATE TABLE IF NOT EXISTS collection_items(collection_id TEXT NOT NULL REFERENCES collections(id) ON DELETE CASCADE, page_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE, added INTEGER NOT NULL, PRIMARY KEY(collection_id, page_id));
@@ -79,7 +81,7 @@ export const json = <T = any>(s: unknown, or: T): T => { try { return s ? JSON.p
 
 export const DEFAULTS = {
   limitOn: true, limit: 1000, monthly: 0 /* 0 = the number in config */, savedCopyMinutes: 60, keepDays: 0, keepNothing: false,
-  followRobots: true, language: '', theme: 'system', tz: '', weekStart: 0, paused: false,
+  followRobots: true, language: '', theme: 'system', paused: false, visitors: false, welcomed: false,
 };
 export type Settings = typeof DEFAULTS;
 export const settings = (): Settings => {

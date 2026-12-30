@@ -51,6 +51,46 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'pictures-${{ matrix.set }}', path: pictures, retention-days: 14 }
+  # Presses every button on every screen and writes down what each one did. Only when a commit message asks for it.
+  walk:
+    if: contains(github.event.head_commit.message, 'press every button')
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        on: [computer, phone]
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: |
+          export TZ=America/Denver
+          IDS=$PWD/ids.json PORT=4310 nohup npx tsx test/demo.ts > full.log 2>&1 &
+          PORT=4311 nohup npx tsx test/demo.ts --empty > empty.log 2>&1 &
+          for i in $(seq 60); do [ -f ids.json ] && curl -sf localhost:4311/healthz && exit 0; sleep 1; done
+          cat full.log empty.log; exit 1
+      - run: ONLY=${{ matrix.on }} IDS=$PWD/ids.json timeout 1300 npx tsx test/walk.ts
+  # Reads a few real public pages, one at a time, the way a person starting the app would. Only when a commit message asks for it.
+  real:
+    if: contains(github.event.head_commit.message, 'read real websites')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm install
+      - run: npm run setup:browser
+      - run: |
+          env -u BROWSER_PATH nohup npm start > app.log 2>&1 &
+          for i in $(seq 60); do curl -sf localhost:4310/healthz && exit 0; sleep 1; done
+          cat app.log; exit 1
+      - run: timeout 500 npx tsx test/real.ts
+      - if: always()
+        run: tail -40 app.log
   # Keeps the newest set in docs/screens. Runs only when a commit message says "retake the pictures".
   # They show the sample websites and made-up names, never anything real.
   save:

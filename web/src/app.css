@@ -94,6 +94,7 @@
 }
 html {
   -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 84px;
   background: var(--under);
 }
 body {
@@ -331,13 +332,18 @@ svg {
 .app {
   min-height: 100svh;
 }
+/* stays put and wears the same fade as what's behind it, so a screen slides under it and never shows through the menu */
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 37;
   display: flex;
   justify-content: space-between;
   align-items: center;
   height: 72px;
   padding: 0 24px;
   gap: 12px;
+  background: var(--fade) 0 0 / 100% 100vh no-repeat;
 }
 .brand {
   display: inline-flex;
@@ -3574,8 +3580,10 @@ mark {
     display: none !important;
   }
   .topbar {
+    position: static;
     height: 60px;
     padding: 0 14px 0 16px;
+    background: none;
   }
   .brand {
     max-width: 40vw;
@@ -3587,16 +3595,25 @@ mark {
     padding: 0 12px 0 8px;
   }
   .app > .main {
-    padding: 0 8px calc(104px + env(safe-area-inset-bottom));
+    padding: 0 8px calc(84px + env(safe-area-inset-bottom));
   }
+  /* down to the edge of the screen, so nothing shows through it or under it */
   .navpill {
+    left: 0;
+    right: 0;
     top: auto;
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    padding: 6px;
+    bottom: 0;
+    transform: none;
+    justify-content: space-around;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
     gap: 0;
-    box-shadow: var(--float);
-    max-width: calc(100vw - 16px);
-    background: color-mix(in srgb, var(--pan) 95%, transparent);
+    border-radius: 24px 24px 0 0;
+    box-shadow:
+      0 -1px 0 var(--line),
+      0 -14px 30px -18px rgba(10, 58, 64, 0.5);
+    background: var(--pan);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
   .navpill > a,
   .navpill > button {
@@ -3623,11 +3640,11 @@ mark {
     left: 8px;
     right: 8px;
     top: auto;
-    bottom: calc(86px + env(safe-area-inset-bottom));
+    bottom: calc(76px + env(safe-area-inset-bottom));
     width: auto;
     transform: none;
     grid-template-columns: minmax(0, 1fr);
-    max-height: calc(100svh - 170px);
+    max-height: calc(100svh - 150px);
     border-radius: 28px;
     padding: 8px;
     gap: 0;
@@ -3653,7 +3670,7 @@ mark {
     gap: 8px;
   }
   .body.plain {
-    min-height: calc(100svh - 172px);
+    min-height: calc(100svh - 152px);
     padding: 22px 18px 34px;
   }
   .body.loose > .headpanel {
@@ -4059,7 +4076,7 @@ mark {
     left: 36px;
   }
   .notes {
-    bottom: calc(92px + env(safe-area-inset-bottom));
+    bottom: calc(82px + env(safe-area-inset-bottom));
   }
   .input,
   .select select,
@@ -4078,7 +4095,7 @@ mark {
     padding: 10px;
   }
   .stickybar {
-    bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+    bottom: calc(76px + env(safe-area-inset-bottom)) !important;
     flex-wrap: wrap;
   }
   .gate > .panel {

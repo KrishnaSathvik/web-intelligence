@@ -91,23 +91,21 @@ export const sideNow = () => side;
 const AREA = (p: string) =>
   p === '/'
     ? 'home'
-    : /^\/(pages|sites|jobs|bulk|brands|compare)/.test(p)
+    : /^\/(pages|sites|jobs|bulk|brands|compare|collections)/.test(p)
       ? 'pages'
       : /^\/(search|answers)/.test(p)
         ? 'search'
         : /^\/(watching|automations)/.test(p)
           ? 'watching'
-          : /^\/collections\/([^/]+)/.test(p)
-            ? p.split('/')[2]
-            : /^\/connect/.test(p)
-              ? 'connect'
-              : /^\/help/.test(p)
-                ? 'help'
-                : /^\/spending/.test(p)
-                  ? 'spending'
-                  : /^\/settings/.test(p)
-                    ? 'settings'
-                    : '';
+          : /^\/connect/.test(p)
+            ? 'connect'
+            : /^\/help/.test(p)
+              ? 'help'
+              : /^\/spending/.test(p)
+                ? 'spending'
+                : /^\/settings/.test(p)
+                  ? 'settings'
+                  : '';
 
 export const NewCollection = ({ close, then }: { close: () => void; then?: (id: string) => unknown }) => {
   const [name, set] = useState('');
@@ -275,7 +273,7 @@ export const Shell = ({ children, find, setFind }: { children: ReactNode; find: 
                 </p>
               )}
               {d?.collections.slice(0, 5).map((x) => (
-                <a key={x.id} {...to(`/collections/${x.id}`)} {...here(x.id)}>
+                <a key={x.id} {...to(`/collections/${x.id}`)}>
                   <span className="sq" style={{ background: x.color }} />
                   <span className="cut">{x.name}</span>
                   {x.n ? <em>{num(x.n)}</em> : null}

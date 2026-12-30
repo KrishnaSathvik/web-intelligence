@@ -138,7 +138,152 @@
 "at": "site",
 "phone": true,
 "tall": true
+},
+{
+"name": "t-flow",
+"nosnap": true,
+"wait": 2500,
+"do": [
+{
+"click": ".mid .go",
+"wait": 900,
+"url": "#page",
+"snap": "t1-reading"
+},
+{
+"wait": 2600,
+"snap": "t2-read"
+},
+{
+"click": ".d[data-d=\"Made of\"]",
+"wait": 700,
+"snap": "t3-madeof"
+},
+{
+"click": ".det [data-go=changed]",
+"wait": 1500,
+"url": "#changed"
+},
+{
+"click": ".pin[data-p=\"2\"]",
+"wait": 900,
+"snap": "t4-dec4"
+},
+{
+"click": ".tabs [data-go=site]",
+"wait": 1200,
+"url": "#site"
+},
+{
+"click": "#readall",
+"wait": 1700,
+"snap": "t5-sitereading"
+},
+{
+"click": ".part[data-f=\"2\"]",
+"wait": 2500,
+"snap": "t6-lamps"
+},
+{
+"click": ".tabs [data-go=home]",
+"wait": 800,
+"url": "#home"
+},
+{
+"click": ".modes [data-m=\"2\"]",
+"wait": 300
+},
+{
+"click": "#homeask .go",
+"wait": 1500,
+"url": "#answer",
+"snap": "t7-asking"
+},
+{
+"wait": 2600,
+"click": ".src[data-s=\"3\"]"
+},
+{
+"wait": 500,
+"snap": "t8-source"
+}
+]
+},
+{
+"name": "t-calm",
+"at": "answer",
+"calm": true,
+"tall": true,
+"wait": 900
+},
+{
+"name": "t-calm2",
+"at": "start",
+"calm": true,
+"wait": 900
+},
+{
+"name": "t-700",
+"at": "home",
+"w": 720,
+"h": 900,
+"tall": true
+},
+{
+"name": "t-700b",
+"at": "page",
+"w": 900,
+"h": 900
+},
+{
+"name": "t-1920",
+"at": "start",
+"w": 1920,
+"h": 1080,
+"dpr": 1
+},
+{
+"name": "p-dark",
+"at": "home",
+"phone": true,
+"dark": true,
+"tall": true
+},
+{
+"name": "p-dark-answer",
+"at": "answer",
+"phone": true,
+"dark": true,
+"tall": true,
+"wait": 5000
+},
+{
+"name": "t-phone",
+"phone": true,
+"nosnap": true,
+"do": [
+{
+"click": ".mid .go",
+"wait": 3500,
+"url": "#page"
+},
+{
+"click": ".d[data-d=\"In stock\"]",
+"wait": 900,
+"snap": "t9-phonestock"
+},
+{
+"click": ".tabs [data-go=changed]",
+"wait": 1000,
+"url": "#changed"
+},
+{
+"click": ".tabs [data-go=answer]",
+"wait": 900,
+"snap": "t10-phoneasking"
+}
+]
 }
 ],
-"sites": false
+"sites": true
 }

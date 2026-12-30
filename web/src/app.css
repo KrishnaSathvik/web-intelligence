@@ -1074,7 +1074,9 @@ textarea:focus {
   max-width: 500px;
   background: var(--pan);
   border-radius: 32px;
-  box-shadow: var(--float);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--float);
   padding: 28px;
   animation: rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -4216,13 +4218,15 @@ mark {
   }
 }
 .settings {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 540px), 1fr));
-  gap: 12px;
-  align-items: start;
+  columns: 2 440px;
+  column-gap: 12px;
+}
+.settings > * {
+  break-inside: avoid;
+  margin-bottom: 12px;
 }
 .settings > :only-child {
-  grid-column: 1 / -1;
+  column-span: all;
 }
 .settings .card > .between:not(.setrow) + .between:not(.setrow) {
   border-top: 1px solid var(--line);
@@ -4315,17 +4319,13 @@ mark {
   .pane .acts {
     gap: 6px;
   }
-  .head .acts .btn:not(.only):not(.main),
-  .pane .acts .btn:not(.only):not(.main) {
-    padding: 0 14px;
+  .head .acts .btn:not(.only):not(:has(.arrow)),
+  .pane .acts .btn:not(.only):not(:has(.arrow)) {
+    padding: 0 15px;
   }
-  .head .acts .btn:not(.only):not(.main) > .ic,
-  .pane .acts .btn:not(.only):not(.main) > .ic {
+  .head .acts .btn:not(.only) > .ic,
+  .pane .acts .btn:not(.only) > .ic {
     display: none;
-  }
-  .head .acts .btn.main:not(:has(.arrow)),
-  .pane .acts .btn.main:not(:has(.arrow)) {
-    padding: 0 16px;
   }
   .table.keys .tr > .under {
     padding-left: 34px;
@@ -4361,4 +4361,7 @@ mark {
     padding-right: 12px;
     white-space: normal;
   }
+}
+.dayrow > :only-child {
+  grid-column: 1 / -1;
 }

@@ -126,7 +126,7 @@ export const PickFields = ({ id }: { id: string }) => {
                   <Btn small i={X} label="Stop choosing" onClick={() => take(null)} />
                 </span>
               ) : (
-                <span className="m s">Point at a detail to see where it is</span>
+                <span className="m s only-desk">Point at a detail to see where it is</span>
               )}
             </div>
             <div className="in">

@@ -303,7 +303,7 @@ export const SameItem = () => {
                           )}
                           {d === best && (
                             <div className="s" style={{ color: 'var(--hot)' }}>
-                              Cheapest
+                              {gone ? 'Cheapest in stock' : 'Cheapest'}
                             </div>
                           )}
                         </td>

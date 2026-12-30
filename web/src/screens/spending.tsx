@@ -56,7 +56,7 @@ export const Spending = () => {
       under={
         d && (
           <div style={{ marginTop: 30, maxWidth: 900 }}>
-            <Ticks share={d.cap ? d.left / d.cap : 0} label="Credits left" />
+            <Ticks share={d.cap ? 1 - d.left / d.cap : 1} label="Credits used" />
             <div className="between m" style={{ marginTop: 12 }}>
               <span>
                 {many(d.used, 'credit')} used in {month(d.month)}

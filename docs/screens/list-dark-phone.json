@@ -1,0 +1,327 @@
+[
+ {
+  "file": "phone-first-visit-dark.webp",
+  "name": "First visit",
+  "group": "Start"
+ },
+ {
+  "file": "phone-paste-a-link-dark.webp",
+  "name": "Paste a link",
+  "group": "Start"
+ },
+ {
+  "file": "phone-first-result-dark.webp",
+  "name": "First result",
+  "group": "Start"
+ },
+ {
+  "file": "phone-try-one-link-read-dark.webp",
+  "name": "Try one link, read",
+  "group": "Start"
+ },
+ {
+  "file": "phone-home-dark.webp",
+  "name": "Home",
+  "group": "Start"
+ },
+ {
+  "file": "phone-try-one-link-dark.webp",
+  "name": "Try one link",
+  "group": "Start"
+ },
+ {
+  "file": "phone-search-everything-dark.webp",
+  "name": "Search everything",
+  "group": "Start"
+ },
+ {
+  "file": "phone-page-data-dark.webp",
+  "name": "Page, data",
+  "group": "One page"
+ },
+ {
+  "file": "phone-page-text-dark.webp",
+  "name": "Page, text",
+  "group": "One page"
+ },
+ {
+  "file": "phone-page-code-dark.webp",
+  "name": "Page, code",
+  "group": "One page"
+ },
+ {
+  "file": "phone-page-with-many-rows-dark.webp",
+  "name": "Page with many rows",
+  "group": "One page"
+ },
+ {
+  "file": "phone-pages-dark.webp",
+  "name": "Pages",
+  "group": "One page"
+ },
+ {
+  "file": "phone-pick-your-details-dark.webp",
+  "name": "Pick your details",
+  "group": "One page"
+ },
+ {
+  "file": "phone-pictures-dark.webp",
+  "name": "Pictures",
+  "group": "One page"
+ },
+ {
+  "file": "phone-browser-steps-dark.webp",
+  "name": "Browser steps",
+  "group": "One page"
+ },
+ {
+  "file": "phone-behind-the-page-dark.webp",
+  "name": "Behind the page",
+  "group": "One page"
+ },
+ {
+  "file": "phone-history-dark.webp",
+  "name": "History",
+  "group": "One page"
+ },
+ {
+  "file": "phone-site-map-dark.webp",
+  "name": "Site map",
+  "group": "Whole sites"
+ },
+ {
+  "file": "phone-finished-site-dark.webp",
+  "name": "Finished site",
+  "group": "Whole sites"
+ },
+ {
+  "file": "phone-many-links-dark.webp",
+  "name": "Many links",
+  "group": "Whole sites"
+ },
+ {
+  "file": "phone-many-links-done-dark.webp",
+  "name": "Many links, done",
+  "group": "Whole sites"
+ },
+ {
+  "file": "phone-search-dark.webp",
+  "name": "Search",
+  "group": "Search and answers"
+ },
+ {
+  "file": "phone-search-for-pages-dark.webp",
+  "name": "Search for pages",
+  "group": "Search and answers"
+ },
+ {
+  "file": "phone-results-dark.webp",
+  "name": "Results",
+  "group": "Search and answers"
+ },
+ {
+  "file": "phone-answer-dark.webp",
+  "name": "Answer",
+  "group": "Search and answers"
+ },
+ {
+  "file": "phone-answer-from-a-collection-dark.webp",
+  "name": "Answer from a collection",
+  "group": "Search and answers"
+ },
+ {
+  "file": "phone-brand-dark.webp",
+  "name": "Brand",
+  "group": "Brand and design"
+ },
+ {
+  "file": "phone-brand-sizes-and-spacing-dark.webp",
+  "name": "Brand, sizes and spacing",
+  "group": "Brand and design"
+ },
+ {
+  "file": "phone-brand-for-developers-dark.webp",
+  "name": "Brand, for developers",
+  "group": "Brand and design"
+ },
+ {
+  "file": "phone-two-brands-dark.webp",
+  "name": "Two brands",
+  "group": "Brand and design"
+ },
+ {
+  "file": "phone-price-history-dark.webp",
+  "name": "Price history",
+  "group": "Products and files"
+ },
+ {
+  "file": "phone-same-item-other-shops-dark.webp",
+  "name": "Same item, other shops",
+  "group": "Products and files"
+ },
+ {
+  "file": "phone-pdf-dark.webp",
+  "name": "PDF",
+  "group": "Products and files"
+ },
+ {
+  "file": "phone-picture-dark.webp",
+  "name": "Picture",
+  "group": "Products and files"
+ },
+ {
+  "file": "phone-what-s-different-dark.webp",
+  "name": "What’s different",
+  "group": "Products and files"
+ },
+ {
+  "file": "phone-watching-what-s-new-dark.webp",
+  "name": "Watching, what’s new",
+  "group": "Watching"
+ },
+ {
+  "file": "phone-watching-pages-dark.webp",
+  "name": "Watching, pages",
+  "group": "Watching"
+ },
+ {
+  "file": "phone-watching-automations-dark.webp",
+  "name": "Watching, automations",
+  "group": "Watching"
+ },
+ {
+  "file": "phone-where-we-tell-you-dark.webp",
+  "name": "Where we tell you",
+  "group": "Watching"
+ },
+ {
+  "file": "phone-watch-a-page-dark.webp",
+  "name": "Watch a page",
+  "group": "Watching"
+ },
+ {
+  "file": "phone-one-watched-page-dark.webp",
+  "name": "One watched page",
+  "group": "Watching"
+ },
+ {
+  "file": "phone-what-changed-dark.webp",
+  "name": "What changed",
+  "group": "Watching"
+ },
+ {
+  "file": "phone-price-drop-dark.webp",
+  "name": "Price drop",
+  "group": "Watching"
+ },
+ {
+  "file": "phone-collection-dark.webp",
+  "name": "Collection",
+  "group": "Collections and automations"
+ },
+ {
+  "file": "phone-find-in-a-collection-dark.webp",
+  "name": "Find in a collection",
+  "group": "Collections and automations"
+ },
+ {
+  "file": "phone-ask-a-collection-dark.webp",
+  "name": "Ask a collection",
+  "group": "Collections and automations"
+ },
+ {
+  "file": "phone-new-automation-dark.webp",
+  "name": "New automation",
+  "group": "Collections and automations"
+ },
+ {
+  "file": "phone-automation-dark.webp",
+  "name": "Automation",
+  "group": "Collections and automations"
+ },
+ {
+  "file": "phone-past-run-dark.webp",
+  "name": "Past run",
+  "group": "Collections and automations"
+ },
+ {
+  "file": "phone-connect-an-assistant-dark.webp",
+  "name": "Connect an assistant",
+  "group": "Connect apps"
+ },
+ {
+  "file": "phone-your-own-apps-dark.webp",
+  "name": "Your own apps",
+  "group": "Connect apps"
+ },
+ {
+  "file": "phone-one-request-dark.webp",
+  "name": "One request",
+  "group": "Connect apps"
+ },
+ {
+  "file": "phone-guide-for-developers-dark.webp",
+  "name": "Guide for developers",
+  "group": "Connect apps"
+ },
+ {
+  "file": "phone-spending-dark.webp",
+  "name": "Spending",
+  "group": "Running it"
+ },
+ {
+  "file": "phone-change-limit-dark.webp",
+  "name": "Change limit",
+  "group": "Running it"
+ },
+ {
+  "file": "phone-settings-dark.webp",
+  "name": "Settings",
+  "group": "Running it"
+ },
+ {
+  "file": "phone-ai-and-search-dark.webp",
+  "name": "AI and search",
+  "group": "Running it"
+ },
+ {
+  "file": "phone-people-dark.webp",
+  "name": "People",
+  "group": "Running it"
+ },
+ {
+  "file": "phone-privacy-dark.webp",
+  "name": "Privacy",
+  "group": "Running it"
+ },
+ {
+  "file": "phone-health-dark.webp",
+  "name": "Health",
+  "group": "Running it"
+ },
+ {
+  "file": "phone-help-dark.webp",
+  "name": "Help",
+  "group": "Running it"
+ },
+ {
+  "file": "phone-site-said-no-dark.webp",
+  "name": "Site said no",
+  "group": "When things go wrong"
+ },
+ {
+  "file": "phone-nothing-found-dark.webp",
+  "name": "Nothing found",
+  "group": "When things go wrong"
+ },
+ {
+  "file": "phone-not-found-dark.webp",
+  "name": "Not found",
+  "group": "When things go wrong"
+ },
+ {
+  "file": "phone-menu-dark.webp",
+  "name": "Menu",
+  "group": "Start"
+ }
+]

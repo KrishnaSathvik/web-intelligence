@@ -20,7 +20,7 @@
 "snap": "d3-watch"
 },
 {
-"to": "#start [data-flow]",
+"to": "#v-start [data-flow]",
 "by": -230,
 "wait": 4500,
 "snap": "d4-flow"
@@ -94,7 +94,7 @@
 "snap": "p3-watch"
 },
 {
-"to": "#start [data-flow]",
+"to": "#v-start [data-flow]",
 "by": -150,
 "wait": 4500,
 "snap": "p4-flow"
@@ -140,5 +140,5 @@
 "tall": true
 }
 ],
-"sites": true
+"sites": false
 }

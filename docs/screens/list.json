@@ -1,0 +1,1042 @@
+[
+ {
+  "file": "01-first-visit-light.webp",
+  "name": "First visit",
+  "group": "Start"
+ },
+ {
+  "file": "02-home-light.webp",
+  "name": "Home",
+  "group": "Start"
+ },
+ {
+  "file": "03-try-one-link-light.webp",
+  "name": "Try one link",
+  "group": "Start"
+ },
+ {
+  "file": "04-search-everything-light.webp",
+  "name": "Search everything",
+  "group": "Start"
+ },
+ {
+  "file": "05-page-data-light.webp",
+  "name": "Page, data",
+  "group": "One page"
+ },
+ {
+  "file": "06-page-text-light.webp",
+  "name": "Page, text",
+  "group": "One page"
+ },
+ {
+  "file": "07-page-code-light.webp",
+  "name": "Page, code",
+  "group": "One page"
+ },
+ {
+  "file": "08-page-with-many-rows-light.webp",
+  "name": "Page with many rows",
+  "group": "One page"
+ },
+ {
+  "file": "09-pages-light.webp",
+  "name": "Pages",
+  "group": "One page"
+ },
+ {
+  "file": "10-pick-your-details-light.webp",
+  "name": "Pick your details",
+  "group": "One page"
+ },
+ {
+  "file": "11-pictures-light.webp",
+  "name": "Pictures",
+  "group": "One page"
+ },
+ {
+  "file": "12-browser-steps-light.webp",
+  "name": "Browser steps",
+  "group": "One page"
+ },
+ {
+  "file": "13-behind-the-page-light.webp",
+  "name": "Behind the page",
+  "group": "One page"
+ },
+ {
+  "file": "14-how-we-read-it-light.webp",
+  "name": "How we read it",
+  "group": "One page"
+ },
+ {
+  "file": "15-earlier-versions-light.webp",
+  "name": "Earlier versions",
+  "group": "One page"
+ },
+ {
+  "file": "16-site-map-light.webp",
+  "name": "Site map",
+  "group": "Whole sites"
+ },
+ {
+  "file": "17-finished-site-light.webp",
+  "name": "Finished site",
+  "group": "Whole sites"
+ },
+ {
+  "file": "18-many-links-light.webp",
+  "name": "Many links",
+  "group": "Whole sites"
+ },
+ {
+  "file": "19-many-links-done-light.webp",
+  "name": "Many links, done",
+  "group": "Whole sites"
+ },
+ {
+  "file": "20-searches-light.webp",
+  "name": "Searches",
+  "group": "Search and answers"
+ },
+ {
+  "file": "21-results-light.webp",
+  "name": "Results",
+  "group": "Search and answers"
+ },
+ {
+  "file": "22-ask-light.webp",
+  "name": "Ask",
+  "group": "Search and answers"
+ },
+ {
+  "file": "23-answers-light.webp",
+  "name": "Answers",
+  "group": "Search and answers"
+ },
+ {
+  "file": "24-answer-light.webp",
+  "name": "Answer",
+  "group": "Search and answers"
+ },
+ {
+  "file": "25-answer-from-a-collection-light.webp",
+  "name": "Answer from a collection",
+  "group": "Search and answers"
+ },
+ {
+  "file": "26-look-up-a-brand-light.webp",
+  "name": "Look up a brand",
+  "group": "Brand and design"
+ },
+ {
+  "file": "27-brand-light.webp",
+  "name": "Brand",
+  "group": "Brand and design"
+ },
+ {
+  "file": "28-design-system-light.webp",
+  "name": "Design system",
+  "group": "Brand and design"
+ },
+ {
+  "file": "29-take-it-with-you-light.webp",
+  "name": "Take it with you",
+  "group": "Brand and design"
+ },
+ {
+  "file": "30-two-brands-light.webp",
+  "name": "Two brands",
+  "group": "Brand and design"
+ },
+ {
+  "file": "31-price-history-light.webp",
+  "name": "Price history",
+  "group": "Products and files"
+ },
+ {
+  "file": "32-same-item-other-shops-light.webp",
+  "name": "Same item, other shops",
+  "group": "Products and files"
+ },
+ {
+  "file": "33-pdf-light.webp",
+  "name": "PDF",
+  "group": "Products and files"
+ },
+ {
+  "file": "34-picture-light.webp",
+  "name": "Picture",
+  "group": "Products and files"
+ },
+ {
+  "file": "35-compare-files-light.webp",
+  "name": "Compare files",
+  "group": "Products and files"
+ },
+ {
+  "file": "36-what-s-different-light.webp",
+  "name": "What’s different",
+  "group": "Products and files"
+ },
+ {
+  "file": "37-watching-changes-light.webp",
+  "name": "Watching, changes",
+  "group": "Watching"
+ },
+ {
+  "file": "38-watching-pages-light.webp",
+  "name": "Watching, pages",
+  "group": "Watching"
+ },
+ {
+  "file": "39-watching-automations-light.webp",
+  "name": "Watching, automations",
+  "group": "Watching"
+ },
+ {
+  "file": "40-watching-told-light.webp",
+  "name": "Watching, told",
+  "group": "Watching"
+ },
+ {
+  "file": "41-watch-a-page-light.webp",
+  "name": "Watch a page",
+  "group": "Watching"
+ },
+ {
+  "file": "42-one-watched-page-light.webp",
+  "name": "One watched page",
+  "group": "Watching"
+ },
+ {
+  "file": "43-what-changed-light.webp",
+  "name": "What changed",
+  "group": "Watching"
+ },
+ {
+  "file": "44-price-drop-light.webp",
+  "name": "Price drop",
+  "group": "Watching"
+ },
+ {
+  "file": "45-collection-light.webp",
+  "name": "Collection",
+  "group": "Collections and automations"
+ },
+ {
+  "file": "46-find-in-a-collection-light.webp",
+  "name": "Find in a collection",
+  "group": "Collections and automations"
+ },
+ {
+  "file": "47-ask-a-collection-light.webp",
+  "name": "Ask a collection",
+  "group": "Collections and automations"
+ },
+ {
+  "file": "48-new-automation-light.webp",
+  "name": "New automation",
+  "group": "Collections and automations"
+ },
+ {
+  "file": "49-automation-light.webp",
+  "name": "Automation",
+  "group": "Collections and automations"
+ },
+ {
+  "file": "50-past-run-light.webp",
+  "name": "Past run",
+  "group": "Collections and automations"
+ },
+ {
+  "file": "51-connect-an-assistant-light.webp",
+  "name": "Connect an assistant",
+  "group": "Connect apps"
+ },
+ {
+  "file": "52-keys-light.webp",
+  "name": "Keys",
+  "group": "Connect apps"
+ },
+ {
+  "file": "53-your-services-light.webp",
+  "name": "Your services",
+  "group": "Connect apps"
+ },
+ {
+  "file": "54-alerts-light.webp",
+  "name": "Alerts",
+  "group": "Connect apps"
+ },
+ {
+  "file": "55-history-light.webp",
+  "name": "History",
+  "group": "Connect apps"
+ },
+ {
+  "file": "56-one-request-light.webp",
+  "name": "One request",
+  "group": "Connect apps"
+ },
+ {
+  "file": "57-guide-for-developers-light.webp",
+  "name": "Guide for developers",
+  "group": "Connect apps"
+ },
+ {
+  "file": "58-spending-light.webp",
+  "name": "Spending",
+  "group": "Running it"
+ },
+ {
+  "file": "59-limits-light.webp",
+  "name": "Limits",
+  "group": "Running it"
+ },
+ {
+  "file": "60-settings-light.webp",
+  "name": "Settings",
+  "group": "Running it"
+ },
+ {
+  "file": "61-people-light.webp",
+  "name": "People",
+  "group": "Running it"
+ },
+ {
+  "file": "62-privacy-light.webp",
+  "name": "Privacy",
+  "group": "Running it"
+ },
+ {
+  "file": "63-put-it-online-light.webp",
+  "name": "Put it online",
+  "group": "Running it"
+ },
+ {
+  "file": "64-health-light.webp",
+  "name": "Health",
+  "group": "Running it"
+ },
+ {
+  "file": "65-help-light.webp",
+  "name": "Help",
+  "group": "Running it"
+ },
+ {
+  "file": "66-site-said-no-light.webp",
+  "name": "Site said no",
+  "group": "When things go wrong"
+ },
+ {
+  "file": "67-nothing-found-light.webp",
+  "name": "Nothing found",
+  "group": "When things go wrong"
+ },
+ {
+  "file": "68-not-found-light.webp",
+  "name": "Not found",
+  "group": "When things go wrong"
+ },
+ {
+  "file": "69-pages-that-fill-in-later-light.webp",
+  "name": "Pages that fill in later",
+  "group": "One page"
+ },
+ {
+  "file": "70-a-detail-marked-on-the-page-light.webp",
+  "name": "A detail, marked on the page",
+  "group": "One page"
+ },
+ {
+  "file": "71-behind-a-page-light.webp",
+  "name": "Behind a page",
+  "group": "One page"
+ },
+ {
+  "file": "72-steps-saved-light.webp",
+  "name": "Steps, saved",
+  "group": "One page"
+ },
+ {
+  "file": "73-find-anything-light.webp",
+  "name": "Find anything",
+  "group": "Start"
+ },
+ {
+  "file": "74-a-site-being-read-light.webp",
+  "name": "A site being read",
+  "group": "Whole sites"
+ },
+ {
+  "file": "75-answer-on-its-way-light.webp",
+  "name": "Answer on its way",
+  "group": "Search and answers"
+ },
+ {
+  "file": "76-credit-limit-reached-light.webp",
+  "name": "Credit limit reached",
+  "group": "When things go wrong"
+ },
+ {
+  "file": "77-spending-at-the-limit-light.webp",
+  "name": "Spending at the limit",
+  "group": "When things go wrong"
+ },
+ {
+  "file": "78-no-pages-yet-light.webp",
+  "name": "No pages yet",
+  "group": "Start"
+ },
+ {
+  "file": "79-nothing-watched-yet-light.webp",
+  "name": "Nothing watched yet",
+  "group": "Watching"
+ },
+ {
+  "file": "80-no-answers-yet-light.webp",
+  "name": "No answers yet",
+  "group": "Search and answers"
+ },
+ {
+  "file": "81-no-search-service-light.webp",
+  "name": "No search service",
+  "group": "Search and answers"
+ },
+ {
+  "file": "82-make-it-yours-light.webp",
+  "name": "Make it yours",
+  "group": "Start"
+ },
+ {
+  "file": "83-new-key-light.webp",
+  "name": "New key",
+  "group": "Connect apps"
+ },
+ {
+  "file": "84-connect-a-model-light.webp",
+  "name": "Connect a model",
+  "group": "Connect apps"
+ },
+ {
+  "file": "phone-01-first-visit-light.webp",
+  "name": "First visit",
+  "group": "Start"
+ },
+ {
+  "file": "phone-02-home-light.webp",
+  "name": "Home",
+  "group": "Start"
+ },
+ {
+  "file": "phone-05-page-data-light.webp",
+  "name": "Page, data",
+  "group": "One page"
+ },
+ {
+  "file": "phone-08-page-with-many-rows-light.webp",
+  "name": "Page with many rows",
+  "group": "One page"
+ },
+ {
+  "file": "phone-09-pages-light.webp",
+  "name": "Pages",
+  "group": "One page"
+ },
+ {
+  "file": "phone-17-finished-site-light.webp",
+  "name": "Finished site",
+  "group": "Whole sites"
+ },
+ {
+  "file": "phone-21-results-light.webp",
+  "name": "Results",
+  "group": "Search and answers"
+ },
+ {
+  "file": "phone-24-answer-light.webp",
+  "name": "Answer",
+  "group": "Search and answers"
+ },
+ {
+  "file": "phone-27-brand-light.webp",
+  "name": "Brand",
+  "group": "Brand and design"
+ },
+ {
+  "file": "phone-31-price-history-light.webp",
+  "name": "Price history",
+  "group": "Products and files"
+ },
+ {
+  "file": "phone-37-watching-changes-light.webp",
+  "name": "Watching, changes",
+  "group": "Watching"
+ },
+ {
+  "file": "phone-41-watch-a-page-light.webp",
+  "name": "Watch a page",
+  "group": "Watching"
+ },
+ {
+  "file": "phone-43-what-changed-light.webp",
+  "name": "What changed",
+  "group": "Watching"
+ },
+ {
+  "file": "phone-44-price-drop-light.webp",
+  "name": "Price drop",
+  "group": "Watching"
+ },
+ {
+  "file": "phone-45-collection-light.webp",
+  "name": "Collection",
+  "group": "Collections and automations"
+ },
+ {
+  "file": "phone-52-keys-light.webp",
+  "name": "Keys",
+  "group": "Connect apps"
+ },
+ {
+  "file": "phone-58-spending-light.webp",
+  "name": "Spending",
+  "group": "Running it"
+ },
+ {
+  "file": "phone-60-settings-light.webp",
+  "name": "Settings",
+  "group": "Running it"
+ },
+ {
+  "file": "phone-66-site-said-no-light.webp",
+  "name": "Site said no",
+  "group": "When things go wrong"
+ },
+ {
+  "file": "phone-85-menu-light.webp",
+  "name": "Menu",
+  "group": "Start"
+ },
+ {
+  "file": "01-first-visit-dark.webp",
+  "name": "First visit",
+  "group": "Start"
+ },
+ {
+  "file": "02-home-dark.webp",
+  "name": "Home",
+  "group": "Start"
+ },
+ {
+  "file": "03-try-one-link-dark.webp",
+  "name": "Try one link",
+  "group": "Start"
+ },
+ {
+  "file": "04-search-everything-dark.webp",
+  "name": "Search everything",
+  "group": "Start"
+ },
+ {
+  "file": "05-page-data-dark.webp",
+  "name": "Page, data",
+  "group": "One page"
+ },
+ {
+  "file": "06-page-text-dark.webp",
+  "name": "Page, text",
+  "group": "One page"
+ },
+ {
+  "file": "07-page-code-dark.webp",
+  "name": "Page, code",
+  "group": "One page"
+ },
+ {
+  "file": "08-page-with-many-rows-dark.webp",
+  "name": "Page with many rows",
+  "group": "One page"
+ },
+ {
+  "file": "09-pages-dark.webp",
+  "name": "Pages",
+  "group": "One page"
+ },
+ {
+  "file": "10-pick-your-details-dark.webp",
+  "name": "Pick your details",
+  "group": "One page"
+ },
+ {
+  "file": "11-pictures-dark.webp",
+  "name": "Pictures",
+  "group": "One page"
+ },
+ {
+  "file": "12-browser-steps-dark.webp",
+  "name": "Browser steps",
+  "group": "One page"
+ },
+ {
+  "file": "13-behind-the-page-dark.webp",
+  "name": "Behind the page",
+  "group": "One page"
+ },
+ {
+  "file": "14-how-we-read-it-dark.webp",
+  "name": "How we read it",
+  "group": "One page"
+ },
+ {
+  "file": "15-earlier-versions-dark.webp",
+  "name": "Earlier versions",
+  "group": "One page"
+ },
+ {
+  "file": "16-site-map-dark.webp",
+  "name": "Site map",
+  "group": "Whole sites"
+ },
+ {
+  "file": "17-finished-site-dark.webp",
+  "name": "Finished site",
+  "group": "Whole sites"
+ },
+ {
+  "file": "18-many-links-dark.webp",
+  "name": "Many links",
+  "group": "Whole sites"
+ },
+ {
+  "file": "19-many-links-done-dark.webp",
+  "name": "Many links, done",
+  "group": "Whole sites"
+ },
+ {
+  "file": "20-searches-dark.webp",
+  "name": "Searches",
+  "group": "Search and answers"
+ },
+ {
+  "file": "21-results-dark.webp",
+  "name": "Results",
+  "group": "Search and answers"
+ },
+ {
+  "file": "22-ask-dark.webp",
+  "name": "Ask",
+  "group": "Search and answers"
+ },
+ {
+  "file": "23-answers-dark.webp",
+  "name": "Answers",
+  "group": "Search and answers"
+ },
+ {
+  "file": "24-answer-dark.webp",
+  "name": "Answer",
+  "group": "Search and answers"
+ },
+ {
+  "file": "25-answer-from-a-collection-dark.webp",
+  "name": "Answer from a collection",
+  "group": "Search and answers"
+ },
+ {
+  "file": "26-look-up-a-brand-dark.webp",
+  "name": "Look up a brand",
+  "group": "Brand and design"
+ },
+ {
+  "file": "27-brand-dark.webp",
+  "name": "Brand",
+  "group": "Brand and design"
+ },
+ {
+  "file": "28-design-system-dark.webp",
+  "name": "Design system",
+  "group": "Brand and design"
+ },
+ {
+  "file": "29-take-it-with-you-dark.webp",
+  "name": "Take it with you",
+  "group": "Brand and design"
+ },
+ {
+  "file": "30-two-brands-dark.webp",
+  "name": "Two brands",
+  "group": "Brand and design"
+ },
+ {
+  "file": "31-price-history-dark.webp",
+  "name": "Price history",
+  "group": "Products and files"
+ },
+ {
+  "file": "32-same-item-other-shops-dark.webp",
+  "name": "Same item, other shops",
+  "group": "Products and files"
+ },
+ {
+  "file": "33-pdf-dark.webp",
+  "name": "PDF",
+  "group": "Products and files"
+ },
+ {
+  "file": "34-picture-dark.webp",
+  "name": "Picture",
+  "group": "Products and files"
+ },
+ {
+  "file": "35-compare-files-dark.webp",
+  "name": "Compare files",
+  "group": "Products and files"
+ },
+ {
+  "file": "36-what-s-different-dark.webp",
+  "name": "What’s different",
+  "group": "Products and files"
+ },
+ {
+  "file": "37-watching-changes-dark.webp",
+  "name": "Watching, changes",
+  "group": "Watching"
+ },
+ {
+  "file": "38-watching-pages-dark.webp",
+  "name": "Watching, pages",
+  "group": "Watching"
+ },
+ {
+  "file": "39-watching-automations-dark.webp",
+  "name": "Watching, automations",
+  "group": "Watching"
+ },
+ {
+  "file": "40-watching-told-dark.webp",
+  "name": "Watching, told",
+  "group": "Watching"
+ },
+ {
+  "file": "41-watch-a-page-dark.webp",
+  "name": "Watch a page",
+  "group": "Watching"
+ },
+ {
+  "file": "42-one-watched-page-dark.webp",
+  "name": "One watched page",
+  "group": "Watching"
+ },
+ {
+  "file": "43-what-changed-dark.webp",
+  "name": "What changed",
+  "group": "Watching"
+ },
+ {
+  "file": "44-price-drop-dark.webp",
+  "name": "Price drop",
+  "group": "Watching"
+ },
+ {
+  "file": "45-collection-dark.webp",
+  "name": "Collection",
+  "group": "Collections and automations"
+ },
+ {
+  "file": "46-find-in-a-collection-dark.webp",
+  "name": "Find in a collection",
+  "group": "Collections and automations"
+ },
+ {
+  "file": "47-ask-a-collection-dark.webp",
+  "name": "Ask a collection",
+  "group": "Collections and automations"
+ },
+ {
+  "file": "48-new-automation-dark.webp",
+  "name": "New automation",
+  "group": "Collections and automations"
+ },
+ {
+  "file": "49-automation-dark.webp",
+  "name": "Automation",
+  "group": "Collections and automations"
+ },
+ {
+  "file": "50-past-run-dark.webp",
+  "name": "Past run",
+  "group": "Collections and automations"
+ },
+ {
+  "file": "51-connect-an-assistant-dark.webp",
+  "name": "Connect an assistant",
+  "group": "Connect apps"
+ },
+ {
+  "file": "52-keys-dark.webp",
+  "name": "Keys",
+  "group": "Connect apps"
+ },
+ {
+  "file": "53-your-services-dark.webp",
+  "name": "Your services",
+  "group": "Connect apps"
+ },
+ {
+  "file": "54-alerts-dark.webp",
+  "name": "Alerts",
+  "group": "Connect apps"
+ },
+ {
+  "file": "55-history-dark.webp",
+  "name": "History",
+  "group": "Connect apps"
+ },
+ {
+  "file": "56-one-request-dark.webp",
+  "name": "One request",
+  "group": "Connect apps"
+ },
+ {
+  "file": "57-guide-for-developers-dark.webp",
+  "name": "Guide for developers",
+  "group": "Connect apps"
+ },
+ {
+  "file": "58-spending-dark.webp",
+  "name": "Spending",
+  "group": "Running it"
+ },
+ {
+  "file": "59-limits-dark.webp",
+  "name": "Limits",
+  "group": "Running it"
+ },
+ {
+  "file": "60-settings-dark.webp",
+  "name": "Settings",
+  "group": "Running it"
+ },
+ {
+  "file": "61-people-dark.webp",
+  "name": "People",
+  "group": "Running it"
+ },
+ {
+  "file": "62-privacy-dark.webp",
+  "name": "Privacy",
+  "group": "Running it"
+ },
+ {
+  "file": "63-put-it-online-dark.webp",
+  "name": "Put it online",
+  "group": "Running it"
+ },
+ {
+  "file": "64-health-dark.webp",
+  "name": "Health",
+  "group": "Running it"
+ },
+ {
+  "file": "65-help-dark.webp",
+  "name": "Help",
+  "group": "Running it"
+ },
+ {
+  "file": "66-site-said-no-dark.webp",
+  "name": "Site said no",
+  "group": "When things go wrong"
+ },
+ {
+  "file": "67-nothing-found-dark.webp",
+  "name": "Nothing found",
+  "group": "When things go wrong"
+ },
+ {
+  "file": "68-not-found-dark.webp",
+  "name": "Not found",
+  "group": "When things go wrong"
+ },
+ {
+  "file": "69-pages-that-fill-in-later-dark.webp",
+  "name": "Pages that fill in later",
+  "group": "One page"
+ },
+ {
+  "file": "70-a-detail-marked-on-the-page-dark.webp",
+  "name": "A detail, marked on the page",
+  "group": "One page"
+ },
+ {
+  "file": "71-behind-a-page-dark.webp",
+  "name": "Behind a page",
+  "group": "One page"
+ },
+ {
+  "file": "72-steps-saved-dark.webp",
+  "name": "Steps, saved",
+  "group": "One page"
+ },
+ {
+  "file": "73-find-anything-dark.webp",
+  "name": "Find anything",
+  "group": "Start"
+ },
+ {
+  "file": "74-a-site-being-read-dark.webp",
+  "name": "A site being read",
+  "group": "Whole sites"
+ },
+ {
+  "file": "75-answer-on-its-way-dark.webp",
+  "name": "Answer on its way",
+  "group": "Search and answers"
+ },
+ {
+  "file": "76-credit-limit-reached-dark.webp",
+  "name": "Credit limit reached",
+  "group": "When things go wrong"
+ },
+ {
+  "file": "77-spending-at-the-limit-dark.webp",
+  "name": "Spending at the limit",
+  "group": "When things go wrong"
+ },
+ {
+  "file": "78-no-pages-yet-dark.webp",
+  "name": "No pages yet",
+  "group": "Start"
+ },
+ {
+  "file": "79-nothing-watched-yet-dark.webp",
+  "name": "Nothing watched yet",
+  "group": "Watching"
+ },
+ {
+  "file": "80-no-answers-yet-dark.webp",
+  "name": "No answers yet",
+  "group": "Search and answers"
+ },
+ {
+  "file": "81-no-search-service-dark.webp",
+  "name": "No search service",
+  "group": "Search and answers"
+ },
+ {
+  "file": "82-make-it-yours-dark.webp",
+  "name": "Make it yours",
+  "group": "Start"
+ },
+ {
+  "file": "83-new-key-dark.webp",
+  "name": "New key",
+  "group": "Connect apps"
+ },
+ {
+  "file": "84-connect-a-model-dark.webp",
+  "name": "Connect a model",
+  "group": "Connect apps"
+ },
+ {
+  "file": "phone-01-first-visit-dark.webp",
+  "name": "First visit",
+  "group": "Start"
+ },
+ {
+  "file": "phone-02-home-dark.webp",
+  "name": "Home",
+  "group": "Start"
+ },
+ {
+  "file": "phone-05-page-data-dark.webp",
+  "name": "Page, data",
+  "group": "One page"
+ },
+ {
+  "file": "phone-08-page-with-many-rows-dark.webp",
+  "name": "Page with many rows",
+  "group": "One page"
+ },
+ {
+  "file": "phone-09-pages-dark.webp",
+  "name": "Pages",
+  "group": "One page"
+ },
+ {
+  "file": "phone-17-finished-site-dark.webp",
+  "name": "Finished site",
+  "group": "Whole sites"
+ },
+ {
+  "file": "phone-21-results-dark.webp",
+  "name": "Results",
+  "group": "Search and answers"
+ },
+ {
+  "file": "phone-24-answer-dark.webp",
+  "name": "Answer",
+  "group": "Search and answers"
+ },
+ {
+  "file": "phone-27-brand-dark.webp",
+  "name": "Brand",
+  "group": "Brand and design"
+ },
+ {
+  "file": "phone-31-price-history-dark.webp",
+  "name": "Price history",
+  "group": "Products and files"
+ },
+ {
+  "file": "phone-37-watching-changes-dark.webp",
+  "name": "Watching, changes",
+  "group": "Watching"
+ },
+ {
+  "file": "phone-41-watch-a-page-dark.webp",
+  "name": "Watch a page",
+  "group": "Watching"
+ },
+ {
+  "file": "phone-43-what-changed-dark.webp",
+  "name": "What changed",
+  "group": "Watching"
+ },
+ {
+  "file": "phone-44-price-drop-dark.webp",
+  "name": "Price drop",
+  "group": "Watching"
+ },
+ {
+  "file": "phone-45-collection-dark.webp",
+  "name": "Collection",
+  "group": "Collections and automations"
+ },
+ {
+  "file": "phone-52-keys-dark.webp",
+  "name": "Keys",
+  "group": "Connect apps"
+ },
+ {
+  "file": "phone-58-spending-dark.webp",
+  "name": "Spending",
+  "group": "Running it"
+ },
+ {
+  "file": "phone-60-settings-dark.webp",
+  "name": "Settings",
+  "group": "Running it"
+ },
+ {
+  "file": "phone-66-site-said-no-dark.webp",
+  "name": "Site said no",
+  "group": "When things go wrong"
+ },
+ {
+  "file": "phone-85-menu-dark.webp",
+  "name": "Menu",
+  "group": "Start"
+ }
+]

@@ -223,6 +223,7 @@ export const findRecords = (d: Doc, url: string): { records: Records; share: num
     .filter(([, l]) => l[0].type === 'text')
     .sort(([, a], [, b]) => {
       const v = (l: Leaf[]) =>
+        (/^(tags|author)$/.test(l[0].hint) ? -5 : 0) +
         (l[0].head ? 3 : 0) +
         (/title|name|role|dish/i.test(l[0].hint) ? 3 : 0) +
         (l[0].link ? 1 : 0) +

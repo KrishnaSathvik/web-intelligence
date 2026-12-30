@@ -130,6 +130,18 @@ await part('Quotes that only show up in a browser', () => page('https://quotes.t
 await part('Quotes that load as you scroll, and the data behind them', async () => {
   const id = await page('https://quotes.toscrape.com/scroll', { rows: 2 });
   if (!id) return;
+  // How the page is built, for when the list on it isn't seen as one. Tags and classes only.
+  const code = String(await api('GET', `/pages/${id}/export?as=html`));
+  say(
+    '  built from:',
+    cut(
+      code
+        .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
+        .replace(/>[^<]+</g, '><')
+        .replace(/[\s\S]*<body/i, '<body'),
+      2600,
+    ),
+  );
   const r = await api('POST', `/pages/${id}/again`, { steps: [{ do: 'scroll', times: 3 }], network: true, pictures: ['desktop'] });
   say('again:', cut(JSON.stringify(r), 500));
   await look(id as string, { rows: 2, text: 200 });

@@ -515,7 +515,7 @@ const Export = ({ k }: { k: any }) => {
         ) : (
           <>
             <Code title={t.file} text={t.text} max={640} />
-            <div className="row" style={{ marginTop: 12 }}>
+            <div className="row" style={{ marginTop: 12, flexWrap: 'wrap' }}>
               <Btn
                 kind="line"
                 i={Copy}

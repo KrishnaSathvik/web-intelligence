@@ -164,7 +164,8 @@ const walk = async (c: BrowserContext, base: string, [name, at]: Shot, log: stri
   try {
     await open();
     log.push(`\n## ${name}  ${at}`);
-    // Is anything sitting on top of something else once you scroll? The menu may only cover the bare background.
+    const wide = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    if (wide > 1) bad.push(`${name}: ${wide} px wider than the screen`);
     const all = await things(p);
     for (const old of all) {
       let t = old;

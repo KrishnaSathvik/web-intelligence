@@ -715,7 +715,7 @@ const Kits = () => {
           </A>
         ))}
       </div>
-      <div className="row" style={{ marginTop: 20 }}>
+      <div className="row" style={{ marginTop: 20, flexWrap: 'wrap' }}>
         <Btn kind="line" i={Plus} to="/?do=brand">
           Look up a brand
         </Btn>

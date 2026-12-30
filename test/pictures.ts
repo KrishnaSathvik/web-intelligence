@@ -74,7 +74,7 @@ for (const theme of ['light', 'dark'] as const)
       k.getContext('2d').drawImage(img, 0, 0);
       fs.writeFileSync(path.join(OUT, file), await k.encode('webp', 86));
       list.push({ file, name, group });
-      const wide = (await p.evaluate('document.documentElement.scrollWidth - innerWidth')) as number;
+      const wide = (await p.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')) as number;
       if (wide > 1) problems.push(`${file}: ${wide}px wider than the screen`);
       const cut = await p.evaluate(
         `[...document.querySelectorAll('button,.btn,h1,h2')].filter(e=>e.offsetParent&&!e.classList.contains('cut')&&e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).overflow!=='visible').map(e=>e.textContent.slice(0,40)).slice(0,3).join(' | ')`,

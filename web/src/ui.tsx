@@ -281,7 +281,7 @@ export const Tabs = ({
   right?: ReactNode;
   label?: string;
 }) => {
-  const box = useInView(on);
+  const box = useInView(on + list.map((t) => t.name + ('n' in t ? t.n : '')).join());
   return (
     <div className="tabs">
       <div ref={box} role="tablist" aria-label={label}>
@@ -308,7 +308,7 @@ export const Seg = ({
   set: (id: string) => void;
   label: string;
 }) => {
-  const box = useInView(on);
+  const box = useInView(on + list.map((t) => t.name + ('n' in t ? t.n : '')).join());
   return (
     <div ref={box} className="seg" role="radiogroup" aria-label={label}>
       {list.map((t) => (

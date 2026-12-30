@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { CREDITS, DATA_DIR, LIMITS, now } from './config.ts';
+import { COUNT_SAMPLES, SAMPLE_GAP, CREDITS, DATA_DIR, LIMITS, now } from './config.ts';
 import { hold, spend, type Use } from './credits.ts';
 import { all, insert, json, newId, one, patch, run, settings, tx, type Row } from './db.ts';
 import { dropCopy, hash, loadCopy, saveCopy, type Sheet } from './engine/copy.ts';
@@ -70,9 +70,9 @@ export const get = (raw: string, o: GetOptions = {}): Promise<Got> => {
 const doGet = async (url: string, o: GetOptions): Promise<Got> => {
   const s = settings(); const sample = isSample(new URL(url).hostname); const old = one('SELECT * FROM pages WHERE url=?', url); const special = !!(o.browser?.steps?.length || o.browser?.pictures?.length || o.browser?.network); const maxAge = (o.maxAge ?? s.savedCopyMinutes) * 60_000; const host = new URL(url).hostname.replace(/^www\./, '');
   if (old?.version_id && old.state === 'ok' && !o.fresh && !special && now() - old.read_at < maxAge) { const data = dataOf(old.version_id); if (data) { if (!o.quiet) spend({ kind: o.use ?? 'page', name: old.title, what: 'Opened your saved copy', credits: 0, page_id: old.id, job_id: o.job, key_id: o.key?.id, host, how: 'saved', ms: 0, saved: sample ? 0 : CREDITS.page }); return { id: old.id, version: old.version_id, data: { ...data, how: { ...data.how, way: 'saved' } }, saved: true, credits: 0, changed: '', page: old }; } }
-  const cost = sample ? 0 : CREDITS.page; const release = hold(cost, o.key); const rules = o.followRobots ?? s.followRobots; const habit = one('SELECT * FROM site_habits WHERE host=?', host); const last = old?.version_id && old.state === 'ok' && !special && o.way !== 'browser' ? one('SELECT etag,modified FROM versions WHERE id=?', old.version_id) : undefined; let leave: (() => void) | null = null; const t0 = performance.now();
+  const cost = sample && !COUNT_SAMPLES ? 0 : CREDITS.page; const release = hold(cost, o.key); const rules = o.followRobots ?? s.followRobots; const habit = one('SELECT * FROM site_habits WHERE host=?', host); const last = old?.version_id && old.state === 'ok' && !special && o.way !== 'browser' ? one('SELECT etag,modified FROM versions WHERE id=?', old.version_id) : undefined; let leave: (() => void) | null = null; const t0 = performance.now();
   try {
-    const gap = sample ? 0 : Math.max(LIMITS.perSiteGapMs, rules ? (await robots(url)).delay * 1000 : 0); leave = await enter(host, gap);
+    const gap = sample ? SAMPLE_GAP.ms : Math.max(LIMITS.perSiteGapMs, rules ? (await robots(url)).delay * 1000 : 0); leave = await enter(host, gap);
     const r = await readPage(url, { ...o, followRobots: rules, language: o.language || s.language, etag: last?.etag, modified: last?.modified, expectBrowser: !!habit?.browser && (o.way ?? 'auto') === 'auto' }); const ms = Math.round(performance.now() - t0);
     if (r.unchanged && old) { patch('pages', old.id, { read_at: now() }); const data = dataOf(old.version_id)!; if (!o.quiet) spend({ kind: o.use ?? 'page', name: old.title, what: 'Asked again. Nothing had changed', credits: 0, page_id: old.id, job_id: o.job, key_id: o.key?.id, host, how: 'plain', ms, saved: cost }); return { id: old.id, version: old.version_id, data: { ...data, how: { ...data.how, unchanged: true } }, saved: false, credits: 0, changed: '', page: pageById(old.id)! }; }
     run('INSERT INTO site_habits(host,browser,plain_ok,plain_thin,ms,at) VALUES(?,?,?,?,?,?) ON CONFLICT(host) DO UPDATE SET browser=excluded.browser, plain_ok=plain_ok+excluded.plain_ok, plain_thin=plain_thin+excluded.plain_thin, ms=excluded.ms, at=excluded.at', host, r.data.how.way === 'browser' && !special && o.way !== 'browser' ? 1 : 0, r.data.how.way === 'plain' ? 1 : 0, r.data.how.thin || r.data.how.way === 'browser' ? 1 : 0, ms, now());

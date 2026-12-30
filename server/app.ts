@@ -10,7 +10,7 @@ import { asset } from './asset.ts';
 import * as auth from './auth.ts';
 import { backup, backups, health, dropAll, exportAll } from './care.ts';
 import { kit, kits, makeKit, removeKit } from './brands.ts';
-import { APP_NAME, CREDITS, LIMITS, now, PUBLIC_URL } from './config.ts';
+import { APP_NAME, COUNT_SAMPLES, CREDITS, LIMITS, now, PUBLIC_URL } from './config.ts';
 import { budget, spend, spending } from './credits.ts';
 import { all, audit, insert, json, newId, one, patch, run, setSetting, settings, DEFAULTS, type Row } from './db.ts';
 import { AI_BRANDS } from './engine/ai.ts';
@@ -124,7 +124,7 @@ app.get('/compare', (c) => { const a = c.req.query('a')!, b = c.req.query('b')!;
 app.post('/files', async (c) => { const f = (await c.req.parseBody()).file; if (!(f instanceof File)) return say(c, 'Choose a file first'); const g = await pages.addFile(f.name.slice(0, 200), f.type, Buffer.from(await f.arrayBuffer())); return c.json({ id: g.id }); });
 
 // ---- sites and many links
-app.post('/map', async (c) => { const b = await read(c, z.object({ url: z.string().trim().min(1, 'Paste a link first'), subs: z.boolean().optional() })); const m = await mapSite(b.url, { max: 2000, subs: b.subs, followRobots: settings().followRobots, signal: c.req.raw.signal }); spend({ kind: 'site', name: m.host, what: 'Mapped a site', credits: m.host.endsWith('.example') ? 0 : CREDITS.page, host: m.host }); const have = new Set(all('SELECT url FROM pages WHERE host=?', m.host).map((x) => x.url)); return c.json({ ...m, pages: m.pages.slice(0, 2000).map((p) => ({ ...p, have: have.has(p.url) })) }); });
+app.post('/map', async (c) => { const b = await read(c, z.object({ url: z.string().trim().min(1, 'Paste a link first'), subs: z.boolean().optional() })); const m = await mapSite(b.url, { max: 2000, subs: b.subs, followRobots: settings().followRobots, signal: c.req.raw.signal }); spend({ kind: 'site', name: m.host, what: 'Mapped a site', credits: m.host.endsWith('.example') && !COUNT_SAMPLES ? 0 : CREDITS.page, host: m.host }); const have = new Set(all('SELECT url FROM pages WHERE host=?', m.host).map((x) => x.url)); return c.json({ ...m, pages: m.pages.slice(0, 2000).map((p) => ({ ...p, have: have.has(p.url) })) }); });
 app.post('/sites', async (c) => { const b = await read(c, z.object({ url: z.string().trim().min(1, 'Paste a link first'), max: z.number().int().min(1).max(LIMITS.sitePages), depth: z.number().int().min(1).max(20).optional(), keep: z.array(z.string()).optional(), skip: z.array(z.string()).optional(), subs: z.boolean().optional(), cap: z.number().int().min(1).optional(), way: z.enum(['auto', 'plain', 'browser']).optional(), collection: z.string().optional() })); return c.json({ id: jobs.startSite({ ...b, depth: b.depth ?? 9 }) }); });
 app.post('/bulk', async (c) => { const b = await read(c, z.object({ urls: z.array(z.string()).min(1, 'Paste at least one link').max(LIMITS.bulkLinks, `That’s more than ${LIMITS.bulkLinks.toLocaleString('en-US')} links. Split it into parts.`), fields: FIELDS.optional(), title: z.string().optional(), collection: z.string().optional(), cap: z.number().int().min(1).optional() })); return c.json({ id: jobs.startMany({ urls: b.urls, fields: b.fields as Field[], collection: b.collection, cap: b.cap }, { title: b.title }) }); });
 app.get('/jobs', (c) => c.json(all("SELECT id,type,title,state,why,done,total,failed,credits,created,finished FROM jobs WHERE type IN ('site','bulk') AND parent IS NULL ORDER BY created DESC LIMIT 100")));

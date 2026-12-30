@@ -15,6 +15,10 @@ export const PUBLIC_URL = (process.env.PUBLIC_URL ?? `http://localhost:${PORT}`)
 export const OUTBOUND_PROXY = process.env.OUTBOUND_PROXY ?? '';
 /** A folder of extra stand-in websites, used by the tests. */
 export const EXTRA_SITES = process.env.EXTRA_SITES ?? '';
+/** Sample sites are free. The tests count them, to check that limits hold. */
+export const COUNT_SAMPLES = process.env.COUNT_SAMPLES === '1';
+/** How long to wait between pages of a sample site. The tests slow it down to watch work in progress. */
+export const SAMPLE_GAP = { ms: Number(process.env.SAMPLE_GAP_MS ?? 0) };
 /** Address of a browser that is already running (Chrome DevTools protocol). */
 export const BROWSER_URL = process.env.BROWSER_URL ?? '';
 export const BROWSER_PATH = process.env.BROWSER_PATH ?? '';

@@ -39,7 +39,10 @@ const QA: [string, string][] = [
     'Can I trust the answers?',
     'Every quote is checked against its page before you see it. Still, open the source for anything that matters. When pages disagree, or don’t say, the answer tells you.',
   ],
-  ['Who can see what I read?', 'Only the people you invite. Everything stays in one folder on your computer or server.'],
+  [
+    'Who can see what I read?',
+    'Only the people you invite. It’s all kept in one folder on your computer or server. If you connect an AI model, it gets the parts of pages it needs to help you.',
+  ],
 ];
 export const Help = () => {
   const me = useMe();

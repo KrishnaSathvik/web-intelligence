@@ -1,6 +1,6 @@
 # Untitled
 
-Get what you need from the web: read a page, a file or a whole site, search, ask questions with sources, look up a brand, and get told when something changes. It runs on your own computer, and everything you read stays there.
+Get what you need from the web: read a page, a file or a whole site, search, ask questions with sources, look up a brand, and get told when something changes. It runs on your own computer, and everything you read is kept there. If you connect an AI model, it gets your questions and the parts of pages it needs.
 
 It isn't named yet. The name is in `product.json`, and changing it there changes it everywhere.
 

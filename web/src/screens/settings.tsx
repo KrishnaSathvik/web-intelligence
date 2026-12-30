@@ -491,11 +491,11 @@ export const Privacy = () => {
     <Frame on="privacy">
       <Card>
         <p className="lead">
-          Everything you read stays in one folder on {/localhost|127\./.test(me.url) ? 'this computer' : 'your server'}.
+          Everything you read is kept in one folder on {/localhost|127\./.test(me.url) ? 'this computer' : 'your server'}.
         </p>
         <p className="m" style={{ marginTop: 6 }}>
-          Sites see a visit from this app, not from you. Nothing goes to us. If you connect an AI model or a search service, what you ask
-          goes to that company.
+          Nothing goes to us. Sites see a visit from your internet address, like when you open them yourself. If you connect an AI model or
+          a search service, what you ask goes to that company, and the AI model also gets the parts of pages it needs.
         </p>
       </Card>
       <Card>

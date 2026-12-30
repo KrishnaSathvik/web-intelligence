@@ -1,16 +1,144 @@
-{"list":[
-{"name":"d1-start","wait":3500,"do":[{"snap":"d1-start"},{"to":"#io","by":-190,"wait":900,"snap":"d2-io"},{"to":"#watch","by":-20,"wait":1500,"snap":"d3-watch"},{"to":"#start [data-flow]","by":-230,"wait":4500,"snap":"d4-flow"},{"to":".end","by":-10,"wait":600,"snap":"d5-end"}],"nosnap":true},
-{"name":"d6-home","at":"home","full":true},
-{"name":"d7-page","at":"page"},
-{"name":"d8-answer","at":"answer","wait":5000,"full":true},
-{"name":"d9-changed","at":"changed","wait":1500,"full":true},
-{"name":"d10-site","at":"site","full":true},
-{"name":"d11-home-dark","at":"home","dark":true,"full":true},
-{"name":"d12-answer-dark","at":"answer","dark":true,"wait":5000,"full":true},
-{"name":"p1","phone":true,"wait":3500,"do":[{"snap":"p1-start"},{"to":"#io","by":-190,"wait":900,"snap":"p2-io"},{"to":"#watch","by":-10,"wait":1500,"snap":"p3-watch"},{"to":"#start [data-flow]","by":-150,"wait":4500,"snap":"p4-flow"},{"to":".end","by":-10,"wait":600,"snap":"p5-end"}],"nosnap":true},
-{"name":"p6-home","at":"home","phone":true,"full":true},
-{"name":"p7-page","at":"page","phone":true},
-{"name":"p8-answer","at":"answer","phone":true,"wait":5000,"full":true},
-{"name":"p9-changed","at":"changed","phone":true,"wait":1500,"full":true},
-{"name":"p10-site","at":"site","phone":true,"full":true}
-]}
+{
+"list": [
+{
+"name": "d1-start",
+"wait": 3500,
+"do": [
+{
+"snap": "d1-start"
+},
+{
+"to": "#io",
+"by": -190,
+"wait": 900,
+"snap": "d2-io"
+},
+{
+"to": "#watch",
+"by": -20,
+"wait": 1500,
+"snap": "d3-watch"
+},
+{
+"to": "#start [data-flow]",
+"by": -230,
+"wait": 4500,
+"snap": "d4-flow"
+},
+{
+"to": ".end",
+"by": -10,
+"wait": 600,
+"snap": "d5-end"
+}
+],
+"nosnap": true
+},
+{
+"name": "d6-home",
+"at": "home",
+"tall": true
+},
+{
+"name": "d7-page",
+"at": "page"
+},
+{
+"name": "d8-answer",
+"at": "answer",
+"wait": 5000,
+"tall": true
+},
+{
+"name": "d9-changed",
+"at": "changed",
+"wait": 1500,
+"tall": true
+},
+{
+"name": "d10-site",
+"at": "site",
+"tall": true
+},
+{
+"name": "d11-home-dark",
+"at": "home",
+"dark": true,
+"tall": true
+},
+{
+"name": "d12-answer-dark",
+"at": "answer",
+"dark": true,
+"wait": 5000,
+"tall": true
+},
+{
+"name": "p1",
+"phone": true,
+"wait": 3500,
+"do": [
+{
+"snap": "p1-start"
+},
+{
+"to": "#io",
+"by": -190,
+"wait": 900,
+"snap": "p2-io"
+},
+{
+"to": "#watch",
+"by": -10,
+"wait": 1500,
+"snap": "p3-watch"
+},
+{
+"to": "#start [data-flow]",
+"by": -150,
+"wait": 4500,
+"snap": "p4-flow"
+},
+{
+"to": ".end",
+"by": -10,
+"wait": 600,
+"snap": "p5-end"
+}
+],
+"nosnap": true
+},
+{
+"name": "p6-home",
+"at": "home",
+"phone": true,
+"tall": true
+},
+{
+"name": "p7-page",
+"at": "page",
+"phone": true
+},
+{
+"name": "p8-answer",
+"at": "answer",
+"phone": true,
+"wait": 5000,
+"tall": true
+},
+{
+"name": "p9-changed",
+"at": "changed",
+"phone": true,
+"wait": 1500,
+"tall": true
+},
+{
+"name": "p10-site",
+"at": "site",
+"phone": true,
+"tall": true
+}
+],
+"sites": true
+}

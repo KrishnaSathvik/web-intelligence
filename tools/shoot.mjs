@@ -37,7 +37,7 @@ const one = async (j) => {
     }),
     p = await c.newPage();
   p.on('pageerror', (e) => log.push(`${j.name}: ${e.message}`));
-  p.on('console', (m) => m.type() === 'error' && log.push(`${j.name}: ${m.text()}`));
+  p.on('console', (m) => m.type() === 'error' && log.push(`${j.name}: ${m.text()} ${m.location().url}`));
   if (j.dark) await p.addInitScript(() => (localStorage.look4 = 'dark'));
   await p.goto(U + 'index.html#' + (j.at || 'start'), { waitUntil: 'load' });
   await p.waitForTimeout(j.wait || 2200);
@@ -49,6 +49,11 @@ const one = async (j) => {
     if (s.wait) await p.waitForTimeout(s.wait);
     if (s.snap) await p.screenshot({ path: `shots/${s.snap}.jpg`, type: 'jpeg', quality: Q });
     if (s.url && !p.url().endsWith(s.url)) log.push(`${j.name}: expected ${s.url}, got ${p.url()}`);
+  }
+  if (j.tall) {
+    const h = await p.evaluate(() => document.documentElement.scrollHeight);
+    await p.setViewportSize({ width: ph ? 390 : j.w || 1440, height: h });
+    await p.waitForTimeout(900);
   }
   const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   if (wide > 0) log.push(`${j.name}: ${wide}px too wide`);

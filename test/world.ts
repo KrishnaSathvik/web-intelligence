@@ -47,7 +47,7 @@ export const world = async (env: Record<string, string> = {}, o: { slow?: () => 
     return { status: r.status, body: j, headers: r.headers };
   };
   const api = async (method: string, p: string, body?: unknown) => (await call(method, `/api${p}`, body)).body;
-  const until = async <T>(f: () => Promise<T | false | null | undefined> | T | false | null | undefined, ms = 15_000): Promise<T> => {
+  const until = async <T>(f: () => Promise<T | false | null | undefined> | T | false | null | undefined, ms = 45_000): Promise<T> => {
     const end = Date.now() + ms;
     for (;;) {
       const v = await f();

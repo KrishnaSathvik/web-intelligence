@@ -10,18 +10,13 @@ You need [Node](https://nodejs.org) 22.13 or newer.
 
 ```sh
 npm install
+npm run setup:browser
 npm start
 ```
 
 Open http://localhost:4310. The first screen has samples you can open for free.
 
-Some pages only fill in inside a browser. Add the free one once, then start the app again:
-
-```sh
-npm run setup:browser
-```
-
-You need it for pictures of pages, pressing buttons, and looking at the data behind a page. Everything else works without it.
+The second line adds a free browser, about 150 MB, for pages that only fill in inside one, pictures of pages, pressing buttons, and the data behind a page. Skip it if you have Google Chrome: the app finds that by itself. Everything else works without a browser.
 
 ## What works without any account
 
@@ -76,7 +71,7 @@ Do this when you want to open the app from anywhere, share it with others, or ke
 
 3. Open the address. It asks for the setup code, a name and a password, and makes you the owner. Until then nobody can use it. After that you can invite people under **Settings**, then **People**.
 
-Everything lives in a Docker volume called `data`. A backup is made every day and the last 7 are kept; download one from **Settings**, then **Health**, now and then. To update, run `git pull`, then `docker compose up -d --build`. To send every request through your company's proxy, set `OUTBOUND_PROXY`.
+Everything lives in a Docker volume called `data`. A backup is made every day and the last 7 are kept; download one from **Settings**, then **Health**, now and then. It has your details, answers, collections, watches and settings, but not pictures and saved copies of pages, and not `master.key`, which opens the keys you connected. To keep everything, copy the whole `data` volume while the app is stopped. To update, run `git pull`, then `docker compose up -d --build`. To read websites through your company's proxy, set `OUTBOUND_PROXY`. AI models, search services and mail are still asked directly.
 
 ## How it treats websites
 

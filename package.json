@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "setup:browser": "playwright-core install --with-deps chromium",
-    "mcp": "node --disable-warning=ExperimentalWarning --import tsx server/mcp-stdio.ts"
+    "mcp": "node --disable-warning=ExperimentalWarning --import node server/mcp-stdio.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

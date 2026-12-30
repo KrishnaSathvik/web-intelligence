@@ -130,7 +130,10 @@ export const mapSite = async (
   const add = (u: string, from: Found['from'], title?: string) => {
     let x: string;
     try {
-      x = tidyUrl(checkUrl(u).href);
+      const c = checkUrl(u);
+      // Old links on a secure site often still say http. It's the same page.
+      if (start.protocol === 'https:' && c.protocol === 'http:' && c.host === start.host) c.protocol = 'https:';
+      x = tidyUrl(c.href);
     } catch {
       return false;
     }

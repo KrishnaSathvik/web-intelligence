@@ -1,5 +1,6 @@
 // Automations: a list of steps that runs by itself. Every run keeps what each step did.
-import { now } from './config.ts';
+import { CREDITS, now } from './config.ts';
+import { hold, spend } from './credits.ts';
 import { all, insert, json, newId, one, patch, run, settings, tx, type Row } from './db.ts';
 import { summarise } from './engine/ai.ts';
 import { pick, type Field } from './engine/pick.ts';
@@ -134,7 +135,10 @@ export const runFlow = async (id: string, o: { trial?: boolean; body?: Flow; by?
         const bad = await read(m.pages.slice(0, s.max ?? 20).map((p) => p.url));
         l.note = `${plural(rows.length, 'page')} read${bad.length ? `, ${bad.length} couldn’t be` : ''}`;
       } else if (s.do === 'search') {
-        const r = await providers.search(s.query, { source: s.source ?? 'web', count: s.max ?? 10 });
+        if (used >= flow.cap) throw new Stop('over_limit', { detail: 'This automation’s own limit' });
+        const free = hold(CREDITS.search);
+        const r = await providers.search(s.query, { source: s.source ?? 'web', count: s.max ?? 10 }).finally(free);
+        spend({ kind: 'search', name: s.query, what: 'Searched', credits: CREDITS.search, job_id: rid });
         rows = r.value.slice(0, s.max ?? 10).map((h) => ({ url: h.url, title: h.title, values: { Title: h.title, Text: h.text } }));
         used++;
         l.note = `${plural(rows.length, 'result')} found`;
@@ -206,23 +210,29 @@ export const runFlow = async (id: string, o: { trial?: boolean; body?: Flow; by?
         if (!rows.length) {
           l.note = 'Nothing to sum up';
         } else {
-          const r = await providers.withAi((m) =>
-            summarise(
-              m,
-              w.name,
-              rows
-                .slice(0, 80)
-                .map(
-                  (x) =>
-                    `${x.title}\n${
-                      Object.entries(x.values)
-                        .map(([k, v]) => `${k}: ${v}`)
-                        .join('\n') || (x.page ? pages.dataOf(pages.pageById(x.page)!.version_id)?.plain.slice(0, 3000) : '')
-                    }`,
-                )
-                .join('\n\n'),
-            ),
-          );
+          if (used >= flow.cap) throw new Stop('over_limit', { detail: 'This automation’s own limit' });
+          const free = hold(CREDITS.answer);
+          const r = await providers
+            .withAi((m) =>
+              summarise(
+                m,
+                w.name,
+                rows
+                  .slice(0, 80)
+                  .map(
+                    (x) =>
+                      `${x.title}\n${
+                        Object.entries(x.values)
+                          .map(([k, v]) => `${k}: ${v}`)
+                          .join('\n') || (x.page ? pages.dataOf(pages.pageById(x.page)!.version_id)?.plain.slice(0, 3000) : '')
+                      }`,
+                  )
+                  .join('\n\n'),
+              ),
+            )
+            .finally(free);
+          spend({ kind: 'answer', name: 'Summary', what: 'Summed up for an automation', credits: CREDITS.answer, job_id: rid });
+          used += CREDITS.answer;
           summary = r.value.points.map((p) => `• ${p}`).join('\n');
           l.note = `Written by ${r.by}`;
         }

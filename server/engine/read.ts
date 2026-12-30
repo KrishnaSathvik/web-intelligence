@@ -51,12 +51,19 @@ const tidy = (m: string) =>
     .replace(/[ \t]+\n/g, '\n')
     .replace(/^\s*\[\s*\]\([^)]*\)\s*$/gm, '')
     .trim();
-export const plainOf = (m: string) =>
+/** Where a link goes, also when the address or its note has brackets of its own, as on Wikipedia. */
+const TO = String.raw`\((?:[^()\s]|\([^()\s]*\))*(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)`;
+const PIC = new RegExp(String.raw`!\[([^\]]*)\]${TO}`, 'g'),
+  LINK = new RegExp(String.raw`\[((?:[^\[\]]|\[[^\[\]]*\])*)\]${TO}`, 'g');
+/** Text without its link addresses, its note numbers and its list of notes. */
+export const unlink = (m: string, pictures = '$1') =>
   m
-    .replace(/```[^\n]*\n?/g, '')
-    .replace(/<\/?[a-z][^>]{0,2000}>/gi, ' ')
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^\[\^[^\]]+\]:.*(?:\n(?:[ \t]+\S.*|[ \t]*(?=\n[ \t]+\S)))*/gm, '')
+    .replace(PIC, pictures)
+    .replace(LINK, '$1')
+    .replace(/\[\^[^\]\s]+\]/g, '');
+export const plainOf = (m: string) =>
+  unlink(m.replace(/```[^\n]*\n?/g, '').replace(/<\/?[a-z][^>]{0,2000}>/gi, ' '))
     .replace(/^#{1,6}\s+/gm, '')
     .replace(/^\s*[-*+]\s+/gm, '')
     .replace(/^\s*>\s?/gm, '')
@@ -206,6 +213,9 @@ export const analyse = async (
     m.published ||
     d.querySelector('article time[datetime],main time[datetime]')?.getAttribute('datetime') ||
     '';
+  // Some pages say they were published decades ago and are changed every week. The later day is what a reader needs.
+  const later = str(art?.dateModified) || meta['article:modified_time'] || '';
+  const updated = published && later && Date.parse(later) - Date.parse(published) > 30 * 86_400_000 ? later : '';
   const words = plain ? plain.split(/\s+/).length : 0;
   const all = textOf(d.body);
   const w = understand(
@@ -217,6 +227,7 @@ export const analyse = async (
       words: Math.max(1, all.split(' ').length),
       author,
       published,
+      updated,
       articleWords: words,
     },
   );
@@ -284,6 +295,7 @@ export const analyse = async (
       language: squash(d.documentElement?.getAttribute('lang')),
       author,
       published,
+      updated: updated || undefined,
       icon: icons[0]?.u ?? '',
       image: absolute(meta['og:image'], base) || (w.kind === 'product' ? (images[0]?.url ?? '') : ''),
       ...w,
@@ -383,7 +395,13 @@ export async function readPage(raw: string, o: ReadOptions = {}): Promise<ReadRe
   if (mode === 'browser' || (mode === 'auto' && (wants || thin || !got))) {
     if (await driver.ready()) {
       t = performance.now();
-      br = await driver.run(got?.url ?? u.href, { ...o.browser, language: o.language, signal: o.signal });
+      br = await driver.run(got?.url ?? u.href, { ...o.browser, language: o.language, signal: o.signal }).catch((e) => {
+        // The plain page is better than nothing when the browser itself is the problem.
+        if (e.reason === 'browser_broken' && got && !wants && textOf(parse(html).body).length >= 60) return null;
+        throw e;
+      });
+    }
+    if (br) {
       way = 'browser';
       html = br.html;
       steps.push(...br.log);
@@ -407,7 +425,8 @@ export async function readPage(raw: string, o: ReadOptions = {}): Promise<ReadRe
           : mode === 'browser'
             ? 'You asked for a browser'
             : 'This site needed a browser last time';
-    } else if (mode === 'browser' || wants || (thin && textOf(parse(html).body).length < 60)) throw new Stop('needs_browser');
+    } else if (!(await driver.ready()) && (mode === 'browser' || wants || (thin && textOf(parse(html).body).length < 60)))
+      throw new Stop('needs_browser');
   }
   const url = br?.url ?? got!.url;
   t = performance.now();
@@ -439,6 +458,7 @@ export async function readPage(raw: string, o: ReadOptions = {}): Promise<ReadRe
         robots: rules,
         steps,
         thin: !!thin && !br,
+        pressed: o.browser?.steps?.length ? o.browser.steps : undefined,
       },
     },
   };

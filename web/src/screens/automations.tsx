@@ -221,7 +221,12 @@ const Step = ({ s, set, cols, fields }: { s: any; set: (x: any) => void; cols: a
         list={[...(s.id ? [] : [{ id: '', name: 'Choose a collection' }]), ...cols]}
       />
     ) : (
-      <p className="m">You don’t have a collection yet. Make one from the plus on the left.</p>
+      <p className="m">
+        You don’t have a collection yet.{' '}
+        <A to="/pages?type=collections" className="link">
+          Make one
+        </A>
+      </p>
     );
   if (s.do === 'pick')
     return (

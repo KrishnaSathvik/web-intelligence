@@ -13,6 +13,7 @@ export type Reason =
   | 'too_slow'
   | 'too_big'
   | 'needs_browser'
+  | 'browser_broken'
   | 'not_readable'
   | 'too_many'
   | 'over_limit'
@@ -42,6 +43,10 @@ export const WORDS: Record<Reason, { title: string; body: string }> = {
   needs_browser: {
     title: 'This page only fills in inside a browser',
     body: 'Add the free browser once and pages like this one will work.',
+  },
+  browser_broken: {
+    title: 'The browser couldn’t start',
+    body: 'This page needs it. Settings, under Health, says how to fix it. Pages that don’t need a browser still work.',
   },
   not_readable: { title: 'We can’t read this kind of file', body: 'Try a web page, PDF, Word, PowerPoint, Excel, CSV or picture.' },
   too_many: { title: 'The site asked us to slow down', body: 'We’ll wait before asking it again.' },

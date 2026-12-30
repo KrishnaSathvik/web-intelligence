@@ -20,6 +20,14 @@ const send = async (name: string, type: string, b: Uint8Array | Buffer) => {
 };
 const val = (p: any, l: RegExp) => p.data.details.find((d: any) => l.test(d.label))?.value;
 
+describe('text for people and for answers', () => {
+  it('drops link addresses, note numbers and lists of notes', async () => {
+    const { plainOf } = await import('../server/engine/read.ts');
+    const m =
+      'It is [330](https://e.example/wiki/Metre_(unit) "Metre (unit)") tall.[^12] See [a [b] c](x) (yes).\n\n[^12]: ["Report (PDF)"](https://a.example/c.pdf). Retrieved 2026.\n\nNext.';
+    expect(plainOf(m).replace(/\s+/g, ' ').trim()).toBe('It is 330 tall. See a [b] c (yes). Next.');
+  });
+});
 describe('one page', () => {
   it('reads a product and says where each part is', async () => {
     const p = await open('https://ostrahome.example/lamps/pebble');

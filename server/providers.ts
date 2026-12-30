@@ -81,6 +81,9 @@ const through = async <T>(
 };
 export const hasAi = () => !!one("SELECT 1 x FROM providers WHERE kind='ai' AND state!='off'");
 export const hasSearch = () => !!one("SELECT 1 x FROM providers WHERE kind='search' AND state!='off'");
+/** Which search service is asked first. Not all of them can look in one country. */
+export const searchBrand = () =>
+  one("SELECT brand FROM providers WHERE kind='search' AND state!='off' ORDER BY rank, created")?.brand as string | undefined;
 export const withAi = <T>(f: (p: AiProvider) => Promise<{ value: T; used: Used }>) =>
   through<T>('ai', 'needs_ai', async (r) => {
     const x = await f(r);

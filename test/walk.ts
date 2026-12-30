@@ -11,14 +11,16 @@ const id = JSON.parse(fs.readFileSync(process.env.IDS!, 'utf8'));
 const b = await chromium.launch({ executablePath: process.env.BROWSER_PATH, headless: true });
 const bad: string[] = [];
 const PRESS = 'button, a[href], summary, [role=menuitem], [role=tab], [role=radio], [role=option], input[type=checkbox]';
-type Thing = { n: number; name: string; key: string };
+type Thing = { n: number; name: string; key: string; nth: number; on: boolean };
 
 /** Everything that can be pressed and is really in sight, with rows of the same kind counted once or twice. */
 const things = (p: Page, inside = '') =>
   p.evaluate(
     ([sel, inside]) => {
       const seen = new Map<string, number>();
-      const root = inside ? [...document.querySelectorAll(inside)].at(-1) : document;
+      // With something open on top, only that can be pressed.
+      const top = [...document.querySelectorAll('[role=dialog]')].at(-1);
+      const root = inside ? [...document.querySelectorAll(inside)].at(-1) : (top ?? document);
       return [...document.querySelectorAll(sel)]
         .map((e, n) => ({ e: e as HTMLElement, n }))
         .filter(
@@ -27,16 +29,23 @@ const things = (p: Page, inside = '') =>
         )
         .filter(({ e }) => inside || !e.closest('.navpill, .topbar') || location.pathname === '/')
         .map(({ e, n }) => {
-          const name = (e.getAttribute('aria-label') || e.textContent || e.title || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+          const name = (e.getAttribute('aria-label') || e.textContent || e.title || (e as HTMLInputElement).labels?.[0]?.textContent || '')
+            .trim()
+            .replace(/\s+/g, ' ')
+            .slice(0, 60);
           const row = e.closest('.tr, li, .card, .sample, .chan, tr, .fact, .kv');
           const key = row
             ? `${row.className}|${row.parentElement?.className}|${e === row ? '' : e.className + (e.getAttribute('aria-label') ?? '')}`
             : `${name}|${e.className}`;
-          return { n, name, key };
+          const on = ['aria-selected', 'aria-checked', 'aria-pressed', 'aria-current'].some(
+            (a) => e.hasAttribute(a) && e.getAttribute(a) !== 'false',
+          );
+          return { n, name, key, on, nth: 0 };
         })
         .filter((t) => {
           const k = (seen.get(t.key) ?? 0) + 1;
           seen.set(t.key, k);
+          t.nth = k;
           return k <= 2;
         });
     },
@@ -102,6 +111,12 @@ const walk = async (c: BrowserContext, base: string, [name, at]: Shot, log: stri
     r.request().method() === 'DELETE' || /\/(sign-out|stop)$/.test(r.request().url()) ? r.fulfill({ json: { ok: true } }) : r.continue(),
   );
   const open = async () => {
+    if (base === EMPTY)
+      await fetch(`${EMPTY}/api/everything`, {
+        method: 'DELETE',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sure: 'delete' }),
+      });
     await p.goto(base + at);
     await ready(p);
   };
@@ -110,7 +125,12 @@ const walk = async (c: BrowserContext, base: string, [name, at]: Shot, log: stri
     calls = [];
     const was = await state(p);
     try {
-      await p.locator(PRESS).nth(t.n).click({ timeout: 2500 });
+      // The ring never stands still, so it's pressed where it is.
+      const force = await p
+        .locator(PRESS)
+        .nth(t.n)
+        .evaluate((e) => !!e.closest('.ringbox, .fan, .orbit, .pins, .orb'));
+      await p.locator(PRESS).nth(t.n).click({ timeout: 2500, force });
     } catch (e: any) {
       const m = String(e.message);
       const who = /<([^>]+)>[^<]*(?:from <[^>]+>[^<]*)? ?(?:subtree )?intercepts pointer events/.exec(m)?.[1];
@@ -136,8 +156,8 @@ const walk = async (c: BrowserContext, base: string, [name, at]: Shot, log: stri
     const words = is.t;
     if (/There’s nothing at this address|Something went wrong|isn’t here any more/.test(words) && name !== 'Not found')
       bad.push(`${where} “${t.name}” ends on an error: ${is.url}`);
-    if (!did.length) bad.push(`${where} “${t.name}” does nothing${is.focus !== was.focus ? ' (only moves the cursor)' : ''}`);
-    log.push(`${deep}${t.name || '(no name)'} → ${did.join('; ') || 'NOTHING'}`);
+    if (!did.length && !t.on) bad.push(`${where} “${t.name}” does nothing${is.focus !== was.focus ? ' (only moves the cursor)' : ''}`);
+    log.push(`${deep}${t.name || '(no name)'} → ${did.join('; ') || (t.on ? 'already chosen' : 'NOTHING')}`);
     if (!t.name) bad.push(`${where}: a button with no name`);
     return is;
   };
@@ -146,8 +166,18 @@ const walk = async (c: BrowserContext, base: string, [name, at]: Shot, log: stri
     log.push(`\n## ${name}  ${at}`);
     // Is anything sitting on top of something else once you scroll? The menu may only cover the bare background.
     const all = await things(p);
-    for (const t of all) {
-      if (t !== all[0]) await open();
+    for (const old of all) {
+      let t = old;
+      if (t !== all[0]) {
+        await open();
+        // Rows can move between two visits, so look for the same one again.
+        const same = (await things(p)).find((x) => x.key === t.key && x.nth === t.nth);
+        if (!same) {
+          log.push(`  ${t.name} (not there on a second visit)`);
+          continue;
+        }
+        t = same;
+      }
       const r = await press(t, `${name}:`, '  ');
       if (!r?.menu || r.url.split('?')[0] !== at.split('?')[0]) continue;
       const more = (await things(p, r.menu)).slice(0, 14);
@@ -198,7 +228,8 @@ const more: Shot[] = [
   ['Home, whole site', '/?do=site', ''],
   ['Home, ask', '/?do=ask', ''],
 ];
-const list = [...routes(id), ...more].map((r) => [FULL, r] as const).concat(first.map((r) => [EMPTY, r] as const));
+const list = [...routes(id), ...more].map((r) => [FULL, r] as const);
+const empty: string[] = [];
 const logs: string[][] = list.map(() => []);
 let next = 0;
 await Promise.all(
@@ -206,8 +237,15 @@ await Promise.all(
     const c = await make();
     for (let i = next++; i < list.length; i = next++) await walk(c, list[i][0], list[i][1], logs[i]);
     await c.close();
-  }),
+  }).concat(
+    // One at a time, and emptied again before each press, because the first press fills it.
+    (async () => {
+      const c = await make();
+      for (const r of first) await walk(c, EMPTY, r, empty);
+      await c.close();
+    })(),
+  ),
 );
 await b.close();
-console.log(logs.flat().join('\n'));
+console.log(logs.concat(empty).flat().join('\n'));
 console.log(`\n######## ${[...new Set(bad)].length} to look at\n${[...new Set(bad)].join('\n')}`);

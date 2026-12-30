@@ -124,9 +124,8 @@ export const Assistants = () => {
         {
           mcpServers: {
             [name]: {
-              command: 'node',
-              args: ['--import', 'tsx', 'server/mcp-stdio.ts'],
-              cwd: '/path/to/web-intelligence',
+              command: me.node ?? 'node',
+              args: [`${me.folder ?? '/path/to/this-app'}${me.folder?.includes('\\') ? '\\server\\' : '/server/'}mcp-stdio.mjs`],
               env: { APP_URL: url, APP_KEY: K },
             },
           },
@@ -210,7 +209,11 @@ export const Assistants = () => {
           )}
           {(key || have) && <Code title={c.title} text={c.text} />}
           {have && !key && <p className="m s">Put your own key where it says YOUR_KEY.</p>}
-          {(key || have) && app === 'claude-desktop' && <p className="m s">Change the folder to where this app lives on your computer.</p>}
+          {(key || have) && app === 'claude-desktop' && !me.folder && (
+            <p className="m s">
+              This one needs a copy of the app’s folder on your own computer. Put where it is in place of /path/to/this-app.
+            </p>
+          )}
           {key && (
             <Card>
               {works ? (

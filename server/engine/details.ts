@@ -177,7 +177,12 @@ const product = (c: Ctx): Detail[] => {
       v &&
       v.length < 220 &&
       out.length < 24 &&
-      !out.some((x) => x.label.toLowerCase() === k.toLowerCase() || (x.key === 'price' && isPriceOnly(v)))
+      !out.some(
+        (x) =>
+          x.label.toLowerCase() === k.toLowerCase() ||
+          (x.key === 'price' && isPriceOnly(v)) ||
+          (x.key === 'in_stock' && /^(availability|stock|in stock|stock status)$/i.test(k)),
+      )
     )
       put(key, k.replace(/:$/, ''), v, { source: { el: idOf(el), quote: v, from: 'page' } });
   }
@@ -186,7 +191,7 @@ const product = (c: Ctx): Detail[] => {
   return out;
 };
 
-const article = (c: Ctx, base: { author: string; published: string; words: number }): Detail[] => {
+const article = (c: Ctx, base: { author: string; published: string; updated?: string; words: number }): Detail[] => {
   const out: Detail[] = [];
   const put = (key: string, label: string, value: string, data?: unknown, find?: string) =>
     value && out.push({ key, label, value, data, source: mark(c, find ?? value), sure: 'yes' });
@@ -205,6 +210,7 @@ const article = (c: Ctx, base: { author: string; published: string; words: numbe
       sure: 'yes',
     });
   }
+  put('updated', 'Last changed', base.updated ? niceDate(base.updated) : '', base.updated);
   out.push({
     key: 'length',
     label: 'Length',
@@ -235,7 +241,16 @@ const place = (l: any): string => {
 
 export const understand = (
   c: Ctx,
-  o: { records: Records | null; share: number; tables: Table[]; words: number; author: string; published: string; articleWords: number },
+  o: {
+    records: Records | null;
+    share: number;
+    tables: Table[];
+    words: number;
+    author: string;
+    published: string;
+    updated?: string;
+    articleWords: number;
+  },
 ): Pick<PageData, 'kind' | 'details' | 'records' | 'inside' | 'missing'> => {
   const { d, schema, meta, url } = c;
   const path = new URL(url).pathname.toLowerCase();
@@ -360,7 +375,7 @@ export const understand = (
   }
   if (kind === 'page' && isArticle && !(records && o.share > 0.6 && !has('Article', 'NewsArticle', 'BlogPosting'))) {
     kind = 'article';
-    details = article(c, { author: o.author, published: o.published, words: o.articleWords });
+    details = article(c, { author: o.author, published: o.published, updated: o.updated, words: o.articleWords });
     records = undefined;
   }
   if (
@@ -395,7 +410,7 @@ export const understand = (
         ['price', 'Price level', (x) => str(x.priceRange)],
         ['rating', 'Rating', (x) => str(first(x.aggregateRating)?.ratingValue)],
       ]);
-    } else details = article(c, { author: o.author, published: o.published, words: o.articleWords });
+    } else details = article(c, { author: o.author, published: o.published, updated: o.updated, words: o.articleWords });
     if (kind !== 'page' || !(records && o.share > 0.22)) records = undefined;
   }
   if (['list', 'jobs', 'plans', 'menu'].includes(kind) && records) details = [];

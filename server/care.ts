@@ -55,6 +55,7 @@ export const health = async () => {
     up: Date.now() - started,
     address: `${HOST}:${PORT}`,
     browser: ready,
+    trouble: driver.trouble || undefined,
     memory: process.memoryUsage().rss,
     disk,
     space: {

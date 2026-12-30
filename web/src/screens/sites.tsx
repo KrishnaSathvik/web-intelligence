@@ -426,7 +426,19 @@ export const Job = ({ id }: { id: string }) => {
             acts={
               <>
                 {edit && (live || j.state === 'paused') && (
-                  <Btn i={Square} onClick={() => act('stop')}>
+                  <Btn
+                    i={Square}
+                    onClick={async () => {
+                      if (
+                        await sure(
+                          'Stop for good?',
+                          'The pages it has read so far stay here. Pause instead if you want to carry on later.',
+                          'Stop',
+                        )
+                      )
+                        await act('stop');
+                    }}
+                  >
                     Stop
                   </Btn>
                 )}
@@ -435,7 +447,7 @@ export const Job = ({ id }: { id: string }) => {
                     Collect
                   </Btn>
                 )}
-                {c.ok > 0 && (
+                {c.ok > 0 && !live && (
                   <Menu
                     label="Export"
                     kind={j.state === 'done' && !c.failed ? 'main' : undefined}

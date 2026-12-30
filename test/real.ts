@@ -38,13 +38,15 @@ const look = async (id: string, o: { rows?: number; text?: number } = {}) => {
   say(
     `how: ${d.how.way}, ${d.how.why}, ${d.how.status}, ${d.how.ms} ms, robots ${d.how.robots}, steps: ${d.how.steps.map((s: any) => `${s.what} ${s.ms}`).join('; ')}`,
   );
-  say(`author: ${d.author} | published: ${d.published} | language: ${d.language} | about: ${cut(d.description)}`);
+  say(
+    `author: ${d.author} | published: ${d.published} | changed: ${d.updated ?? ''} | language: ${d.language} | about: ${cut(d.description)}`,
+  );
   say(
     `pictures: ${d.images.length} | links: ${d.links.length} (${d.links.filter((l: any) => l.inside).length} inside) | tables: ${d.tables.length} | headings: ${d.headings.length} | main picture: ${d.image}`,
   );
-  for (const x of d.details ?? []) say(`  - ${x.name}: ${cut(x.shown ?? x.value)}`);
+  for (const x of d.details ?? []) say(`  - ${x.label}: ${cut(x.value)}`);
   if (d.records) {
-    say(`  list of ${d.records.rows.length} ${d.records.noun}: ${d.records.cols.map((c: any) => c.name).join(' | ')}`);
+    say(`  list of ${d.records.rows.length} ${d.records.noun}: ${d.records.columns.map((c: any) => c.label).join(' | ')}`);
     for (const r of d.records.rows.slice(0, o.rows ?? 4)) say(`    ${cut(JSON.stringify(r.v ?? r.values ?? r), 420)}`);
   }
   for (const t of d.tables.slice(0, 3))

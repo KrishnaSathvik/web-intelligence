@@ -254,9 +254,23 @@ export const People = () => {
     return (
       <Frame on="people">
         <Empty_ i={Users} title="Just you, for now">
-          The app runs on this computer, so nobody else can open it. To share it with others, put it on a server. The steps are in the
-          README that came with it.
+          The app runs on this computer, so nobody else can open it. Put it on a server and you can invite others here.
         </Empty_>
+        <Card title="How to share it">
+          <ol className="steps" style={{ marginBottom: 18 }}>
+            {[
+              'Rent a small server that has Docker. 2 GB of memory is enough.',
+              'Copy this app’s folder there, then paste the two lines below. In the file they make, fill in your address and a setup code you choose.',
+              'Open your address, enter the setup code and pick a password. Then come back to this page and invite people.',
+            ].map((h, i) => (
+              <li key={h}>
+                <span className="n">{i + 1}</span>
+                <span style={{ paddingTop: 2 }}>{h}</span>
+              </li>
+            ))}
+          </ol>
+          <Code title="On the server" text={'cp .env.example .env\ndocker compose up -d'} />
+        </Card>
       </Frame>
     );
   const roles = Object.entries<any>(d.roles).map(([id, r]) => ({ id, name: r.name }));
@@ -613,7 +627,7 @@ export const Health = () => {
       </Frame>
     );
   const wrong = [
-    !d.browser && 'browser',
+    (!d.browser || d.trouble) && 'browser',
     d.disk && d.disk.free < 1e9 && 'disk',
     ...d.services.filter((x: any) => x.state === 'trouble').map(() => 'service'),
   ].filter(Boolean);
@@ -640,7 +654,9 @@ export const Health = () => {
             ? 'Everything is paused'
             : wrong.length
               ? wrong.length === 1 && wrong[0] === 'browser'
-                ? 'Working, with one thing to add'
+                ? d.trouble
+                  ? 'Working, except for the browser'
+                  : 'Working, with one thing to add'
                 : 'Some things need a look'
               : 'Everything is working'}
         </p>
@@ -650,14 +666,30 @@ export const Health = () => {
             : `Running for ${took(d.up).replace('min', d.up > 3_600_000 ? 'minutes' : 'min')}. ${d.today.read ? `${many(d.today.read, 'page')} read in the last day${d.today.failed ? `, ${d.today.failed} couldn’t be` : ''}.` : 'Nothing read in the last day.'}`}
         </p>
       </Card>
-      <Card title="The browser" right={d.browser ? <span className="m">Ready</span> : <Dot level="change">Not added yet</Dot>}>
-        {d.browser ? (
+      <Card
+        title="The browser"
+        right={
+          d.browser && !d.trouble ? (
+            <span className="m">Ready</span>
+          ) : (
+            <Dot level="change">{d.trouble ? 'Couldn’t start' : 'Not added yet'}</Dot>
+          )
+        }
+      >
+        {d.trouble && d.browser ? (
+          <p className="m">
+            {d.trouble === 'sandbox'
+              ? 'This computer doesn’t let the free browser protect itself, which happens on some Linux systems. Install Google Chrome and restart the app. It uses Chrome by itself.'
+              : 'It’s here, but it didn’t start. Add it again with npm run setup:browser, then restart the app.'}
+          </p>
+        ) : d.browser ? (
           <p className="m">Pages that need a browser open by themselves, and you can take pictures and press buttons.</p>
         ) : (
           <div className="stack">
             <p className="m">
-              Some pages only fill in inside a browser. Pictures, pressing buttons and looking behind a page need it too. It’s free and
-              takes about 150 MB. Open a terminal in this app’s folder, paste this, then restart the app.
+              Some pages only fill in inside a browser. Pictures, pressing buttons and looking behind a page need it too. If Google Chrome
+              is on this computer we use that. Otherwise add a free one, about 150 MB. Open a terminal in this app’s folder, paste this,
+              then restart the app.
             </p>
             <Code title="In a terminal" text="npm run setup:browser" />
           </div>
@@ -702,7 +734,8 @@ export const Health = () => {
           ))
         )}
         <p className="m s" style={{ marginTop: 10 }}>
-          To bring one back, stop the app, rename it to app.db and put it in the data folder.
+          A backup has your details, answers, collections, watches and settings. Pictures and saved copies of pages aren’t in it. To bring
+          one back, stop the app, rename the backup to app.db and put it in the data folder.
         </p>
       </Card>
     </Frame>

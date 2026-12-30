@@ -1,3 +1,4 @@
+import type { Step } from './browser.ts';
 export type Source = { el?: string; quote?: string; from: 'page' | 'page data' | 'address' | 'worked out' };
 export type Detail = { key: string; label: string; value: string; data?: unknown; source: Source; sure: 'yes' | 'likely' | 'unsure' };
 export type Column = { key: string; label: string; type: 'text' | 'price' | 'image' | 'link' | 'list' | 'date' | 'rating' | 'number' };
@@ -29,6 +30,8 @@ export type How = {
   steps: { what: string; ms?: number }[];
   thin?: boolean;
   unchanged?: boolean;
+  /** What was pressed before reading, so the next look does the same. */
+  pressed?: Step[];
 };
 export type Kind =
   'product' | 'plans' | 'jobs' | 'menu' | 'list' | 'article' | 'guide' | 'table' | 'page' | 'file' | 'event' | 'business' | 'recipe';
@@ -43,6 +46,8 @@ export type PageData = {
   language: string;
   author: string;
   published: string;
+  /** Only when the page was changed well after it was published. */
+  updated?: string;
   icon: string;
   image: string;
   kind: Kind;

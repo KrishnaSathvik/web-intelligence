@@ -193,8 +193,12 @@ export const readBrand = (d: Doc, page: PageData, design: Design, more: PageData
   if (!social.length) missing.push('social media links');
   if (!contact.length) missing.push('contact details');
   if (!page.description && !str(org.description)) missing.push('a description');
+  // The first headline in a set of turning slides is one of many, not what the company says about itself.
+  const h1 = d.querySelectorAll('h1');
+  const rotating = h1.length > 2 || !!h1[0]?.closest('[class*=slide],[class*=carousel],[class*=swiper],[class*=slick]');
   const tag =
-    str(org.slogan) || (page.heading && page.heading.length < 90 && page.heading.toLowerCase() !== name.toLowerCase() ? page.heading : '');
+    str(org.slogan) ||
+    (page.heading && page.heading.length < 90 && page.heading.toLowerCase() !== name.toLowerCase() && !rotating ? page.heading : '');
   return {
     name,
     description: str(org.description) || page.description,

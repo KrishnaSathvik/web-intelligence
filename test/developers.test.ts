@@ -49,6 +49,7 @@ describe('web API', () => {
     const small = (await w.api('POST', '/keys', { name: 'Small', can: ['read'], sites: ['ostrahome.example'], limit: 2 })).key;
     expect((await v1('POST', '/search', { query: 'x' }, small)).body.error.code).toBe('not_allowed');
     expect((await v1('POST', '/read', { url: 'https://norrvik.example' }, small)).body.error.code).toBe('not_allowed');
+    expect((await v1('POST', '/map', { url: 'https://norrvik.example' }, small)).body.error.code).toBe('not_allowed');
     const go = (n: number) => v1('POST', '/read', { url: `https://ostrahome.example/lamps?x=${n}` }, small);
     expect((await go(1)).status).toBe(200);
     expect((await go(2)).status).toBe(200);

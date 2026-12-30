@@ -44,6 +44,8 @@ export type BrowserResult = {
 export type Driver = {
   close?: () => Promise<void>;
   ready: () => Promise<boolean>;
+  /** Why it couldn't start last time: 'sandbox', 'start' or nothing. */
+  trouble?: string;
   run: (url: string, o: BrowserOptions) => Promise<BrowserResult>;
   name: string;
 };
@@ -182,15 +184,33 @@ const stepName = (s: Step) =>
     picture: () => 'Took a picture',
   })[s.do]();
 
+/** Google Chrome, where people usually have it. It works as well as the one we add. */
+const CHROME = {
+  linux: ['/opt/google/chrome/chrome', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable'],
+  darwin: ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'],
+  win32: [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA]
+    .filter(Boolean)
+    .map((d) => `${d}\\Google\\Chrome\\Application\\chrome.exe`),
+}[process.platform as string];
+/** Every browser we could open, best first. */
+const found = (added: string) => {
+  if (BROWSER_PATH) return fs.existsSync(BROWSER_PATH) ? [BROWSER_PATH] : [];
+  const own = CHROME?.find((p) => fs.existsSync(p));
+  return [...(fs.existsSync(added) ? [''] : []), ...(own ? [own] : [])];
+};
+
 class Playwright implements Driver {
   name = 'browser';
+  trouble = '';
+  private busy = 0;
+  private line: (() => void)[] = [];
   private browser: Promise<Browser> | null = null;
   private idle: NodeJS.Timeout | null = null;
   async ready() {
     if (BROWSER_URL) return true;
     try {
       const { chromium } = await import('playwright-core');
-      return fs.existsSync(BROWSER_PATH || chromium.executablePath());
+      return found(chromium.executablePath()).length > 0;
     } catch {
       return false;
     }
@@ -203,33 +223,59 @@ class Playwright implements Driver {
       const port = await startGate();
       this.browser = BROWSER_URL
         ? chromium.connectOverCDP(BROWSER_URL)
-        : chromium.launch({
-            headless: true,
-            chromiumSandbox: process.env.BROWSER_SANDBOX !== 'off',
-            executablePath: BROWSER_PATH || undefined,
-            proxy: { server: OUTBOUND_PROXY || `http://127.0.0.1:${port}`, bypass: '<-loopback>' },
-            args: [
-              '--disable-dev-shm-usage',
-              '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
-              '--disable-features=ServiceWorker',
-            ],
-          });
+        : (async () => {
+            let last: unknown;
+            for (const p of found(chromium.executablePath()))
+              try {
+                return await chromium.launch({
+                  headless: true,
+                  chromiumSandbox: process.env.BROWSER_SANDBOX !== 'off',
+                  executablePath: p || undefined,
+                  proxy: { server: OUTBOUND_PROXY || `http://127.0.0.1:${port}`, bypass: '<-loopback>' },
+                  args: [
+                    '--disable-dev-shm-usage',
+                    '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+                    '--disable-features=ServiceWorker',
+                  ],
+                });
+              } catch (e) {
+                last = e;
+              }
+            throw last;
+          })();
       this.browser.then(
-        (b) =>
+        (b) => {
+          this.trouble = '';
           b.on('disconnected', () => {
             this.browser = null;
-          }),
-        () => {
+          });
+        },
+        (e) => {
           this.browser = null;
+          this.trouble = /sandbox/i.test(e.message) ? 'sandbox' : 'start';
+          console.error('[browser]', String(e.message).split('\n').slice(0, 6).join('\n'));
         },
       );
     }
-    return this.browser;
+    return this.browser.catch(() => {
+      throw new Stop('browser_broken');
+    });
   }
   async run(url: string, o: BrowserOptions): Promise<BrowserResult> {
     const t0 = performance.now();
     const u = checkUrl(url);
-    const b = await this.open();
+    // Each open page costs memory, so only a couple are open at once and the rest wait their turn.
+    while (this.busy >= LIMITS.browserAtOnce) await new Promise<void>((r) => this.line.push(r));
+    if (o.signal?.aborted) {
+      this.line.shift()?.();
+      throw new Stop('cancelled');
+    }
+    this.busy++;
+    const b = await this.open().catch((e) => {
+      this.busy--;
+      this.line.shift()?.();
+      throw e;
+    });
     const log: BrowserResult['log'] = [];
     const network: NetItem[] = [];
     const jobs: Promise<unknown>[] = [];
@@ -442,6 +488,8 @@ class Playwright implements Driver {
     } finally {
       clearTimeout(timer);
       await (ctx as BrowserContext | null)?.close().catch(() => {});
+      this.busy--;
+      this.line.shift()?.();
       this.idle = setTimeout(() => {
         this.close();
       }, 120_000);

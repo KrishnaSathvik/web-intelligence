@@ -40,6 +40,9 @@ const Form = ({ start, first, text = '' }: { start?: any; first?: boolean; text?
   const { data: s } = useData('/sources');
   const [src, from] = useState<string>(f.source ?? '');
   const source = src || (s?.web ? 'web' : 'wikipedia');
+  // Only what the chosen place really looks at. Wikipedia has no dates, countries or sites to choose from.
+  const can = { when: source !== 'wikipedia', country: source === 'web' && !!s?.country, sites: source !== 'wikipedia' };
+  const any = can.when || can.country || can.sites;
   const [more, open] = useState(!!(f.when || f.only?.length || f.never?.length));
   const [when, setWhen] = useState(f.when ?? '');
   const [only, setOnly] = useState((f.only ?? []).join(', '));
@@ -58,7 +61,14 @@ const Form = ({ start, first, text = '' }: { start?: any; first?: boolean; text?
         wait(true);
         fail(null);
         try {
-          const r = await post('/search', { query: q, source, when, country, only: split(only), never: split(never) });
+          const r = await post('/search', {
+            query: q,
+            source,
+            when: can.when ? when : '',
+            country: can.country ? country : '',
+            only: can.sites ? split(only) : [],
+            never: can.sites ? split(never) : [],
+          });
           changed();
           go(`/searches/${r.id}`);
         } catch (x) {
@@ -93,9 +103,11 @@ const Form = ({ start, first, text = '' }: { start?: any; first?: boolean; text?
             fail(null);
           }}
         />
-        <Btn small i={SlidersHorizontal} onClick={() => open(!more)}>
-          Narrow it down
-        </Btn>
+        {any && (
+          <Btn small i={SlidersHorizontal} onClick={() => open(!more)}>
+            Narrow it down
+          </Btn>
+        )}
       </div>
       {source === 'web' && s && !s.web && (
         <p className="m s" style={{ marginTop: 8 }}>
@@ -105,63 +117,71 @@ const Form = ({ start, first, text = '' }: { start?: any; first?: boolean; text?
           </A>
         </p>
       )}
-      {more && (
+      {more && any && (
         <Card style={{ marginTop: 14 }}>
           <div className="cols half">
-            <Field label="How recent">
-              {(id) => (
-                <Pick
-                  id={id}
-                  value={when}
-                  set={setWhen}
-                  list={[
-                    { id: '', name: 'Any time' },
-                    { id: 'day', name: 'Last day' },
-                    { id: 'week', name: 'Last week' },
-                    { id: 'month', name: 'Last month' },
-                    { id: 'year', name: 'Last year' },
-                  ]}
-                />
-              )}
-            </Field>
-            <Field label="Country">
-              {(id) => (
-                <Pick
-                  id={id}
-                  value={country}
-                  set={setCountry}
-                  list={[
-                    { id: '', name: 'Anywhere' },
-                    ...[
-                      ['US', 'United States'],
-                      ['GB', 'United Kingdom'],
-                      ['CA', 'Canada'],
-                      ['IN', 'India'],
-                      ['AU', 'Australia'],
-                      ['DE', 'Germany'],
-                      ['FR', 'France'],
-                      ['ES', 'Spain'],
-                      ['BR', 'Brazil'],
-                      ['JP', 'Japan'],
-                    ].map(([id2, name]) => ({ id: id2, name })),
-                  ]}
-                />
-              )}
-            </Field>
-            <Field label="Only these sites">
-              {(id) => (
-                <input
-                  id={id}
-                  className="input"
-                  value={only}
-                  onChange={(e) => setOnly(e.target.value)}
-                  placeholder="example.com, example.org"
-                />
-              )}
-            </Field>
-            <Field label="Never these sites">
-              {(id) => <input id={id} className="input" value={never} onChange={(e) => setNever(e.target.value)} />}
-            </Field>
+            {can.when && (
+              <Field label="How recent">
+                {(id) => (
+                  <Pick
+                    id={id}
+                    value={when}
+                    set={setWhen}
+                    list={[
+                      { id: '', name: 'Any time' },
+                      { id: 'day', name: 'Last day' },
+                      { id: 'week', name: 'Last week' },
+                      { id: 'month', name: 'Last month' },
+                      { id: 'year', name: 'Last year' },
+                    ]}
+                  />
+                )}
+              </Field>
+            )}
+            {can.country && (
+              <Field label="Country">
+                {(id) => (
+                  <Pick
+                    id={id}
+                    value={country}
+                    set={setCountry}
+                    list={[
+                      { id: '', name: 'Anywhere' },
+                      ...[
+                        ['US', 'United States'],
+                        ['GB', 'United Kingdom'],
+                        ['CA', 'Canada'],
+                        ['IN', 'India'],
+                        ['AU', 'Australia'],
+                        ['DE', 'Germany'],
+                        ['FR', 'France'],
+                        ['ES', 'Spain'],
+                        ['BR', 'Brazil'],
+                        ['JP', 'Japan'],
+                      ].map(([id2, name]) => ({ id: id2, name })),
+                    ]}
+                  />
+                )}
+              </Field>
+            )}
+            {can.sites && (
+              <>
+                <Field label="Only these sites">
+                  {(id) => (
+                    <input
+                      id={id}
+                      className="input"
+                      value={only}
+                      onChange={(e) => setOnly(e.target.value)}
+                      placeholder="example.com, example.org"
+                    />
+                  )}
+                </Field>
+                <Field label="Never these sites">
+                  {(id) => <input id={id} className="input" value={never} onChange={(e) => setNever(e.target.value)} />}
+                </Field>
+              </>
+            )}
           </div>
         </Card>
       )}

@@ -19,6 +19,7 @@ const STATUS: Partial<Record<Reason, number>> = {
   needs_ai: 409,
   needs_search: 409,
   needs_browser: 409,
+  browser_broken: 409,
   cancelled: 409,
   gone: 404,
   provider: 502,

@@ -787,7 +787,6 @@ export const Behind = ({ id }: { id: string }) => {
   const { data: h } = useData('/home?n=1');
   const a = useAgain(id);
   const [on, set] = useState(0);
-  const [all, show] = useState(false);
   const [q, find] = useState('');
   if (problem)
     return (
@@ -796,7 +795,7 @@ export const Behind = ({ id }: { id: string }) => {
       </Screen>
     );
   const list = (n?.items ?? []).filter(
-    (x: any) => (all || /json|graphql/i.test(x.type)) && (!q || `${x.url} ${x.body ?? ''}`.toLowerCase().includes(q.toLowerCase())),
+    (x: any) => /json|graphql/i.test(x.type) && (!q || `${x.url} ${x.body ?? ''}`.toLowerCase().includes(q.toLowerCase())),
   );
   const x = list[Math.min(on, list.length - 1)];
   const name = (u: string) => {
@@ -851,17 +850,6 @@ export const Behind = ({ id }: { id: string }) => {
                 placeholder="Look for a word inside"
                 aria-label="Look for a word inside"
               />
-            </div>
-            <div style={{ padding: '14px 4px 8px' }}>
-              <Tick
-                on={all}
-                set={(v) => {
-                  show(v);
-                  set(0);
-                }}
-              >
-                Show pictures and code too
-              </Tick>
             </div>
             <div className="in">
               {!list.length ? (

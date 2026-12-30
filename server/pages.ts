@@ -9,7 +9,7 @@ import { dropCopy, hash, loadCopy, saveCopy, type Sheet } from './engine/copy.ts
 import { compare, headline } from './engine/compare.ts';
 import { readFile } from './engine/files.ts';
 import { checkUrl } from './engine/net.ts';
-import { readPage, type ReadOptions } from './engine/read.ts';
+import { readPage, unlink, type ReadOptions } from './engine/read.ts';
 import { robots } from './engine/robots.ts';
 import { isSample } from './engine/sites.ts';
 import { tidyUrl } from './engine/site.ts';
@@ -17,6 +17,23 @@ import { asStop, Stop } from './engine/stop.ts';
 import type { PageData } from './engine/types.ts';
 
 export type Key = { id: string; month_limit?: number | null; can?: string[]; sites?: string[] } | null;
+/** Some keys may only touch certain sites. This is the one place that decides. */
+export const within = (key: Key | undefined, url: string) => {
+  if (!key?.sites?.length) return true;
+  let h = '';
+  try {
+    h = new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return false;
+  }
+  return key.sites.some((s) => {
+    const t = s.replace(/^www\./, '');
+    return h === t || h.endsWith(`.${t}`);
+  });
+};
+export const mustBeWithin = (key: Key | undefined, url: string) => {
+  if (!within(key, checkUrl(url).href)) throw new Stop('not_allowed', { detail: 'This key can only read certain sites' });
+};
 export type GetOptions = ReadOptions & {
   maxAge?: number;
   fresh?: boolean;
@@ -96,7 +113,7 @@ export const passages = (d: PageData): { heading: string; text: string; place: s
     put(h, place(i), buf);
   };
   if (d.file?.pages?.length) for (const p of d.file.pages) cut(p.text, () => `page-${p.n}`);
-  else cut(d.text.replace(/!\[([^\]]*)\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1'), () => '');
+  else cut(unlink(d.text, ''), () => '');
   if (d.records && !d.details.length)
     for (let i = 0; i < d.records.rows.length; i += 12)
       put(
@@ -243,8 +260,7 @@ const going = new Map<string, Promise<Got>>();
 export const get = (raw: string, o: GetOptions = {}): Promise<Got> => {
   const u = checkUrl(raw);
   const url = tidyUrl(u.href);
-  if (o.key?.sites?.length && !o.key.sites.some((s) => u.hostname === s || u.hostname.endsWith(`.${s}`)))
-    throw new Stop('not_allowed', { detail: 'This key can only read certain sites' });
+  mustBeWithin(o.key, u.href);
   // Two people asking for the same page at the same moment share one request.
   const k = JSON.stringify([url, o.way, o.browser, !!o.fresh, o.keep]);
   const live = going.get(k);
@@ -257,6 +273,11 @@ const doGet = async (url: string, o: GetOptions): Promise<Got> => {
   const s = settings();
   const sample = isSample(new URL(url).hostname);
   const old = one('SELECT * FROM pages WHERE url=?', url);
+  // If something had to be pressed to see this page, press it again. Otherwise the next look compares two different things.
+  if (o.fresh && old?.version_id && !o.way && !o.browser?.steps) {
+    const steps = dataOf(old.version_id)?.how.pressed;
+    if (steps?.length) o = { ...o, browser: { ...o.browser, steps } };
+  }
   const special = !!(o.browser?.steps?.length || o.browser?.pictures?.length || o.browser?.network);
   const maxAge = (o.maxAge ?? s.savedCopyMinutes) * 60_000;
   const host = new URL(url).hostname.replace(/^www\./, '');
@@ -468,7 +489,11 @@ export const addFile = async (name: string, type: string, body: Buffer, o: { key
   }
 };
 
-export const findPassages = (q: string, o: { collection?: string; count?: number; kind?: string } = {}) => {
+export const findPassages = (q: string, o: { collection?: string; count?: number; kind?: string; key?: Key } = {}): Row[] => {
+  if (o.key?.sites?.length)
+    return findPassages(q, { ...o, key: null, count: 400 })
+      .filter((r) => within(o.key, r.url))
+      .slice(0, o.count ?? 20);
   const words =
     q
       .normalize('NFKC')

@@ -127,7 +127,12 @@ export const Setup = () => {
           v={f.pass}
           set={(v) => set({ ...f, pass: v })}
         />
-        <In label="Setup code" hint="It’s in the .env file, or in the app’s log." v={f.code} set={(v) => set({ ...f, code: v })} />
+        <In
+          label="Setup code"
+          hint="The one chosen when the app was set up. If nobody chose one, it’s shown in the window where the app was started."
+          v={f.code}
+          set={(v) => set({ ...f, code: v })}
+        />
         <Wrong p={bad} />
         <Btn kind="main" type="submit">
           Start

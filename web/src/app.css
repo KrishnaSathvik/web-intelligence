@@ -1793,7 +1793,7 @@ mark {
   font-size: clamp(38px, 4.1vw, 62px);
 }
 .hero.first {
-  min-height: min(720px, calc(100svh - 96px));
+  min-height: min(560px, calc(100svh - 220px));
 }
 .askbox {
   background: var(--pan);
@@ -1901,6 +1901,9 @@ mark {
   gap: 12px;
   margin-top: 12px;
   align-items: stretch;
+}
+.arts .art {
+  min-height: 204px;
 }
 .dayrow .panel {
   padding: 26px clamp(18px, 2.6vw, 38px) 14px;

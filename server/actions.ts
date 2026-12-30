@@ -116,6 +116,10 @@ export const pickFields = async (id: string, fields: Field[], useAi: boolean, ke
     free();
   }
 };
+/** A key that may only read certain sites sees its own jobs, and nobody else's. */
+const mine = (key: Ctx['key'], id: string) => {
+  if (key?.sites?.length && jobs.job(id)?.key_id !== key.id) throw new Stop('not_allowed');
+};
 const jobOut = (id: string, rows = false) => {
   const j = jobs.job(id);
   if (!j) throw new Stop('gone');
@@ -242,6 +246,7 @@ export const ACTIONS: Action[] = [
     }),
     example: { url: 'https://ostrahome.example', max: 100 },
     run: async (i, c) => {
+      pages.mustBeWithin(c.key, i.url);
       const free = hold(CREDITS.page, c.key);
       try {
         const m = await mapSite(i.url, { max: i.max ?? 500, word: i.word, signal: c.signal });
@@ -278,10 +283,12 @@ export const ACTIONS: Action[] = [
       most_credits: z.number().int().min(1).optional(),
     }),
     example: { url: 'https://norrvik.example', max: 20 },
-    run: async (i, c) =>
-      jobOut(
+    run: async (i, c) => {
+      pages.mustBeWithin(c.key, i.url);
+      return jobOut(
         jobs.startSite({ url: i.url, max: i.max ?? 50, depth: i.depth, keep: i.keep, skip: i.skip, cap: i.most_credits }, { key: c.key }),
-      ),
+      );
+    },
   }),
   act({
     tool: 'read_many',
@@ -319,7 +326,8 @@ export const ACTIONS: Action[] = [
       wait: z.coerce.number().int().min(0).max(60).optional().describe('Wait up to this many seconds for it to finish'),
     }),
     example: { id: 'job_…' },
-    run: async (i) => {
+    run: async (i, c) => {
+      mine(c.key, i.id);
       if (i.wait) await jobs.settled(i.id, i.wait * 1000);
       return jobOut(i.id, true);
     },
@@ -336,7 +344,8 @@ export const ACTIONS: Action[] = [
     answers: 'The job',
     input: z.object({ id: z.string() }),
     example: { id: 'job_…' },
-    run: async (i) => {
+    run: async (i, c) => {
+      mine(c.key, i.id);
       jobs.cancel(i.id);
       return jobOut(i.id);
     },
@@ -365,13 +374,18 @@ export const ACTIONS: Action[] = [
       if (src === 'saved')
         return {
           results: pages
-            .findPassages(i.query, { count: i.count ?? 10 })
+            .findPassages(i.query, { count: i.count ?? 10, key: c.key })
             .map((p) => ({ page: p.page_id, title: p.title, url: p.url, heading: p.heading, text: p.text.slice(0, 1200) })),
           credits: 0,
         };
       const free = hold(CREDITS.search, c.key);
       try {
-        const r = await providers.search(i.query, { source: src, when: i.when, only: i.only, count: i.count ?? 10 });
+        const r = await providers.search(i.query, {
+          source: src,
+          when: i.when,
+          only: c.key?.sites?.length ? c.key.sites : i.only,
+          count: i.count ?? 10,
+        });
         spend({ kind: 'search', name: i.query, what: 'Searched', credits: CREDITS.search, key_id: c.key?.id });
         return {
           results: r.value.map((h) => ({ title: h.title, url: h.url, text: h.text, date: h.date })),
@@ -537,16 +551,19 @@ export const ACTIONS: Action[] = [
     answers: 'Watches',
     input: z.object({}),
     example: {},
-    run: async () => ({
-      watches: watch.watches().map((w: any) => ({
-        id: w.id,
-        name: w.name,
-        page: w.url,
-        state: w.state,
-        tells: w.tells,
-        often: w.often,
-        last_change: w.last?.title,
-      })),
+    run: async (_, c) => ({
+      watches: watch
+        .watches()
+        .filter((w: any) => pages.within(c.key, w.url))
+        .map((w: any) => ({
+          id: w.id,
+          name: w.name,
+          page: w.url,
+          state: w.state,
+          tells: w.tells,
+          often: w.often,
+          last_change: w.last?.title,
+        })),
     }),
   }),
   act({
@@ -561,8 +578,10 @@ export const ACTIONS: Action[] = [
     answers: 'Whether it stopped',
     input: z.object({ id: z.string() }),
     example: { id: 'w_…' },
-    run: async (i) => {
-      if (!one('SELECT 1 x FROM watches WHERE id=?', i.id)) throw new Stop('gone');
+    run: async (i, c) => {
+      const w = one('SELECT p.url FROM watches w JOIN pages p ON p.id=w.page_id WHERE w.id=?', i.id);
+      if (!w) throw new Stop('gone');
+      pages.mustBeWithin(c.key, w.url);
       patch('watches', i.id, { state: 'off' });
       return { stopped: true };
     },

@@ -656,7 +656,7 @@ const Sets = ({ add }: { add?: () => void }) => {
         )
       }
     >
-      Keep pages about the same thing together, then compare them, ask about them or watch them all.
+      Keep pages about the same thing together, then ask one question about all of them.
     </Empty>
   ) : (
     <div className="cols c3" style={{ marginTop: 22, gap: 12 }}>
@@ -829,9 +829,9 @@ export const Refused = ({ p, again }: { p: any; again: () => unknown }) => {
       <Btn kind="line" i={ExternalLink} href={p.url}>
         Open it yourself
       </Btn>
-      {['needs_browser'].includes(p.reason) && me.user?.role === 'owner' && (
+      {['needs_browser', 'browser_broken'].includes(p.reason) && me.user?.role === 'owner' && (
         <Btn kind="main" to="/settings/health">
-          Add the browser
+          {p.reason === 'needs_browser' ? 'Add the browser' : 'See how to fix it'}
         </Btn>
       )}
       {['refused', 'robots', 'gone', 'bot_check'].includes(p.reason) && (

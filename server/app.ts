@@ -97,6 +97,8 @@ app.get('/me', (c) => {
     theme: settings().theme,
     visitors: settings().visitors || !auth.locked(),
     welcomed: settings().welcomed,
+    // For the setup lines that start a small program from this folder. Only when the app runs on the person's own computer.
+    ...(!auth.locked() ? { node: process.execPath, folder: process.cwd() } : {}),
   });
 });
 app.post('/sign-in', async (c) => {
@@ -710,7 +712,7 @@ app.get('/pages/:id/export', (c) => {
             : as === 'txt'
               ? d.plain
               : pages.savedHtml(p.version_id);
-  return file(c, `${(d.file?.name ?? d.title).slice(0, 60)}.${e[1]}`, e[0], body);
+  return file(c, `${(d.file?.name ?? d.title).replace(/\.[a-z0-9]{2,5}$/i, '').slice(0, 60)}.${e[1]}`, e[0], body);
 });
 app.get('/compare', (c) => {
   const a = c.req.query('a')!,
@@ -884,7 +886,12 @@ app.delete('/jobs/:id', (c) => {
 
 // ---- search and answers
 app.get('/sources', (c) =>
-  c.json({ free: Object.entries(FREE).map(([id, x]) => ({ id, ...x })), web: providers.hasSearch(), ai: providers.hasAi() }),
+  c.json({
+    free: Object.entries(FREE).map(([id, x]) => ({ id, ...x })),
+    web: providers.hasSearch(),
+    country: providers.searchBrand() === 'brave',
+    ai: providers.hasAi(),
+  }),
 );
 app.post('/search', async (c) => {
   const b = await read(
@@ -970,11 +977,20 @@ app.get('/answers/:id/export', (c) => {
   const a = answer(c.req.param('id')!);
   if (!a?.body) return say(c, 'There’s nothing to save yet', 404);
   const b = a.body;
+  const cell = (x: string) =>
+    String(x ?? '')
+      .replace(/\|/g, '\\|')
+      .replace(/\s+/g, ' ');
+  const side = b.compare?.rows?.length
+    ? `## Side by side\n\n| ${b.compare.columns.map(cell).join(' | ')} |\n|${b.compare.columns.map(() => ' --- |').join('')}\n${b.compare.rows.map((r: any) => `| ${r.cells.map(cell).join(' | ')} [${r.source}] |`).join('\n')}\n\n`
+    : '';
+  // Without an AI model the closest parts of the pages are the answer, so they go in the file too.
+  const bits = (s: any) => (b.kind === 'closest' && !s.quote ? (s.bits ?? []).map((x: any) => `\n   > ${cell(x.text)}`).join('\n') : '');
   return file(
     c,
     `${a.question.slice(0, 50)}.md`,
     EXPORTS.md[0],
-    `# ${a.question}\n\n${b.answer ?? 'The closest parts of the pages, without an AI model.'}\n\n${(b.sections ?? []).map((s: any) => `## ${s.title}\n\n${s.text} ${s.sources.map((n: number) => `[${n}]`).join('')}`).join('\n\n')}\n\n${b.disagree?.length ? `## Where the pages disagree\n\n${b.disagree.map((d: any) => `- ${d.about}: ${d.sides.map((s: any) => `${s.says} [${s.source}]`).join('; ')}. ${d.note}`).join('\n')}\n\n` : ''}${b.missing?.length ? `## What we couldn’t find\n\n${b.missing.map((m: string) => `- ${m}`).join('\n')}\n\n` : ''}## Pages\n\n${a.sources.map((s: any) => `${s.n}. [${s.title}](${s.url})${s.quote ? `\n   > ${s.quote}` : ''}`).join('\n')}\n`,
+    `# ${a.question}\n\n${b.answer ?? 'The closest parts of the pages, without an AI model.'}\n\n${(b.sections ?? []).map((s: any) => `## ${s.title}\n\n${s.text} ${s.sources.map((n: number) => `[${n}]`).join('')}`).join('\n\n')}\n\n${side}${b.disagree?.length ? `## Where the pages disagree\n\n${b.disagree.map((d: any) => `- ${d.about}: ${d.sides.map((s: any) => `${s.says} [${s.source}]`).join('; ')}. ${d.note}`).join('\n')}\n\n` : ''}${b.missing?.length ? `## What we couldn’t find\n\n${b.missing.map((m: string) => `- ${m}`).join('\n')}\n\n` : ''}## Pages\n\n${a.sources.map((s: any) => `${s.n}. [${s.title}](${s.url})${s.quote ? `\n   > ${s.quote}` : ''}${bits(s)}`).join('\n')}\n`,
   );
 });
 

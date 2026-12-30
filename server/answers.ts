@@ -99,7 +99,7 @@ const work = async (id: string, o: Ask, max: number) => {
     const ai = providers.hasAi();
     if (o.collection) {
       const end = step('Looked through your pages');
-      const hits = pages.findPassages(o.question, { collection: o.collection, count: 40 });
+      const hits = pages.findPassages(o.question, { collection: o.collection, count: 40, key: o.key });
       const by = new Map<string, Row[]>();
       for (const h of hits) by.set(h.page_id, [...(by.get(h.page_id) ?? []), h]);
       sources = [...by].slice(0, max).map(([pid, l], i) => ({
@@ -131,7 +131,7 @@ const work = async (id: string, o: Ask, max: number) => {
         try {
           const r = await providers.search(q, {
             source: o.source ?? (providers.hasSearch() ? 'web' : 'wikipedia'),
-            only: o.only,
+            only: o.key?.sites?.length ? o.key.sites : o.only,
             never: o.never,
             count: 12,
           });
@@ -178,7 +178,7 @@ const work = async (id: string, o: Ask, max: number) => {
             s.title = g.data.title || s.title;
             s.icon = g.data.icon;
             s.words = g.data.words;
-            s.date = g.data.published || s.date;
+            s.date = g.data.updated || g.data.published || s.date;
           } catch (e) {
             const x = asStop(e);
             s.state = 'failed';
@@ -205,6 +205,8 @@ const work = async (id: string, o: Ask, max: number) => {
           s.bits = pages
             .findPassages(o.question, { count: 60 })
             .filter((x) => x.page_id === s.page_id)
+            // Sentences first. A big table rarely says it in words.
+            .sort((a, b) => Number(/^\s*\|/.test(a.text)) - Number(/^\s*\|/.test(b.text)))
             .slice(0, 3)
             .map((x) => ({ text: x.text.slice(0, 700), heading: x.heading, place: x.place }));
       save();
@@ -213,7 +215,7 @@ const work = async (id: string, o: Ask, max: number) => {
     if (!good.length) {
       patch('answers', id, {
         state: 'done',
-        body: JSON.stringify({ kind: 'nothing' }),
+        body: JSON.stringify({ kind: 'nothing', source: o.source }),
         sources: JSON.stringify(sources),
         steps: JSON.stringify(steps),
         credits: used,
@@ -223,7 +225,7 @@ const work = async (id: string, o: Ask, max: number) => {
     if (!ai) {
       patch('answers', id, {
         state: 'done',
-        body: JSON.stringify({ kind: 'closest' }),
+        body: JSON.stringify({ kind: 'closest', source: o.source }),
         sources: JSON.stringify(sources),
         steps: JSON.stringify(steps),
         credits: used,
@@ -272,7 +274,7 @@ const work = async (id: string, o: Ask, max: number) => {
       end(`Checked ${w.value.quotes.length} quotes against the pages`);
       patch('answers', id, {
         state: 'done',
-        body: JSON.stringify({ kind: 'answer', by: w.by, ...w.value }),
+        body: JSON.stringify({ kind: 'answer', source: o.source, by: w.by, ...w.value }),
         sources: JSON.stringify(sources),
         steps: JSON.stringify(steps),
         credits: used,
@@ -291,7 +293,7 @@ const work = async (id: string, o: Ask, max: number) => {
         steps: JSON.stringify(steps),
         sources: JSON.stringify(sources),
         credits: used,
-        body: JSON.stringify({ kind: 'stopped', detail: x.detail }),
+        body: JSON.stringify({ kind: 'stopped', source: o.source, detail: x.detail }),
       });
     }
   } finally {

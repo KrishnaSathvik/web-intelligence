@@ -2,10 +2,10 @@
 import { createInterface } from 'node:readline';
 const url = process.env.APP_URL ?? 'http://localhost:4310/mcp';
 const key = process.env.APP_KEY ?? '';
-const say = (o: unknown) => process.stdout.write(`${JSON.stringify(o)}\n`);
+const say = (o) => process.stdout.write(`${JSON.stringify(o)}\n`);
 createInterface({ input: process.stdin }).on('line', async (line) => {
   if (!line.trim()) return;
-  let m: any;
+  let m;
   try {
     m = JSON.parse(line);
   } catch {

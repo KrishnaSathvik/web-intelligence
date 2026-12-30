@@ -292,9 +292,9 @@ export const Answer = ({ id }: { id: string }) => {
     try {
       const r = await post('/answers', {
         question: q,
-        mode: 'quick',
+        mode: a.mode ?? 'quick',
         collection: a.collection_id ?? undefined,
-        source: a.collection_id ? undefined : sideNow()?.search ? 'web' : 'wikipedia',
+        source: a.collection_id ? undefined : (a.body?.source ?? (sideNow()?.search ? 'web' : 'wikipedia')),
         parent: q === a.question ? undefined : id,
       });
       changed();

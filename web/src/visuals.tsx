@@ -461,6 +461,8 @@ export const Fan = ({ list, small }: { list: FanCard[]; small?: boolean }) => {
     h = w * 1.32;
   const at = Math.min(cur, list.length - 1);
   const drag = useRef<{ x: number; moved: boolean } | null>(null);
+  // Further out they'd sit behind the box, where nobody can press them.
+  const reach = small && !p ? 1 : p ? 2 : 3;
   const c = list[at];
   const [bad, fail] = useState<string[]>([]);
   if (!c) return null;
@@ -493,7 +495,7 @@ export const Fan = ({ list, small }: { list: FanCard[]; small?: boolean }) => {
               key={x.id}
               type="button"
               aria-label={`${x.name}, ${x.sub}`}
-              tabIndex={Math.abs(d) > (p || small ? 2 : 3) ? -1 : 0}
+              tabIndex={Math.abs(d) > reach ? -1 : 0}
               onPointerEnter={(e) => e.pointerType === 'mouse' && set(i)}
               onFocus={(e) => e.target.matches?.(':focus-visible') && set(i)}
               onClick={() => {
@@ -504,8 +506,8 @@ export const Fan = ({ list, small }: { list: FanCard[]; small?: boolean }) => {
               style={{
                 transform: `rotate(${d * (p ? 6.2 : small ? 8.4 : 9.5)}deg) translateY(${(p ? 22 : small ? -h * 0.06 : -h * 0.26) - (d ? 0 : p ? 34 : h * 0.16)}px)`,
                 zIndex: 20 - Math.abs(d),
-                opacity: Math.abs(d) > (p || small ? 2 : 3) ? 0 : 1,
-                pointerEvents: Math.abs(d) > (p || small ? 2 : 3) ? 'none' : undefined,
+                opacity: Math.abs(d) > reach ? 0 : 1,
+                pointerEvents: Math.abs(d) > reach ? 'none' : undefined,
               }}
             >
               {img ? (

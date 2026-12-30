@@ -750,11 +750,19 @@ export const Code = ({ title, text, max }: { title: ReactNode; text: string; max
   );
 };
 
+/** Addresses can have brackets of their own, and a note after them, as on Wikipedia. */
+const GOES = String.raw`\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)`;
+const MARKS = () =>
+  new RegExp(
+    String.raw`!\[([^\]]*)\]${GOES}|\[(?!\^)((?:[^\][]|\[[^\]]*\])*)\]${GOES}|\*\*([^*]+)\*\*|__([^_]+)__|(?<!\w)[*_]([^*_\n]+)[*_](?!\w)|` +
+      '`([^`]+)`' +
+      String.raw`|\[\^([^\]\s]+)\]`,
+    'g',
+  );
 /** Page text as people read it. Only plain formatting: nothing in it can run. */
 const inline = (s: string, k = ''): ReactNode[] => {
   const o: ReactNode[] = [];
-  const re =
-    /!\[([^\]]*)\]\(([^)\s]+)[^)]*\)|\[((?:[^\][]|\[[^\]]*\])*)\]\(([^)\s]+)[^)]*\)|\*\*([^*]+)\*\*|__([^_]+)__|(?<!\w)[*_]([^*_\n]+)[*_](?!\w)|`([^`]+)`/g;
+  const re = MARKS();
   let at = 0,
     m: RegExpExecArray | null,
     i = 0;
@@ -774,7 +782,8 @@ const inline = (s: string, k = ''): ReactNode[] => {
       );
     else if (m[5] ?? m[6]) o.push(<b key={key}>{inline(m[5] ?? m[6], `${key}-`)}</b>);
     else if (m[7]) o.push(<em key={key}>{m[7]}</em>);
-    else o.push(<code key={key}>{m[8]}</code>);
+    else if (m[8]) o.push(<code key={key}>{m[8]}</code>);
+    else o.push(<sup key={key}>{m[9]}</sup>);
     at = m.index + m[0].length;
   }
   o.push(s.slice(at).replace(/\\([\\`*_{}[\]()#+.!|>~-])/g, '$1'));
@@ -786,6 +795,13 @@ const Block = ({ b }: { b: string }) => {
     const T = `h${Math.min(6, h[1].length + 1)}` as 'h2';
     return <T>{inline(h[2].replace(/\n/g, ' '))}</T>;
   }
+  const note = /^\[\^([^\]]+)\]:\s*([\s\S]*)$/.exec(b);
+  if (note)
+    return (
+      <p className="m s">
+        <sup>{note[1]}</sup> {inline(note[2].replace(/\n\s*/g, ' '))}
+      </p>
+    );
   if (/^```/.test(b)) return <pre>{b.replace(/^```.*\n?/, '').replace(/\n?```$/, '')}</pre>;
   if (/^(-{3,}|\*{3,})$/.test(b.trim())) return <hr />;
   if (/^>/.test(b)) return <blockquote>{inline(b.replace(/^>\s?/gm, ''))}</blockquote>;
@@ -882,6 +898,8 @@ export type Me = {
   visitors: boolean;
   welcomed: boolean;
   theme: string;
+  node?: string;
+  folder?: string;
   user: { id: string; name: string; email?: string; role: 'owner' | 'editor' | 'viewer' } | null;
 };
 export const MeContext = createContext<Me>(null as any);

@@ -58,5 +58,9 @@ for (const d of ['', 'copies', 'files', 'pictures', 'assets', 'backups']) fs.mkd
 // The clock can be moved by the demo script, so that history looks like history.
 let shift = 0;
 export const now = () => Date.now() + shift;
-export const setClock = (ms: number) => { shift = ms - Date.now(); };
-export const resetClock = () => { shift = 0; };
+export const setClock = (ms: number) => {
+  shift = ms - Date.now();
+};
+export const resetClock = () => {
+  shift = 0;
+};

@@ -1,0 +1,6 @@
+dist
+data
+server/samples
+test/sites
+docs
+package-lock.json

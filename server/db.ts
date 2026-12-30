@@ -57,7 +57,14 @@ CREATE TABLE IF NOT EXISTS idempotency(key TEXT PRIMARY KEY, at INTEGER NOT NULL
 `);
 
 const cache = new Map<string, StatementSync>();
-const stmt = (sql: string) => { let s = cache.get(sql); if (!s) { s = db.prepare(sql); cache.set(sql, s); } return s; };
+const stmt = (sql: string) => {
+  let s = cache.get(sql);
+  if (!s) {
+    s = db.prepare(sql);
+    cache.set(sql, s);
+  }
+  return s;
+};
 const clean = (a: unknown[]) => a.map((v) => (v === undefined ? null : typeof v === 'boolean' ? Number(v) : v)) as SQLInputValue[];
 
 export type Row = Record<string, any>;
@@ -74,14 +81,37 @@ export const patch = (table: string, id: string, row: Row) => {
 };
 export const tx = <T>(fn: () => T): T => {
   db.exec('BEGIN IMMEDIATE');
-  try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; }
+  try {
+    const r = fn();
+    db.exec('COMMIT');
+    return r;
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
 };
 export const newId = (p: string) => `${p}_${randomBytes(9).toString('base64url').replace(/[-_]/g, 'x')}`;
-export const json = <T = any>(s: unknown, or: T): T => { try { return s ? JSON.parse(String(s)) : or; } catch { return or; } };
+export const json = <T = any>(s: unknown, or: T): T => {
+  try {
+    return s ? JSON.parse(String(s)) : or;
+  } catch {
+    return or;
+  }
+};
 
 export const DEFAULTS = {
-  limitOn: true, limit: 1000, monthly: 0 /* 0 = the number in config */, savedCopyMinutes: 60, keepDays: 0, keepNothing: false,
-  followRobots: true, language: '', theme: 'system', paused: false, visitors: false, welcomed: false,
+  limitOn: true,
+  limit: 1000,
+  monthly: 0 /* 0 = the number in config */,
+  savedCopyMinutes: 60,
+  keepDays: 0,
+  keepNothing: false,
+  followRobots: true,
+  language: '',
+  theme: 'system',
+  paused: false,
+  visitors: false,
+  welcomed: false,
 };
 export type Settings = typeof DEFAULTS;
 export const settings = (): Settings => {

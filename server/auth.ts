@@ -1,4 +1,5 @@
 // Who is asking. On your own computer nobody has to sign in, until you set a password or let others in.
+import { randomBytes } from 'node:crypto';
 import type { Context } from 'hono';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { HOST, now, PUBLIC_URL } from './config.ts';
@@ -11,6 +12,8 @@ const COOKIE = 'session'; const LONG = 30 * 86_400_000; const secure = PUBLIC_UR
 export const owner = () => { let o = one("SELECT * FROM users WHERE role='owner' ORDER BY created LIMIT 1"); if (!o) { insert('users', { id: newId('u'), name: 'You', role: 'owner', created: now() }); o = one("SELECT * FROM users WHERE role='owner'")!; } return o; };
 export const locked = () => !!owner().pass; const loopback = ['127.0.0.1', '::1', 'localhost'].includes(HOST);
 /** Someone listening beyond this computer has to set a password first. */
+/** The first person to open the app on a server types this. It’s in .env, or in the log when .env has none. */
+export const setupCode = process.env.SETUP_CODE || randomBytes(5).toString('hex');
 export const needsSetup = () => !locked() && !loopback;
 export const who = (c: Context): Row | null => {
   const t = getCookie(c, COOKIE); if (t) { const s = one('SELECT u.*, s.expires FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.hash=?', sha(t)); if (s && s.expires > Date.now()) { if (Date.now() - (s.last_seen ?? 0) > 60_000) patch('users', s.id, { last_seen: Date.now() }); return s; } }

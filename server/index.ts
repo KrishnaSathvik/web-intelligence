@@ -7,7 +7,7 @@ import { Hono } from 'hono';
 import { compress } from 'hono/compress';
 import { app as screens } from './app.ts';
 import { asset } from './asset.ts';
-import { fromHere } from './auth.ts';
+import { fromHere, needsSetup, setupCode } from './auth.ts';
 import { backup, backups, tidy } from './care.ts';
 import { APP_NAME, HOST, PORT, PUBLIC_URL } from './config.ts';
 import { assetOk } from './engine/copy.ts';
@@ -40,5 +40,5 @@ export const start = (port = PORT) => {
 };
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const s = start(); s.server.on('error', (e: any) => { console.error(e.code === 'EADDRINUSE' ? `Something else is already using port ${PORT}. Start with another one: PORT=4311 npm start` : e.message); process.exit(1); });
-  s.server.on('listening', () => console.log(`\n  ${APP_NAME === 'Untitled' ? 'The app' : APP_NAME} is running. Open ${PUBLIC_URL}\n`)); for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { s.stop(); setTimeout(() => process.exit(0), 300); });
+  s.server.on('listening', () => console.log(`\n  ${APP_NAME === 'Untitled' ? 'The app' : APP_NAME} is running. Open ${PUBLIC_URL}\n${needsSetup() && !process.env.SETUP_CODE ? `  To make it yours, enter this setup code: ${setupCode}\n` : ''}`)); for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { s.stop(); setTimeout(() => process.exit(0), 300); });
 }

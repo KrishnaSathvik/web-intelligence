@@ -79,7 +79,9 @@ class Playwright implements Driver {
       });
       await ctx.routeWebSocket(/.*/, (ws) => ws.close());
       const page = await ctx.newPage(); page.on('dialog', (d) => d.dismiss().catch(() => {})); ctx.on('page', (p) => { if (p !== page) p.close().catch(() => {}); });
-      const started = new Map<any, number>(); page.on('request', (q) => started.set(q, performance.now()));
+      const started = new Map<any, number>(); let open = 0, last = performance.now(); page.on('request', (q) => { started.set(q, performance.now()); open++; last = performance.now(); }); for (const e of ['requestfinished', 'requestfailed'] as const) page.on(e as 'requestfinished', () => { open--; last = performance.now(); });
+      // Playwright's own "network idle" only counts the first load, so after a click we wait for the page to go quiet ourselves.
+      const settle = async (max: number) => { const end = performance.now() + max; await page.waitForTimeout(120); while (performance.now() < end && (open > 0 || performance.now() - last < 350)) await page.waitForTimeout(60); };
       if (o.network) page.on('response', (r) => { jobs.push((async () => {
         const q = r.request(); if (!/^(xhr|fetch|eventsource)$/.test(q.resourceType()) || network.length >= 80) return; const type = (r.headers()['content-type'] ?? '').split(';')[0]; const i: NetItem = { url: cleanUrl(r.url()), host: new URL(r.url()).hostname, method: q.method(), status: r.status(), type, ms: Math.round(performance.now() - (started.get(q) ?? performance.now())), size: 0 }; network.push(i);
         try { const body = await r.body(); i.size = body.length; if (/json|text|xml|graphql/.test(type) && body.length < 1_500_000) { const h = hideSecrets(body.toString('utf8')); i.body = h.text.slice(0, 200_000); i.cut = h.text.length > 200_000; i.hidden = h.hidden; } } catch { /* the page moved on */ }
@@ -96,9 +98,9 @@ class Playwright implements Driver {
         try {
           if (s.do === 'click') await find(page, s.target).click(); else if (s.do === 'type') await find(page, s.target).fill(s.text); else if (s.do === 'choose') await find(page, s.target).selectOption({ label: s.value }).catch(() => find(page, s.target).selectOption(s.value));
           else if (s.do === 'press') await page.keyboard.press(s.key); else if (s.do === 'scroll') for (let i = 0; i < Math.min(s.times ?? 3, 30); i++) { const h = await page.evaluate('document.body.scrollHeight'); await page.mouse.wheel(0, 2400); await page.waitForTimeout(500); if (i > 1 && h === await page.evaluate('document.body.scrollHeight') && await page.evaluate('innerHeight + scrollY >= document.body.scrollHeight - 4')) break; }
-          else if (s.do === 'wait') { if (s.target) await find(page, s.target).waitFor(); else await page.waitForTimeout(Math.min(s.seconds ?? 1, 15) * 1000); } else if (s.do === 'more') for (let i = 0; i < Math.min(s.times ?? 5, 50); i++) { const e = find(page, s.target); if (!(await e.isVisible().catch(() => false)) || !(await e.isEnabled().catch(() => false))) break; await e.click(); await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {}); }
+          else if (s.do === 'wait') { if (s.target) await find(page, s.target).waitFor(); else await page.waitForTimeout(Math.min(s.seconds ?? 1, 15) * 1000); } else if (s.do === 'more') for (let i = 0; i < Math.min(s.times ?? 5, 50); i++) { const e = find(page, s.target); if (!i) await e.waitFor(); else if (!(await e.isVisible().catch(() => false)) || !(await e.isEnabled().catch(() => false))) break; if (!i) await e.click(); else if (!(await e.click({ timeout: 2000 }).then(() => true, () => false))) break; await settle(4000); }
           else if (s.do === 'picture') shots.push(await page.screenshot({ type: 'jpeg', quality: 80 }));
-          await page.waitForLoadState('networkidle', { timeout: 2500 }).catch(() => {});
+          await settle(3000);
         } catch { throw new Stop('unknown', { detail: `We couldn’t find “${(s as any).target ?? (s as any).key ?? s.do}” on the page` }); }
         tick(stepName(s), t);
       }

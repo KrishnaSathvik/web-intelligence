@@ -93,7 +93,7 @@ export const FlowList = () => {
     </Empty>
   ) : (
     <div className="table" style={{ marginTop: 6 }}>
-      <div className="tr th" style={{ gridTemplateColumns: 'minmax(0,2.4fr) minmax(0,1fr) minmax(0,1.3fr) 150px' }}>
+      <div className="tr th" style={{ gridTemplateColumns: 'minmax(0,2.4fr) minmax(0,1fr) minmax(0,1.3fr) 172px' }}>
         <span>Name</span>
         <span>Runs</span>
         <span>Last time</span>
@@ -104,7 +104,7 @@ export const FlowList = () => {
           key={f.id}
           href={`/automations/${f.id}`}
           className="tr"
-          style={{ gridTemplateColumns: 'minmax(0,2.4fr) minmax(0,1fr) minmax(0,1.3fr) 150px' }}
+          style={{ gridTemplateColumns: 'minmax(0,2.4fr) minmax(0,1fr) minmax(0,1.3fr) 172px' }}
           onClick={(e) => {
             e.preventDefault();
             go(`/automations/${f.id}`);

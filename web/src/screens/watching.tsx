@@ -175,7 +175,7 @@ export const Watching = () => {
     </Screen>
   );
 };
-const W = 'minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1.6fr) 150px';
+const W = 'minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1.6fr) 172px';
 const Nothing = () => {
   const me = useMe();
   return (

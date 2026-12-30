@@ -175,7 +175,7 @@ export const Assistants = () => {
         <div className="stack">
           {!key && (
             <Card>
-              <div className="between">
+              <div className="between wraps">
                 <div>
                   <p className="b">First, make a key for it</p>
                   <p className="m">So you can see what it does and switch it off any time. Then we show you what to paste.</p>
@@ -469,7 +469,11 @@ export const Services = () => {
         {l.length > 0 && (
           <div style={{ marginBottom: 18 }}>
             {l.map((p: any, i: number) => (
-              <div key={p.id} className="row" style={{ padding: '14px 0', borderTop: '1px solid var(--line)', gap: 14, flexWrap: 'wrap' }}>
+              <div
+                key={p.id}
+                className="row chan"
+                style={{ padding: '14px 0', borderTop: '1px solid var(--line)', gap: 14, flexWrap: 'wrap' }}
+              >
                 <Tile i={kind === 'ai' ? Sparkles : Search} s={48} />
                 <div className="grow">
                   <div className="b">
@@ -742,7 +746,11 @@ export const Alerts = () => {
       {d.list.length > 0 && (
         <div style={{ marginBottom: 26 }}>
           {d.list.map((h: any, i: number) => (
-            <div key={h.id} className="row" style={{ padding: '16px 0', gap: 14, borderTop: '1px solid var(--line)', flexWrap: 'wrap' }}>
+            <div
+              key={h.id}
+              className="row chan"
+              style={{ padding: '16px 0', gap: 14, borderTop: '1px solid var(--line)', flexWrap: 'wrap' }}
+            >
               <Tile i={CH[h.kind]} s={48} />
               <div className="grow">
                 <div className="b">{h.name}</div>

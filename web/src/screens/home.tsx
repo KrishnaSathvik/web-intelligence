@@ -877,7 +877,7 @@ export const Try = () => {
               <div>
                 <p className="n">
                   $29
-                  <small style={{ fontSize: '.26em', letterSpacing: '-.035em', marginLeft: '.18em' }}>a month</small>
+                  <small style={{ fontSize: '.26em', letterSpacing: '-.035em', marginLeft: '.42em' }}>a month</small>
                 </p>
                 <p>Brightdesk, on its Team plan. Tallyroom is next at $30.</p>
               </div>

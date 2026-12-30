@@ -368,7 +368,7 @@ export const People = () => {
             <div>
               <p className="b">Let visitors try one link</p>
               <p className="m">
-                People who aren’t signed in can read up to 5 pages an hour at /try. It uses your credits, and nothing is kept.
+                People who aren’t signed in can read up to 5 pages an hour on the front page. It uses your credits, and nothing is kept.
               </p>
             </div>
             <Switch

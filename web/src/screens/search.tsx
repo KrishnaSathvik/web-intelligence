@@ -208,7 +208,7 @@ export const SearchHome = () => {
       : null;
   return (
     <Screen title="What do you want" soft="to know?" label="Search" most="xl">
-      <div style={{ maxWidth: 1040 }}>
+      <div>
         {me.user?.role !== 'viewer' && (
           <div style={{ marginBottom: 48 }}>
             <div style={{ marginBottom: 14 }}>

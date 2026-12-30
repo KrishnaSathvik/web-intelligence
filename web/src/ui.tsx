@@ -61,7 +61,7 @@ export const Btn = ({
       {children && <span>{children}</span>}
       {after &&
         (kind === 'main' && after === ArrowRight ? (
-          <i className="go">
+          <i className="arrow">
             <Icon i={after} s={22} />
           </i>
         ) : (

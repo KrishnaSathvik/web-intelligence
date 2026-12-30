@@ -375,7 +375,11 @@ app.get('/pages/:id/sheet/:n', async (c) => {
 app.get('/find', (c) => {
   const q = (c.req.query('q') ?? '').trim();
   if (!q)
-    return c.json({ pages: all(`SELECT ${page_} FROM pages WHERE hidden=0 ORDER BY read_at DESC LIMIT 6`).map(pageRow), passages: [], others: [] });
+    return c.json({
+      pages: all(`SELECT ${page_} FROM pages WHERE hidden=0 ORDER BY read_at DESC LIMIT 6`).map(pageRow),
+      passages: [],
+      others: [],
+    });
   const like = `%${q.replace(/[%_]/g, '')}%`;
   return c.json({
     pages: all(
@@ -1091,6 +1095,8 @@ app.get('/watching/:id', (c) => {
   return c.json({
     ...watch.watchRow(w),
     image: d?.image ?? null,
+    copy: one('SELECT copy FROM versions WHERE id=?', w.base_version)?.copy ? w.base_version : null,
+    mark: /price/.test(json(w.rule, { when: '' }).when) ? (d?.details.find((x) => x.key === 'price')?.source.el ?? null) : null,
     changes: all('SELECT id,at,title,detail FROM changes WHERE watch_id=? ORDER BY at DESC LIMIT 60', w.id).map((x) => ({
       ...x,
       detail: json(x.detail, []),

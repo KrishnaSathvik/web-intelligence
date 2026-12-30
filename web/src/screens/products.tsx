@@ -255,7 +255,11 @@ export const SameItem = () => {
                       {l.map((d) => (
                         <th key={d.page.id} style={{ minWidth: 200, whiteSpace: 'normal' }}>
                           <div style={{ padding: '6px 0' }}>
-                            {d.data.image && (
+                            {!d.data.image ? (
+                              <div className="nopic" style={{ width: '100%', maxWidth: 240, height: 180, marginBottom: 14 }}>
+                                <Fav host={d.page.host} icon={d.page.icon} s={56} />
+                              </div>
+                            ) : (
                               <img
                                 src={picture(d.data.image)}
                                 alt=""
@@ -287,7 +291,10 @@ export const SameItem = () => {
                     <tr>
                       <td className="m">Price</td>
                       {l.map((d) => (
-                        <td key={d.page.id} style={{ background: d === best ? 'var(--tint)' : undefined }}>
+                        <td
+                          key={d.page.id}
+                          style={d === best ? { background: 'var(--tint)', borderRadius: 20, paddingLeft: 18 } : undefined}
+                        >
                           <b style={{ fontSize: 30, fontWeight: 350, letterSpacing: '-.05em' }}>{v(d, 'price')?.value ?? 'Not shown'}</b>
                           {v(d, 'price_before') && (
                             <span className="m" style={{ textDecoration: 'line-through', marginLeft: 8 }}>

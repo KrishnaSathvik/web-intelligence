@@ -1053,7 +1053,12 @@ export const Page = ({ id }: { id: string }) => {
   );
   if (!x)
     return (
-      <Screen path={[['Pages', '/pages']]} title={p.title} about={<span className="cut">{p.host}</span>}>
+      <Screen
+        path={[['Pages', '/pages']]}
+        title={/\s/.test(p.title) ? p.title : p.title.replaceAll('/', '/\u200b')}
+        label={p.title}
+        about={/\s/.test(p.title) ? <span className="cut">{p.host}</span> : undefined}
+      >
         <Refused p={p} again={again} />
       </Screen>
     );

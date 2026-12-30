@@ -137,7 +137,7 @@ export const Watching = () => {
                       <span className="m">Nothing yet</span>
                     )}
                   </span>
-                  <span className="end m time nw">
+                  <span className={`end m time nw ${w.state === 'on' ? 'skip' : ''}`}>
                     {w.state === 'on' ? soon(w.next_at) : w.state === 'paused' ? 'Paused' : w.state === 'ended' ? 'Ended' : 'Stopped'}
                   </span>
                 </a>
@@ -615,6 +615,16 @@ export const WatchOne = ({ id }: { id: string }) => {
                 ))
               )}
             </Card>
+            {w.copy && w.prices.length < 2 && (
+              <div className="stage peek">
+                {w.image && <img className="blur" src={picture(w.image)} alt="" />}
+                <div className="window">
+                  <div className="in">
+                    <Frame src={`/api/copies/${w.copy}`} mark={w.mark} base={1080} still title="The page as we last saw it" />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
           <div className="stack">
             <Card

@@ -127,7 +127,9 @@ export const FlowList = () => {
               `${many(f.last.count, 'result')}, ${mid(ago(f.last.at))}`
             )}
           </span>
-          <span className="end m time nw">{f.state !== 'on' ? 'Off' : f.next_at ? soon(f.next_at) : ''}</span>
+          <span className={`end m time nw ${f.state === 'on' ? 'skip' : ''}`}>
+            {f.state !== 'on' ? 'Off' : f.next_at ? soon(f.next_at) : ''}
+          </span>
         </a>
       ))}
     </div>

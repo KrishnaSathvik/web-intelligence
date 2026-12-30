@@ -451,7 +451,7 @@ export const Answer = ({ id }: { id: string }) => {
                 {big && (
                   <p className="n">
                     {big.n}
-                    {big.unit && <small style={{ fontSize: '.26em', letterSpacing: '-.035em', marginLeft: '.18em' }}>{big.unit}</small>}
+                    {big.unit && <small style={{ fontSize: '.26em', letterSpacing: '-.035em', marginLeft: '.42em' }}>{big.unit}</small>}
                   </p>
                 )}
                 <p className={big ? '' : b.answer.length > 260 ? 'long' : b.answer.length > 130 ? '' : 'big'}>
@@ -462,6 +462,24 @@ export const Answer = ({ id }: { id: string }) => {
             )}
           </div>
         </Many>
+        {edit && (
+          <div className="follow">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (v.trim()) void again(v.trim());
+              }}
+            >
+              <input value={v} onChange={(e) => put(e.target.value)} placeholder="Ask a follow-up" aria-label="Ask a follow-up" />
+              <Btn kind="main" type="submit" after={ArrowUp} busy={busy} disabled={!v.trim()}>
+                Ask
+              </Btn>
+            </form>
+            <div style={{ marginTop: 8 }}>
+              <Wrong p={bad} />
+            </div>
+          </div>
+        )}
       </div>
       <div className="parts">
         <div className="panel">
@@ -627,24 +645,6 @@ export const Answer = ({ id }: { id: string }) => {
           )}
         </aside>
       </div>
-      {edit && (
-        <div className="follow">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (v.trim()) void again(v.trim());
-            }}
-          >
-            <input value={v} onChange={(e) => put(e.target.value)} placeholder="Ask a follow-up" aria-label="Ask a follow-up" />
-            <Btn kind="main" type="submit" after={ArrowUp} busy={busy} disabled={!v.trim()}>
-              Ask
-            </Btn>
-          </form>
-          <div style={{ marginTop: 8 }}>
-            <Wrong p={bad} />
-          </div>
-        </div>
-      )}
     </Screen>
   );
 };

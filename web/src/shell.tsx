@@ -4,7 +4,6 @@ import {
   Bell,
   ChevronDown,
   ChevronLeft,
-  ChevronRight,
   CircleHelp,
   FileText,
   Folder,
@@ -366,14 +365,12 @@ export const Head = ({
       <div className="t">
         {(path.length > 0 || about || icon) && (
           <div className="crumb">
-            {path
-              .map(([n, to], i) => (
-                <A key={to} to={to} label={i === path.length - 1 ? `Back to ${n}` : undefined}>
-                  {i === path.length - 1 && <Icon i={ChevronLeft} s={17} />}
-                  {n}
-                </A>
-              ))
-              .flatMap((x, i) => (i ? [<Icon key={`s${i}`} i={ChevronRight} s={14} />, x] : [x]))}
+            {path.slice(-1).map(([n, to]) => (
+              <A key={to} to={to} label={`Back to ${n}`}>
+                <Icon i={ChevronLeft} s={17} />
+                {n}
+              </A>
+            ))}
             {icon}
             {about}
           </div>

@@ -80,6 +80,26 @@ for (const theme of ['light', 'dark'] as const)
         `[...document.querySelectorAll('button,.btn,h1,h2')].filter(e=>e.offsetParent&&!e.classList.contains('cut')&&e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).overflow!=='visible').map(e=>e.textContent.slice(0,40)).slice(0,3).join(' | ')`,
       );
       if (cut) problems.push(`${file}: cut off: ${cut}`);
+      const odd = await p.evaluate(`(() => {
+        const out = [];
+        for (const e of document.querySelectorAll('.btn')) if (e.offsetParent && e.getBoundingClientRect().height > 64) out.push('swollen button ' + e.textContent.slice(0, 30));
+        for (const e of document.querySelectorAll('.table .tr, .kv, .panel p, .panel h1, .panel h2, .card')) {
+          const r = e.getBoundingClientRect();
+          if (e.offsetParent && r.width && (r.left < -2 || (e.matches('.tr') && r.width < 200))) out.push('out of place ' + e.textContent.slice(0, 30));
+        }
+        const own = (e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
+        for (const row of document.querySelectorAll('.tr, .kv, .row, .between')) {
+          if (!row.offsetParent) continue;
+          const t = [...row.querySelectorAll('*')].filter((e) => own(e) && e.offsetParent && !e.closest('.sr, .over, .code')).map((e) => [e, e.getBoundingClientRect()]).filter((x) => x[1].width > 4);
+          for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) {
+            const [a, x] = t[i], [b, y] = t[j];
+            if (a.contains(b) || b.contains(a)) continue;
+            if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 6 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 6) { out.push('on top of each other: ' + a.textContent.slice(0, 24) + ' / ' + b.textContent.slice(0, 24)); i = t.length; break; }
+          }
+        }
+        return out.slice(0, 4).join(' | ');
+      })()`);
+      if (odd) problems.push(`${file}: ${odd}`);
       // The whole screen from top to bottom, for checking what's below the fold.
       const tall = (await p.evaluate('document.documentElement.scrollHeight')) as number;
       if (theme === 'light' && tall > (phone ? 900 : 960) && tall < 9000) {

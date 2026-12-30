@@ -432,11 +432,11 @@ svg {
   border-radius: 50%;
   background: var(--coral);
 }
-.main {
+.app > .main {
   padding: 0 12px 12px;
 }
-.main > *,
-.main > .body > * {
+.app > .main > *,
+.app > .main > .body > * {
   min-width: 0;
 }
 .panel {
@@ -643,12 +643,12 @@ svg {
 .btn.main:hover {
   background: color-mix(in srgb, var(--pill) 86%, var(--coral));
 }
-.btn.main:has(.go) {
+.btn.main:has(.arrow) {
   height: 52px;
   padding: 0 9px 0 22px;
   gap: 18px;
 }
-.go {
+.arrow {
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -657,14 +657,14 @@ svg {
   background: radial-gradient(circle, currentColor 1px, transparent 1.3px) 0 0/6px 6px;
   transition: transform 0.3s;
 }
-.go .ic {
+.arrow .ic {
   background: var(--pill);
   border-radius: 50%;
   padding: 1px;
   width: 22px;
   height: 22px;
 }
-.btn.main:hover .go {
+.btn.main:hover .arrow {
   transform: translateX(3px);
 }
 .btn.bad {
@@ -695,9 +695,6 @@ svg {
   background: var(--pan);
 }
 .body.loose .card .btn:not(.main):not(.bad):not(.only),
-.card.go .btn {
-  background: var(--tint);
-}
 .btn:disabled {
   opacity: 0.45;
   cursor: default;
@@ -1062,6 +1059,7 @@ textarea:focus {
   inset: 0;
   background: rgba(4, 32, 36, 0.46);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: start center;
   padding: 11vh 16px 16px;
   overflow: auto;
@@ -1070,6 +1068,7 @@ textarea:focus {
 }
 .dialog {
   width: 100%;
+  min-width: 0;
   max-width: 500px;
   background: var(--pan);
   border-radius: 32px;
@@ -1791,7 +1790,7 @@ mark {
   color: var(--ink);
   border-radius: 30px;
   padding: 8px;
-  max-width: 830px;
+  max-width: 880px;
   box-shadow: 0 40px 80px -30px rgba(2, 27, 30, 0.65);
   position: relative;
   z-index: 10;
@@ -1804,8 +1803,8 @@ mark {
 }
 .askbox .seg button {
   height: 44px;
-  padding: 0 14px;
-  gap: 7px;
+  padding: 0 12px;
+  gap: 6px;
 }
 .askbox .seg button[aria-checked='true'] {
   background: var(--tint);
@@ -1844,6 +1843,7 @@ mark {
 }
 .fan {
   position: absolute;
+  z-index: 2;
   left: 79%;
   bottom: 0;
   width: 0;
@@ -1967,9 +1967,9 @@ mark {
 .art > svg {
   position: absolute;
   z-index: 0;
-  right: -20px;
-  top: -10px;
-  width: min(100%, 330px);
+  right: 6px;
+  top: -6px;
+  width: min(92%, 310px);
 }
 .arts {
   display: grid;
@@ -2500,6 +2500,7 @@ mark {
 /* many pages, one answer */
 .many {
   position: relative;
+  margin-top: 30px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 200px minmax(0, 1.18fr);
   align-items: center;
@@ -2741,11 +2742,9 @@ mark {
   box-shadow: 0 0 0 2px var(--coral);
 }
 .follow {
-  position: sticky;
-  bottom: 16px;
-  z-index: 20;
-  margin: 12px auto 0;
-  max-width: 720px;
+  position: relative;
+  z-index: 2;
+  margin-top: 30px;
 }
 .follow form {
   display: flex;
@@ -2753,10 +2752,7 @@ mark {
   gap: 12px;
   padding: 7px 7px 7px 24px;
   border-radius: 99px;
-  background: var(--pan);
-  box-shadow:
-    0 0 0 1px var(--line),
-    var(--float);
+  background: var(--tint);
 }
 .follow form:focus-within {
   box-shadow:
@@ -3394,7 +3390,8 @@ mark {
   min-height: 620px;
   overflow: hidden;
   color: #fff;
-  background: #0c4a4d;
+  background:
+    radial-gradient(80% 90% at 92% 100%, #ff8f7e 0, transparent 62%), linear-gradient(160deg, #04343a 0, #0b6263 58%, #1f8881 100%);
   border-radius: 36px;
   margin-top: 12px;
 }
@@ -3404,7 +3401,8 @@ mark {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: blur(34px) saturate(1.1) brightness(0.62);
+  filter: blur(34px) saturate(1.5) brightness(0.62);
+  mix-blend-mode: soft-light;
   transform: scale(1.2);
 }
 .watchbox > .in {
@@ -3584,7 +3582,7 @@ mark {
   .left {
     padding: 0 12px 0 8px;
   }
-  .main {
+  .app > .main {
     padding: 0 8px calc(104px + env(safe-area-inset-bottom));
   }
   .navpill {
@@ -3594,6 +3592,7 @@ mark {
     gap: 0;
     box-shadow: var(--float);
     max-width: calc(100vw - 16px);
+    background: color-mix(in srgb, var(--pan) 95%, transparent);
   }
   .navpill > a,
   .navpill > button {
@@ -3697,6 +3696,10 @@ mark {
   .head .acts {
     width: 100%;
   }
+  .seg button {
+    padding: 0 13px;
+    gap: 7px;
+  }
   .setrow {
     flex-direction: column;
     align-items: stretch;
@@ -3755,8 +3758,9 @@ mark {
   .fan {
     position: relative;
     display: block;
-    height: 250px;
+    height: 196px;
     left: 50%;
+    margin-bottom: 62px;
   }
   .fan > a,
   .fan > button {
@@ -3767,7 +3771,7 @@ mark {
     position: static;
     text-align: center;
     max-width: none;
-    margin: 20px 10px 0;
+    margin: 0 10px;
   }
   .dayrow .panel {
     padding: 22px 18px 8px;
@@ -3851,6 +3855,7 @@ mark {
     display: none !important;
   }
   .table .tr > .under {
+    grid-column: 1 / -1;
     padding-left: 68px;
     font-size: 15px;
   }
@@ -3871,6 +3876,9 @@ mark {
   a.kv {
     grid-template-columns: 128px minmax(0, 1fr);
     column-gap: 8px;
+  }
+  a.kv {
+    grid-template-columns: 96px minmax(0, 1fr) auto;
   }
   .kv .o {
     display: none !important;
@@ -3990,9 +3998,6 @@ mark {
   .parts > .panel {
     padding: 26px 18px;
   }
-  .follow {
-    bottom: calc(84px + env(safe-area-inset-bottom));
-  }
   .orbit {
     min-height: 0;
     height: min(96vw, 420px);
@@ -4103,11 +4108,15 @@ mark {
   .askline {
     padding-left: 18px;
   }
+  .find .btn.main {
+    padding: 0 12px;
+  }
   .askline .btn.main {
     padding: 0 8px;
     gap: 0;
   }
-  .askline .btn.main > span:not(.go):not(.spin) {
+  .row.find > .btn.main > span:not(.arrow):not(.spin),
+  .askline .btn.main > span:not(.arrow):not(.spin) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -4275,5 +4284,39 @@ mark {
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .onfade em {
     color: var(--soft);
+  }
+}
+.table .under {
+  min-width: 0;
+}
+.table .under .status {
+  max-width: 100%;
+}
+.fact svg,
+.io circle[opacity='0'] {
+  opacity: 0;
+}
+.nopic {
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  background: var(--tint);
+}
+.stage.peek {
+  height: 480px;
+  min-height: 0;
+  position: relative;
+  top: 0;
+}
+@media (max-width: 760px) {
+  .sechead:has(p) {
+    flex-wrap: wrap;
+  }
+  .chan > .grow {
+    flex: 1 1 calc(100% - 64px);
+  }
+  .chan > .btn:first-of-type {
+    margin-left: 62px;
+    margin-right: auto;
   }
 }

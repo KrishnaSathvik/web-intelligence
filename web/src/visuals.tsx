@@ -246,7 +246,7 @@ export const InOut = ({ img, name, facts }: { img: string; name: string; facts: 
             <path d={l.d} fill="none" stroke="var(--rule)" strokeWidth={1.3} />
             <circle cx={l.x} cy={l.y} r={4} fill="var(--ink)" />
             {!calm() && (
-              <circle r={4.5} fill="var(--coral)">
+              <circle r={4.5} fill="var(--coral)" opacity={0}>
                 <animateMotion
                   path={l.d}
                   dur="2.8s"
@@ -473,7 +473,7 @@ export const Fan = ({ list, small }: { list: FanCard[]; small?: boolean }) => {
       <div
         className="fan"
         ref={box}
-        style={{ '--w': `${w}px`, '--ht': `${h}px`, touchAction: 'pan-y' } as CSSProperties}
+        style={{ ...(small && !p ? { left: '84%' } : {}), '--w': `${w}px`, '--ht': `${h}px`, touchAction: 'pan-y' } as CSSProperties}
         onPointerDown={(e) => (drag.current = { x: e.clientX, moved: false })}
         onPointerMove={(e) => {
           const g = drag.current;
@@ -493,7 +493,7 @@ export const Fan = ({ list, small }: { list: FanCard[]; small?: boolean }) => {
               key={x.id}
               type="button"
               aria-label={`${x.name}, ${x.sub}`}
-              tabIndex={Math.abs(d) > 3 ? -1 : 0}
+              tabIndex={Math.abs(d) > (p || small ? 2 : 3) ? -1 : 0}
               onPointerEnter={(e) => e.pointerType === 'mouse' && set(i)}
               onFocus={(e) => e.target.matches?.(':focus-visible') && set(i)}
               onClick={() => {
@@ -504,8 +504,8 @@ export const Fan = ({ list, small }: { list: FanCard[]; small?: boolean }) => {
               style={{
                 transform: `rotate(${d * (p ? 6.2 : small ? 8.4 : 9.5)}deg) translateY(${(p ? 22 : small ? -h * 0.06 : -h * 0.26) - (d ? 0 : p ? 34 : h * 0.16)}px)`,
                 zIndex: 20 - Math.abs(d),
-                opacity: Math.abs(d) > (p ? 2 : 3) ? 0 : 1,
-                pointerEvents: Math.abs(d) > (p ? 2 : 3) ? 'none' : undefined,
+                opacity: Math.abs(d) > (p || small ? 2 : 3) ? 0 : 1,
+                pointerEvents: Math.abs(d) > (p || small ? 2 : 3) ? 'none' : undefined,
               }}
             >
               {img ? (
@@ -642,7 +642,8 @@ export const Many = ({
               />
               <circle cx={l.x} cy={l.y} r={3.5} fill={hot ? 'var(--coral)' : 'var(--ink)'} opacity={s.used || hot || busy ? 1 : 0.3} />
               {busy && s.read && !calm() && (
-                <circle r={4} fill="var(--coral)">
+                <circle r={4} fill="var(--coral)" opacity={0}>
+                  <set attributeName="opacity" to="1" begin={`${i * 0.23}s`} />
                   <animateMotion path={l.d} dur="1.8s" begin={`${i * 0.23}s`} repeatCount="indefinite" />
                 </circle>
               )}
@@ -689,11 +690,15 @@ export type Node = {
   open?: () => void;
 };
 /** How many things fit on each ring, so three pages look deliberate and two hundred still fit. */
-export const rings = (n: number, tile: number, m: number) => {
-  const inner = m * 0.46,
-    outer = m * 0.93;
+export const rings = (n: number, tile: number, m: number, sun = 0) => {
+  // Nothing touches the middle, and nothing is cut off at the edge.
+  const inner = Math.max(m * 0.46, sun + tile / 2 + 8),
+    outer = Math.min(m * 0.93, m - tile / 2 - 6);
+  if (inner > outer) return null;
   for (let k = 1; k < 9; k++) {
-    const rs = Array.from({ length: k }, (_, i) => (k === 1 ? m * 0.72 : inner + ((outer - inner) * i) / (k - 1)));
+    const rs = Array.from({ length: k }, (_, i) =>
+      k === 1 ? Math.min(outer, Math.max(inner, m * 0.72)) : inner + ((outer - inner) * i) / (k - 1),
+    );
     const cap = rs.map((r) => Math.floor((Math.PI * 2 * r) / (tile * 1.22)));
     const all = cap.reduce((a, b) => a + b, 0);
     if (all >= n && (k === 1 || (outer - inner) / (k - 1) > tile * 0.92)) {
@@ -731,7 +736,7 @@ export const Orbit = ({ list, turn, children }: { list: Node[]; turn?: boolean; 
     let t = sizes.at(-1)!,
       rs = null as { r: number; c: number }[] | null;
     for (const s of sizes) {
-      rs = rings(n, s, m);
+      rs = rings(n, s, m, p ? 52 : 86);
       if (rs) {
         t = s;
         break;

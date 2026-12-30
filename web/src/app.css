@@ -220,15 +220,15 @@ img {
   justify-content: space-between;
   gap: 16px;
 }
-.line {
+.setrow {
   align-items: flex-start;
   padding: 14px 0;
   border-bottom: 1px solid var(--line);
 }
-.line:first-child {
+.setrow:first-child {
   padding-top: 0;
 }
-.line:last-child {
+.setrow:last-child {
   padding-bottom: 0;
   border-bottom: 0;
 }
@@ -866,6 +866,9 @@ textarea:focus {
   font-size: 16px;
   line-height: 24px;
   letter-spacing: -0.015em;
+}
+.dialog:focus {
+  outline: 0;
 }
 .dialog .acts {
   display: flex;
@@ -2120,12 +2123,12 @@ mark {
   .head .acts .btn:has(> svg):not(.main) > span:not(.spin) {
     display: none;
   }
-  .line {
+  .setrow {
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
   }
-  .line > :last-child {
+  .setrow > :last-child {
     align-self: flex-start;
   }
   .wrap > .tabs .right:not(:has(button)) {

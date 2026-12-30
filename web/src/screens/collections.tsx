@@ -106,7 +106,9 @@ export const Collection = ({ id, ask }: { id: string; ask?: boolean }) => {
               <>
                 <AskForm collection={id} />
                 <p className="m" style={{ marginTop: 14 }}>
-                  The answer only uses these {many(d.pages.length, 'page')}, and points at the one each part came from.
+                  {d.pages.length === 1
+                    ? 'The answer only uses the page in this collection.'
+                    : `The answer only uses these ${many(d.pages.length, 'page')}, and points at the one each part came from.`}
                 </p>
               </>
             )}

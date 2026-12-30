@@ -39,7 +39,7 @@ export const SettingsFrame = ({ on, children, acts }: { on: string; children: Re
 );
 const Frame = SettingsFrame;
 const Line = ({ title, about, children }: { title: string; about?: ReactNode; children: ReactNode }) => (
-  <div className="between line">
+  <div className="between setrow">
     <div style={{ maxWidth: 480 }}>
       <p className="b">{title}</p>
       {about && <p className="m">{about}</p>}

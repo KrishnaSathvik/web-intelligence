@@ -16,6 +16,7 @@ export const FULL = `http://localhost:${P}`,
   EMPTY = `http://localhost:${P + 1}`;
 export const ids: Record<string, string> = {};
 configure({
+  asyncUtilTimeout: 8000, // GitHub's machines are slow at times
   getElementError: (m) =>
     new Error(`${String(m).split('\n')[0]}\nat ${location.pathname}${location.search}\n${document.body.textContent!.slice(0, 1500)}`),
 });

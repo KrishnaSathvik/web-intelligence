@@ -110,7 +110,7 @@ export const AskForm = ({ q = '', source = '', collection }: { q?: string; sourc
               set={how}
             />
           </span>
-          <span className="row">
+          <span className="row" style={{ marginLeft: 'auto' }}>
             <span className="m s nw">{collection ? '1 credit' : `Up to ${mode === 'deep' ? 30 : 8} credits`}</span>
             <Btn kind="main" type="submit" after={ArrowRight} busy={busy}>
               Ask

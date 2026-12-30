@@ -259,6 +259,8 @@ const work = async (j: Row) => {
     const one_ = async (it: Row) => {
       patch('job_items', it.id, { state: 'working' });
       tell(id);
+      // Working out a page keeps the computer busy. Let clicks like Pause through between pages.
+      await new Promise((r) => setImmediate(r));
       try {
         const got = await pages.get(it.url, {
           way: input.way,

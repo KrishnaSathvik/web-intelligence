@@ -23,7 +23,7 @@ p{margin:0 0 8px}.m{color:#5d666b}.grid{display:grid;grid-template-columns:repea
 dl{margin:0}dl div{display:flex;justify-content:space-between;gap:24px;padding:8px 0;border-bottom:1px solid #eef0f1}dt{color:#5d666b}dd{margin:0;text-align:right}
 button{font:inherit;padding:8px 16px;border-radius:8px;border:1px solid #cfd5d7;background:#fff;cursor:pointer;margin-top:16px}@media print{button{display:none}main{padding:0}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style></head><body><main>
-<header style="padding-bottom:32px"><h1>${e(b.name)}</h1>${b.tagline ? `<p>${e(b.tagline)}</p>` : ''}${b.description ? `<p class="m">${e(b.description)}</p>` : ''}<p class="m">Worked out from ${e(site)} on ${e(date)}.</p><button onclick="print()">Print or save as PDF</button></header>
+<header style="padding-bottom:32px"><h1>${e(b.name)}</h1>${b.tagline ? `<p>${e(b.tagline)}</p>` : ''}${b.description ? `<p class="m">${e(b.description)}</p>` : ''}<p class="m">Worked out from ${e(site)} on ${e(new Date(`${date}T12:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }))}.</p><button onclick="print()">Print or save as PDF</button></header>
 ${part('Logo', logos.length ? `<div class="grid">${logos.map((l) => `<div><div class="logo"><img src="${e(l.src)}" alt=""></div><span class="m">${e(l.kind)}</span></div>`).join('')}</div>` : '')}
 ${part(
   'Colors',

@@ -56,14 +56,14 @@ export const Prices = ({ id }: { id: string }) => {
           </Empty>
         ) : (
           <>
-            <div className="cols c2">
+            <div className="cols c2" style={{ alignItems: 'start' }}>
               <Card>
                 <div className="between" style={{ alignItems: 'flex-start', marginBottom: 14 }}>
                   <div>
                     <p className="m">{d.page.title}</p>
                     <p className="big">{money(last.amount, cur)}</p>
                     {prev ? (
-                      <p className="row" style={{ gap: 6 }}>
+                      <p className="row" style={{ gap: '0 6px', flexWrap: 'wrap' }}>
                         <Icon i={last.amount < prev.amount ? ArrowDown : ArrowUp} s={14} />
                         {money(Math.abs(last.amount - prev.amount), cur)} {last.amount < prev.amount ? 'less' : 'more'} than before{' '}
                         <span className="m">since {date(last.at)}</span>
@@ -345,32 +345,38 @@ const KIND: Record<string, string> = {
   text: 'Wording',
   look: 'Look',
 };
-export const DiffList = ({ list }: { list: any[] }) => (
-  <div className="diff">
-    {list.map((c, i) => (
-      <div key={i}>
-        <span>
-          <span className="b">{c.label === 'Text' ? 'Wording' : c.label}</span>
-          {['added', 'removed'].includes(c.kind) && (
-            <span className="m s" style={{ display: 'block' }}>
-              {KIND[c.kind]}
+export const DiffList = ({ list }: { list: any[] }) => {
+  // When only the words differ, saying "Wording" on every line helps nobody.
+  const words = list.length > 1 && list.every((c) => c.label === 'Text' && !['added', 'removed'].includes(c.kind));
+  return (
+    <div className={`diff ${words ? 'words' : ''}`}>
+      {list.map((c, i) => (
+        <div key={i}>
+          {!words && (
+            <span>
+              <span className="b">{c.label === 'Text' ? 'Wording' : c.label}</span>
+              {['added', 'removed'].includes(c.kind) && (
+                <span className="m s" style={{ display: 'block' }}>
+                  {KIND[c.kind]}
+                </span>
+              )}
             </span>
           )}
-        </span>
-        {c.before && c.after ? (
-          <>
-            <span className="was">{c.before}</span>
-            <span className="now">{c.after}</span>
-          </>
-        ) : (
-          <span style={{ gridColumn: '2 / -1' }}>
-            {c.before ? <span className="was">{c.before}</span> : c.after ? <span className="now prompt">{c.after}</span> : c.words}
-          </span>
-        )}
-      </div>
-    ))}
-  </div>
-);
+          {c.before && c.after ? (
+            <>
+              <span className="was">{c.before}</span>
+              <span className="now">{c.after}</span>
+            </>
+          ) : (
+            <span style={{ gridColumn: `${words ? 1 : 2} / -1` }}>
+              {c.before ? <span className="was">{c.before}</span> : c.after ? <span className="now prompt">{c.after}</span> : c.words}
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+};
 /** Two versions of a page, two pages, or two files, side by side. */
 export const CompareScreen = () => {
   const q = useQuery();

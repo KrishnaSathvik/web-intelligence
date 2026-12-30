@@ -8,13 +8,15 @@ const steps = (max: number, n = 3) => {
   const s = [1, 2, 2.5, 5, 10].map((x) => x * p).find((x) => x >= raw) ?? raw;
   return Array.from({ length: Math.ceil(max / s) + 1 }, (_, i) => Math.round(i * s * 100) / 100);
 };
+/** On a phone a chart is drawn smaller, so its words stay readable. */
+const small = () => typeof window !== 'undefined' && window.innerWidth <= 760;
 export const PriceLine = ({
   list,
   currency = 'USD',
   until = Date.now(),
   below,
-  w = 700,
-  h = 240,
+  w = small() ? 360 : 700,
+  h = small() ? 210 : 240,
 }: {
   list: { at: number; amount: number }[];
   currency?: string;
@@ -52,8 +54,8 @@ export const PriceLine = ({
     days < 2
       ? [t0, t1]
       : Array.from(
-          { length: Math.min(5, Math.ceil(days) + 1) },
-          (_, k, n = Math.min(5, Math.ceil(days) + 1)) => t0 + ((t1 - t0) * k) / (n - 1),
+          { length: Math.min(small() ? 3 : 5, Math.ceil(days) + 1) },
+          (_, k, n = Math.min(small() ? 3 : 5, Math.ceil(days) + 1)) => t0 + ((t1 - t0) * k) / (n - 1),
         );
   const right = x(p.at) > w * 0.72;
   return (
@@ -105,8 +107,8 @@ export const PriceLine = ({
 };
 export const DayBars = ({ days, today, month }: { days: number[]; today: number; month: number }) => {
   const [on, set] = useState<number | null>(null);
-  const w = 640,
-    h = 220,
+  const w = small() ? 330 : 640,
+    h = small() ? 190 : 220,
     L = 36,
     B = 26,
     T = 24;
@@ -156,8 +158,8 @@ export const DayBars = ({ days, today, month }: { days: number[]; today: number;
           )}
         </g>
       ))}
-      {[1, 8, 15, 22, days.length]
-        .filter((d) => Math.abs(d - today) > 2)
+      {(small() ? [1, 15, days.length] : [1, 8, 15, 22, days.length])
+        .filter((d) => Math.abs(d - today) > (small() ? 5 : 2))
         .map((d) => (
           <text key={d} x={L + (d - 0.5) * sl} y={h - 6} textAnchor={d === days.length ? 'end' : 'middle'}>
             {label(d)}

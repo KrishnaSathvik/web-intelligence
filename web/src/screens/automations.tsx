@@ -252,7 +252,7 @@ const Step = ({ s, set, cols, fields }: { s: any; set: (x: any) => void; cols: a
   if (s.do === 'keep')
     return (
       <div className="row wrap">
-        <span style={{ width: 170 }}>
+        <span style={{ width: 120 }}>
           {fields.length ? (
             <Pick
               label="Which detail"
@@ -273,7 +273,7 @@ const Step = ({ s, set, cols, fields }: { s: any; set: (x: any) => void; cols: a
             />
           )}
         </span>
-        <span style={{ width: 150 }}>
+        <span style={{ width: 140 }}>
           <Pick
             label="How"
             value={s.is ?? 'has'}
@@ -288,7 +288,7 @@ const Step = ({ s, set, cols, fields }: { s: any; set: (x: any) => void; cols: a
         </span>
         <input
           className="input"
-          style={{ width: 160 }}
+          style={{ width: 110, flex: '1 0 110px' }}
           aria-label="Value"
           value={s.value ?? ''}
           onChange={(e) => set({ value: e.target.value })}

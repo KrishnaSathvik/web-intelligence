@@ -2,7 +2,7 @@
   { "name": "First visit to first result", "steps": ["First visit", "Paste a link", "First result", "Where a detail came from"] },
   {
     "name": "One page, saved, exported and watched",
-    "steps": ["Page, data", "Export a page", "Put it in a collection", "Watch a page", "One watched page"]
+    "steps": ["First result", "Export a page", "Put it in a collection", "Choose what to watch", "Now it’s watched"]
   },
   { "name": "A whole site", "steps": ["Start with a site", "Site map", "A site being read", "Finished site", "The site as one table"] },
   { "name": "A question to an answer", "steps": ["Ask a question", "Answer on its way", "Answer", "Search"] },

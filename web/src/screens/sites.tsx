@@ -355,6 +355,7 @@ export const Job = ({ id }: { id: string }) => {
           {c.ok > 0 && (
             <Menu
               label="Export"
+              kind={j.state === 'done' && !c.failed ? 'main' : undefined}
               i={Download}
               list={[
                 { name: 'Table, CSV', href: `/api/jobs/${id}/export?as=csv`, save: true },
@@ -496,7 +497,7 @@ export const Job = ({ id }: { id: string }) => {
           ) : (
             <Card pad={false} style={{ marginTop: 16 }}>
               <div className="scroll" style={{ maxHeight: 620 }}>
-                <table className="grid sticky">
+                <table className="grid sticky wide">
                   <thead>
                     <tr>
                       {r.head.map((h: string) => (
@@ -508,7 +509,7 @@ export const Job = ({ id }: { id: string }) => {
                     {r.rows.slice(0, 200).map((x: any, i: number) => (
                       <tr key={i}>
                         {r.head.map((h: string) => (
-                          <td key={h} style={{ maxWidth: 320 }}>
+                          <td key={h} title={typeof x[h] === 'string' ? x[h] : undefined}>
                             {h === 'Page' ? (
                               <a className="link nw" href={x[h]} target="_blank" rel="noreferrer noopener">
                                 {(pathOf(x[h]) || '/').slice(0, 36)}
@@ -544,7 +545,9 @@ export const Job = ({ id }: { id: string }) => {
                   <Fav host={looksLikeLink(i.url) ? host(i.url) : '?'} icon={i.icon} />
                   <div>
                     <div className="b cut">{i.state === 'done' ? i.title : pathOf(i.url) || i.url.replace(/^https?:\/\//, '')}</div>
-                    <div className="m cut">{j.type === 'site' ? pathOf(i.url) || '/' : i.url.replace(/^https?:\/\//, '')}</div>
+                    {(i.state === 'done' || j.type !== 'site') && (
+                      <div className="m cut">{j.type === 'site' ? pathOf(i.url) || '/' : i.url.replace(/^https?:\/\//, '')}</div>
+                    )}
                   </div>
                 </span>
                 <span className="under cut">

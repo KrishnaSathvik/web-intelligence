@@ -220,6 +220,27 @@ img {
   justify-content: space-between;
   gap: 16px;
 }
+.line {
+  align-items: flex-start;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.line:first-child {
+  padding-top: 0;
+}
+.line:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.composer textarea,
+.composer textarea:focus {
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+}
+.composer:focus-within {
+  border-color: var(--acc);
+}
 .sr {
   position: absolute;
   width: 1px;
@@ -475,6 +496,7 @@ img {
   border-radius: 8px;
   font-weight: 500;
   white-space: nowrap;
+  flex-shrink: 0;
   transition:
     background 0.12s,
     border-color 0.12s,
@@ -573,6 +595,10 @@ textarea::placeholder {
 .select select:hover,
 textarea:hover {
   border-color: var(--bar);
+}
+textarea:focus-visible {
+  outline: 0;
+  border-radius: 8px;
 }
 .input:focus,
 .select select:focus,
@@ -767,6 +793,11 @@ textarea:focus {
   background: var(--pan);
   box-shadow: var(--float);
   z-index: 30;
+}
+:root[data-theme='dark'] .pop,
+:root[data-theme='dark'] .dialog {
+  background: var(--on);
+  border: 1px solid #36403e;
 }
 .pop.right {
   right: 0;
@@ -1370,6 +1401,12 @@ button.chip:hover {
 .grid td:first-child {
   padding-left: 18px;
 }
+.grid.wide td {
+  white-space: nowrap;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .grid tr.go {
   cursor: pointer;
 }
@@ -1748,10 +1785,12 @@ mark {
 }
 .follow {
   position: sticky;
-  bottom: 0;
-  margin: 28px auto 0;
+  bottom: -24px;
+  margin: 12px auto -24px;
+  padding: 18px 0 20px;
   width: 100%;
   max-width: 700px;
+  background: linear-gradient(transparent, var(--bg) 26px);
 }
 .follow form {
   display: flex;
@@ -1913,6 +1952,7 @@ mark {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
   gap: 14px;
+  align-items: start;
 }
 .color {
   text-align: left;
@@ -2082,8 +2122,17 @@ mark {
   }
   .line {
     flex-direction: column;
-    align-items: stretch !important;
+    align-items: stretch;
     gap: 10px;
+  }
+  .line > :last-child {
+    align-self: flex-start;
+  }
+  .wrap > .tabs .right:not(:has(button)) {
+    display: none;
+  }
+  .between.wraps {
+    flex-wrap: wrap;
   }
   .head .acts .btn:has(> svg):not(.main) {
     width: 40px;
@@ -2093,6 +2142,18 @@ mark {
   .head .acts .btn.main {
     margin: 0 8px 0 4px;
     height: 36px;
+  }
+  /* With three or more buttons there's no room left for the name of the page. */
+  .head .acts:has(> :nth-child(3)) .btn.main:has(> svg) {
+    width: 40px;
+    padding: 0;
+  }
+  .head .acts:has(> :nth-child(3)) .btn.main:has(> svg) > span:not(.spin) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .crumb a + .ic,
   .crumb a {
@@ -2232,6 +2293,8 @@ mark {
   }
   .follow {
     position: static;
+    margin-bottom: 0;
+    padding-bottom: 0;
   }
   .table .th {
     display: none;
@@ -2243,6 +2306,13 @@ mark {
   }
   .table .tr > * {
     grid-column: 1;
+  }
+  .table .tr.ticks {
+    grid-template-columns: 18px minmax(0, 1fr) auto !important;
+    column-gap: 14px;
+  }
+  .table .tr.ticks > * {
+    grid-column: auto;
   }
   .table .tr > .time,
   .table .tr > .end {
@@ -2360,7 +2430,15 @@ a.between {
 .card .between .select {
   width: auto;
 }
+.diff.words > div,
+.narrowdiff .diff.words > div {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
 @media (max-width: 760px) {
+  .diff.words > div,
+  .narrowdiff .diff.words > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .exp,
   .docs {
     grid-template-columns: minmax(0, 1fr) !important;

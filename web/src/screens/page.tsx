@@ -738,7 +738,7 @@ const Sheets = ({ id, data, mark }: { id: string; data: any; mark?: string | nul
             <img src={`/api/pages/${id}/sheet/${p.n}`} alt={`Page ${p.n}`} loading="lazy" />
           ) : (
             <div className="paper">
-              <Reading text={p.text || 'Nothing to read on this page.'} max={20_000} />
+              <Reading text={(pic ? p.text.replace(/\n+/g, '\n\n') : p.text) || 'Nothing to read on this page.'} max={20_000} />
             </div>
           )}
         </figure>

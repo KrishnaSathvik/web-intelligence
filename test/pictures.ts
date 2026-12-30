@@ -46,7 +46,9 @@ const list: { file: string; name: string; group: string }[] = [];
 const quiet = async (p: Page) => {
   await p.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {});
   await p
-    .waitForFunction('!document.querySelector(".wait")', null, { timeout: 6000 })
+    .locator('.wait')
+    .first()
+    .waitFor({ state: 'detached', timeout: 6000 })
     .catch(() => problems.push(`still loading: ${p.url()}`));
   await p.evaluate('document.fonts.ready');
   await p.waitForTimeout(250);
@@ -129,15 +131,35 @@ for (const theme of ['light', 'dark'] as const)
       await p.getByText('Painted steel').last().click();
       await p.waitForTimeout(400);
       await shoot(now, 'Start');
+      // The same page, kept, exported and watched
+      now = 'Export a page';
+      await p.getByRole('button', { name: 'Export' }).click();
+      await shoot(now, 'One page');
+      await p.keyboard.press('Escape');
+      now = 'Put it in a collection';
+      await api(EMPTY, 'POST', '/collections', { name: 'Living room' });
+      await api(EMPTY, 'POST', '/collections', { name: 'Gifts' });
+      await p.reload();
+      await quiet(p);
+      await p.getByRole('button', { name: 'More' }).last().click();
+      await p.getByText('Add to a collection').click();
+      await p.waitForTimeout(400);
+      await shoot(now, 'One page');
+      await p.keyboard.press('Escape');
+      now = 'Choose what to watch';
+      await p.getByRole('link', { name: 'Watch', exact: true }).click();
+      await quiet(p);
+      await p.getByText('The price drops').click();
+      await shoot(now, 'Watching');
+      now = 'Now it’s watched';
+      await p.getByRole('button', { name: 'Start watching' }).click();
+      await p.waitForSelector('text=Watching for');
+      await quiet(p);
+      await shoot(now, 'Watching');
     }
     for (const [name, at, group] of routes(id)) if (!phone || PHONE.has(name)) await visit(name, at, group);
     if (!phone) {
       await visit('Pages that fill in later', `/pages/${id.plants}`, 'One page');
-      await visit('Export a page', `/pages/${id.lamp}`, 'One page', FULL, (x) => x.getByRole('button', { name: 'Export' }).click());
-      await visit('Put it in a collection', `/pages/${id.lamp}`, 'One page', FULL, async (x) => {
-        await x.getByRole('button', { name: 'More' }).last().click();
-        await x.getByText('Add to a collection').click();
-      });
       await visit('Start with a site', '/?do=site&text=ostrahome.example', 'Whole sites');
       await visit('The site as one table', `/jobs/${id.site}?tab=table`, 'Whole sites');
       await visit('Ask a question', '/?do=ask', 'Search and answers', FULL, (x) =>
@@ -145,6 +167,7 @@ for (const theme of ['light', 'dark'] as const)
       );
       await visit('Start with a brand', '/?do=brand&text=ostrahome.example', 'Brand and design');
       now = 'The guide you download';
+      await p.goto('about:blank');
       await p.setContent(await (await fetch(`${FULL}/api/brands/${id.brand}/export?as=guide`)).text());
       await quiet(p);
       await shoot(now, 'Brand and design');
@@ -155,7 +178,6 @@ for (const theme of ['light', 'dark'] as const)
       await visit('A site that says no, before', '/?do=page&text=closed.example/forbidden', 'When things go wrong');
       await visit('Pages that couldn’t be read', '/pages?type=trouble', 'When things go wrong');
       await visit('Behind a page', `/pages/${id.plants}/behind`, 'One page');
-      await visit('Steps, saved', `/pages/${id.plants}/steps`, 'One page');
       await visit('Find anything', '/', 'Start', FULL, async (x) => {
         await x.keyboard.press('Control+k');
         await x.getByLabel('Find anything').last().fill('lamp');

@@ -120,7 +120,7 @@ const work = async (id: string, o: Ask, max: number) => {
         const end = step('Planned what to look for');
         const p = await providers.withAi((m) => planSearches(m, o.question, 5));
         qs = p.value.searches.slice(0, 5);
-        end(qs.join(' · '));
+        end(qs.join(', '));
         check();
       }
       const end = step('Searched');

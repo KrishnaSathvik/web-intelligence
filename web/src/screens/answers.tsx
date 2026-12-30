@@ -19,6 +19,17 @@ import { Screen, sideNow } from '../shell.tsx';
 import { Frame } from '../frame.tsx';
 import { SOURCES } from './search.tsx';
 
+const NOW: Record<string, string> = {
+  'Looked through your pages': 'Looking through your pages',
+  'Planned what to look for': 'Planning what to look for',
+  Searched: 'Searching',
+  'Read the pages': 'Reading the pages',
+  'Wrote the answer': 'Writing the answer',
+};
+const dayOf = (d: string) =>
+  /^\d{4}-\d\d-\d\d/.test(d)
+    ? new Date(`${d.slice(0, 10)}T12:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    : d;
 export const AskForm = ({ q = '', source = '', collection }: { q?: string; source?: string; collection?: string }) => {
   const [v, set] = useState(q);
   const [mode, how] = useState('quick');
@@ -60,7 +71,7 @@ export const AskForm = ({ q = '', source = '', collection }: { q?: string; sourc
         void run();
       }}
     >
-      <Card pad={false} style={{ boxShadow: 'var(--shade)' }}>
+      <Card pad={false} className="composer" style={{ boxShadow: 'var(--shade)' }}>
         <textarea
           value={v}
           onChange={(e) => set(e.target.value)}
@@ -74,8 +85,6 @@ export const AskForm = ({ q = '', source = '', collection }: { q?: string; sourc
             }
           }}
           style={{
-            border: 0,
-            boxShadow: 'none',
             background: 'none',
             fontSize: 16,
             lineHeight: '26px',
@@ -149,7 +158,7 @@ const Running = ({ a, id }: { a: any; id: string }) => {
               )}
             </span>
             <div>
-              <div className="b">{s.what}</div>
+              <div className="b">{s.state === 'working' ? (NOW[s.what] ?? s.what) : s.what}</div>
               {s.note && <div className="m">{s.note}</div>}
               {s.what === 'Read the pages' && (
                 <div style={{ marginTop: 10 }}>
@@ -462,7 +471,7 @@ export const Answer = ({ id }: { id: string }) => {
                               <span className="grow">{x.says}</span>
                               <span className="m s nw">
                                 {s?.host}
-                                {s?.date ? `, ${s.date.slice(0, 10)}` : ''}
+                                {s?.date ? `, ${dayOf(s.date)}` : ''}
                               </span>
                               <span className={`cite ${on === x.source ? 'on' : ''}`}>{x.source}</span>
                             </button>

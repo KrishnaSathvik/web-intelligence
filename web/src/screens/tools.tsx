@@ -996,7 +996,11 @@ export const PageHistory = ({ id }: { id: string }) => {
               </p>
               <div className="table slim">
                 {d.versions.map((v: any, i: number) => (
-                  <div key={v.id} className="tr" style={{ gridTemplateColumns: many2 ? '18px 1fr auto' : '1fr auto' }}>
+                  <div
+                    key={v.id}
+                    className={`tr ${many2 ? 'ticks' : ''}`}
+                    style={{ gridTemplateColumns: many2 ? '18px 1fr auto' : '1fr auto' }}
+                  >
                     {many2 && (
                       <Tick
                         label={`Choose ${when(v.at)}`}

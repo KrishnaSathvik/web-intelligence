@@ -434,7 +434,7 @@ export const Dialog = ({ title, children, close, wide }: { title: string; childr
     const before = document.activeElement as HTMLElement | null;
     const f = () =>
       [...(box.current?.querySelectorAll<HTMLElement>('input,button,select,textarea,a[href]') ?? [])].filter((e) => !(e as any).disabled);
-    (box.current?.querySelector<HTMLElement>('[autofocus],input,textarea') ?? f()[0])?.focus();
+    (box.current?.querySelector<HTMLElement>('[autofocus],input:not([type=file]),textarea') ?? box.current)?.focus();
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') shut.current();
       if (e.key === 'Tab') {
@@ -457,7 +457,7 @@ export const Dialog = ({ title, children, close, wide }: { title: string; childr
   }, []);
   return (
     <div className="veil" onPointerDown={(e) => e.target === e.currentTarget && close()}>
-      <div role="dialog" aria-modal aria-labelledby={id} className={`dialog ${wide ? 'wide' : ''}`} ref={box}>
+      <div role="dialog" aria-modal aria-labelledby={id} className={`dialog ${wide ? 'wide' : ''}`} ref={box} tabIndex={-1}>
         <header>
           <h2 id={id}>{title}</h2>
           <Btn i={X} label="Close" onClick={close} />

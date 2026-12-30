@@ -48,7 +48,7 @@ describe('many pages', () => {
     expect(k.items.find((i: any) => i.url === u).state).toBe('done');
   });
   it('pauses, carries on and stops', async () => {
-    clock.SAMPLE_GAP.ms = 60;
+    clock.SAMPLE_GAP.ms = 150;
     const urls = Array.from({ length: 30 }, (_, i) => `https://norrvik.example/careers?n=${i}`);
     const { id } = await w.api('POST', '/bulk', { urls });
     await w.api('POST', `/jobs/${id}/pause`);

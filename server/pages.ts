@@ -289,7 +289,8 @@ const doGet = async (url: string, o: GetOptions): Promise<Got> => {
     }
   }
   const cost = sample && !COUNT_SAMPLES ? 0 : CREDITS.page;
-  const release = hold(cost, o.key);
+  hold(cost, o.key)(); // says no right away when there's nothing left
+  let release = () => {};
   const rules = o.followRobots ?? s.followRobots;
   const habit = one('SELECT * FROM site_habits WHERE host=?', host);
   const last =
@@ -301,6 +302,9 @@ const doGet = async (url: string, o: GetOptions): Promise<Got> => {
   try {
     const gap = sample ? SAMPLE_GAP.ms : Math.max(LIMITS.perSiteGapMs, rules ? (await robots(url)).delay * 1000 : 0);
     leave = await enter(host, gap);
+    if (o.signal?.aborted) throw new Stop('cancelled');
+    // Set the credit aside only once it's this page's turn, so pages still in line don't use up the limit.
+    release = hold(cost, o.key);
     const r = await readPage(url, {
       ...o,
       followRobots: rules,
@@ -376,7 +380,7 @@ const doGet = async (url: string, o: GetOptions): Promise<Got> => {
     return { ...saved, data: r.data, saved: false, credits: cost };
   } catch (e) {
     const x = asStop(e);
-    if (x.reason === 'cancelled') throw x;
+    if (x.reason === 'cancelled' || x.reason === 'over_limit') throw x;
     const ms = Math.round(performance.now() - t0);
     let id = old?.id;
     if (o.keep !== false && x.reason !== 'over_limit') {

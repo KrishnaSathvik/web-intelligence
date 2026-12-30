@@ -174,7 +174,7 @@ export const colorName = (h: string): string => {
   if (l < 0.06) return 'Black';
   const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
   if (d < 0.05 || s < 0.09)
-    return l > 0.9 ? 'Off-white' : l > 0.7 ? 'Light grey' : l > 0.4 ? 'Grey' : l > 0.18 ? 'Dark grey' : 'Near black';
+    return l > 0.9 ? 'Off-white' : l > 0.7 ? 'Light gray' : l > 0.4 ? 'Gray' : l > 0.18 ? 'Dark gray' : 'Near black';
   const hue = (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
   const n =
     hue < 14 || hue >= 345

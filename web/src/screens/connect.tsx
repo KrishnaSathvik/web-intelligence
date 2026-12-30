@@ -106,7 +106,7 @@ export const Assistants = () => {
       name: 'Claude Code',
       how: ['Open a terminal.', 'Paste this and press Enter.', 'Start Claude Code and ask it to read a page.'],
       title: 'In your terminal',
-      text: `claude mcp add --transport http ${name} ${url} \\\n  --header "Authorization: Bearer ${K}"`,
+      text: `claude mcp add --transport http ${name} \\\n  ${url} \\\n  --header "Authorization: Bearer ${K}"`,
     },
     'claude-desktop': {
       name: 'Claude for desktop',
@@ -682,12 +682,18 @@ const AddService = ({ o, brand, close }: { o: { kind: 'ai' | 'search'; brand: st
 };
 
 const CH: Record<string, any> = { webhook: Webhook, slack: MessageSquare, discord: MessageSquare, telegram: Send, email: Mail };
+const list = (l: string[]) => l.join(', ').replace(/, ([^,]*)$/, ' or $1');
 const AlertsFrame = ({ children }: { children: ReactNode }) => {
   const me = useMe();
+  const { data: w } = useData('/watching');
   return (
     <Screen title="Watching">
       <div className="wrap">
-        <WatchTabs on="alerts" />
+        <WatchTabs
+          on="alerts"
+          fresh={me.user && w ? w.changes.filter((c: any) => !c.seen).length + w.news.filter((c: any) => !c.seen).length : 0}
+          pages={w?.watches.length}
+        />
         <div style={{ paddingTop: 22 }}>
           {me.user?.role === 'owner' ? (
             children
@@ -735,7 +741,9 @@ export const Alerts = () => {
               <div className="grow">
                 <div className="b">{h.name}</div>
                 <div className="m s">
-                  {h.events.length ? h.events.map((e: string) => d.events[e]).join(', ') : 'Everything'}
+                  {h.events.length
+                    ? `When ${list(h.events.map((e: string) => d.events[e].replace(/^[A-Z]/, (x: string) => x.toLowerCase())))}`
+                    : 'Everything'}
                   {h.last && h.last.state === 'sent' ? `. Last message ${mid(ago(h.last.at))}` : ''}
                 </div>
                 {h.last?.state === 'failed' && (
@@ -802,7 +810,7 @@ export const Alerts = () => {
           </h2>
           <div className="table slim">
             {d.sent.slice(0, 20).map((x: any) => (
-              <div key={x.id} className="tr" style={{ gridTemplateColumns: 'minmax(0,1fr) 220px 110px 90px' }}>
+              <div key={x.id} className="tr" style={{ gridTemplateColumns: 'minmax(0,1fr) 220px auto 110px' }}>
                 <span className="cut">
                   {x.body?.title}
                   <span className="m s"> to {x.name}</span>
@@ -818,7 +826,6 @@ export const Alerts = () => {
                     <span className="m">Got through</span>
                   )}
                 </span>
-                <span className="m end time nw">{ago(x.at)}</span>
                 <span className="end skip">
                   {x.state === 'failed' && (
                     <Btn
@@ -834,6 +841,7 @@ export const Alerts = () => {
                     </Btn>
                   )}
                 </span>
+                <span className="m end time nw">{ago(x.at)}</span>
               </div>
             ))}
           </div>
@@ -961,7 +969,7 @@ const Asked = () => {
   const { data: one } = useData(q.get('id') ? `/requests/${q.get('id')}` : null);
   return (
     <section style={{ marginTop: 34 }}>
-      <div className="between" style={{ marginBottom: 10 }}>
+      <div className="between wraps" style={{ marginBottom: 10 }}>
         <h2 className="sec">What they asked for</h2>
         <Seg
           label="Show"

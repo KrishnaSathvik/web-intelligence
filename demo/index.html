@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>New look demo</title>
+<meta name="claude:search" content="A clickable design demo of a web reading app in a new look: a front page with a turning ring of web pages, a home screen, one page turned into details, an answer built from many pages, a price change over time and a map of a whole website. Light and dark. All websites, prices and names are made up.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#93b7bc">
+<link rel="preload" href="fonts/host.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css"></head>
+<body data-v="start"><div class="fade"></div>
+<header class="bar">
+  <button class="brand" data-go="start" aria-label="Front page"><svg viewBox="0 0 30 30" aria-hidden="true"><g id="mark" fill="currentColor"></g></svg>Untitled</button>
+  <nav class="tabs" aria-label="Main"></nav>
+  <div class="right"><span class="cred" title="Credits left this month"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10.5" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="3"/><circle cx="13" cy="13" r="10.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="18.4 66" transform="rotate(-90 13 13)"/></svg><span>558 left</span></span>
+  <button class="round" id="lamp" aria-label="Switch between light and dark"></button><button class="openapp" data-go="home">Open the app</button></div>
+</header>
+
+<main>
+<section class="view on" id="start">
+  <div class="panel ring" id="ring">
+    <div class="orb"></div>
+    <div class="mid"><h1>Read any website.<br><em>Keep what matters.</em></h1>
+      <form class="ask" data-to="page"><input id="u1" aria-label="Web address" value="ostrahome.example/lamps/pebble"><button class="go"><span>Read page</span><i data-i="right"></i></button></form></div>
+    <p class="say">Paste a link and get its prices, jobs, dishes or dates as a clean list.</p>
+    <p class="cap" aria-live="polite"></p>
+  </div>
+  <div class="panel sec">
+    <div class="head"><h2>A page goes in.<br><em>The details come out.</em></h2><div class="pick" id="iop" role="group" aria-label="Choose a sample page"></div></div>
+    <div class="io" id="io"><div class="glow"></div><svg></svg><div class="shot"><img alt=""></div></div>
+  </div>
+  <div class="panel watch" id="watch"><img src="img/reeds.webp" alt="">
+    <div class="in"><h2>Watch a page.<br><em>Hear when it changes.</em></h2></div>
+    <div class="dial"><canvas></canvas><input type="range" min="0" max="59" value="53" step="0.1" aria-label="Move through November and December"><div class="note" aria-live="polite"></div></div>
+  </div>
+  <div class="panel sec"><h2><em>Eight pages to read.</em><br>One answer to use.</h2><div data-flow></div></div>
+  <div class="panel end"><canvas id="globe"></canvas><div><h2>Start with one link.<br><em>Reading 2,000 pages a month is free.</em></h2><button class="go" data-go="home">Open the app<i data-i="right"></i></button></div></div>
+  <p class="foot"><span>Design demo</span><span>Every website, price and name here is made up.</span></p>
+</section>
+
+<section class="view" id="home">
+  <div class="hero" id="hero"><h1>What do you need<br><em>from the web?</em></h1>
+    <div class="comp"><div class="modes" role="group" aria-label="What to do"></div><form class="ask" id="homeask"><input id="u2" aria-label="Web address"><button class="go"><span></span><i data-i="right"></i></button></form></div>
+    <p class="fcap" aria-live="polite"></p><div class="fan"></div>
+  </div>
+  <div class="row3">
+    <button class="tile t1" data-go="changed"><img src="img/lamplow.webp" alt=""><span><span class="tag">Price drop</span></span><span><span class="h" style="display:block">$148</span><span style="display:block;margin-top:14px;font-size:18px">Pebble table lamp, $31 less than before</span></span></button>
+    <button class="tile t2" data-go="answer"><svg class="art" id="art2" viewBox="0 0 400 260" style="left:0;right:0;top:0;width:100%"></svg><span class="tag" style="align-self:start;border-color:var(--rule);background:var(--panel)">Answer</span><span><span class="h" style="display:block">Brightdesk is cheapest for a team of ten</span><span class="small" style="display:block;margin-top:12px">From 4 of the 8 pages we read</span></span></button>
+    <button class="tile t3" data-go="site"><svg class="art" id="art3" viewBox="0 0 400 400" style="right:-22%;top:-20%;width:115%"></svg><span class="tag" style="align-self:start;border-color:#ffffff66">Whole site</span><span><span class="h" style="display:block">All 22 pages of ostrahome.example</span><span style="display:block;margin-top:12px;opacity:.75;font-size:15px">15 products in one table</span></span></button>
+  </div>
+  <div class="panel list"><h2>Recent</h2><div id="recent"></div></div>
+</section>
+
+<section class="view" id="page">
+  <div class="pv" id="pv"><div class="stage"><img src="img/lamp-blur.webp" alt=""><div class="web"><div class="addr"><svg class="i" data-i="lock"></svg>ostrahome.example<span style="margin-left:-8px">/lamps/pebble</span></div><div class="shopbox"></div><div class="spot"></div><div class="scan"></div></div></div>
+  <div class="panel det"><h1>Pebble table lamp<em id="count">14 details</em></h1>
+    <div class="acts"><button class="q" id="copy" style="background:var(--pill);color:var(--onpill)"><svg class="i" data-i="copy"></svg>Copy all</button><button class="q" data-go="changed"><svg class="i" data-i="bell"></svg>Watch</button><button class="q" id="again"><svg class="i" data-i="again"></svg>Read again</button></div>
+    <div id="details"></div></div><svg></svg></div>
+</section>
+
+<section class="view" id="answer">
+  <div class="panel answer"><div class="head"><h1 style="font-size:clamp(38px,4.9vw,74px)"><em>Which help desk tool is</em><br>cheapest for ten people?</h1><button class="q" id="replay"><svg class="i" data-i="again"></svg>Ask again</button></div><div data-flow id="bigflow"></div></div>
+  <div class="two2"><div class="panel"><p class="h">What ten people pay a month</p><div id="bars"></div><p class="small" style="margin-top:26px">Brightdesk has one price for up to 20 people. Tallyroom and Fieldnest charge for each person. Fieldnest bills for the whole year at once.</p></div>
+  <div class="panel"><p class="h">One page disagrees</p><div class="vs"><div><p>$29</p><small>Brightdesk’s own page, read today</small></div><div><p>$24</p><small>The Daily Harbor, written Nov 12</small></div></div><p class="small">Go by $29. Brightdesk raised its price after the article came out.</p>
+  <div style="border-top:1px solid var(--line);margin:26px 0 20px"></div><p class="quote" id="quote" aria-live="polite"></p><p class="small" id="quoteby"></p></div></div>
+</section>
+
+<section class="view" id="changed">
+  <div class="panel answer"><div class="head"><h1>Down to $148,<br><em>the lowest so far.</em></h1><p class="small opt" style="max-width:220px">Pebble table lamp at ostrahome.example. We look once a day.</p></div><div class="tl" id="tl"><svg></svg></div></div>
+  <div class="panel" style="padding:8px;border-radius:38px"><div class="cmp" id="cmp"><div class="lay a1"><div></div></div><div class="lay b1"><div></div></div><input type="range" min="0" max="100" value="50" step=".1" aria-label="Compare before and after"><div class="bar2"></div><span class="lab" style="left:18px"></span><span class="lab" style="right:18px"></span></div></div>
+</section>
+
+<section class="view" id="site">
+  <div class="panel siteg"><div class="sleft"><h1 style="font-size:clamp(40px,4.8vw,72px)">One website,<br><em>every page.</em></h1><div><button class="go" id="readall">Read all 22 again<i data-i="right"></i></button></div><div class="parts" role="group" aria-label="Parts of the site"></div></div>
+  <div class="sky" id="sky"><svg></svg><div class="sun"><div><b>22</b><span>pages read</span></div></div><div class="tip"></div></div></div>
+  <div class="panel list"><h2>15 products in one table</h2><div class="scroll"><table class="tb" id="tb"></table></div></div>
+</section>
+</main>
+<div class="toast" role="status"></div>
+<script src="app.js"></script></body></html>

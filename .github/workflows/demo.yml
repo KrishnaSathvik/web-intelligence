@@ -1,0 +1,27 @@
+# Opens the design demo in a real browser and takes pictures of it. Every website and price in it is made up.
+name: Demo pictures
+on:
+  push:
+    branches: ['claude/project-thread-k8k4m8']
+permissions:
+  contents: write
+concurrency:
+  group: demo
+  cancel-in-progress: true
+jobs:
+  pictures:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm i --no-save --prefix tools playwright-core@1.55.0
+      - run: node tools/shoot.mjs
+        env: { BROWSER_PATH: /usr/bin/google-chrome }
+      - if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add shots
+          git commit -m "Pictures of the demo"
+          git push

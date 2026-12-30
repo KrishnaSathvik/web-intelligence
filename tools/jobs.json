@@ -32,46 +32,54 @@
 "snap": "d5-end"
 }
 ],
-"nosnap": true
+"nosnap": true,
+"dpr": 2
 },
 {
 "name": "d6-home",
 "at": "home",
-"tall": true
+"tall": true,
+"dpr": 2
 },
 {
 "name": "d7-page",
-"at": "page"
+"at": "page",
+"dpr": 2
 },
 {
 "name": "d8-answer",
 "at": "answer",
 "wait": 5000,
-"tall": true
+"tall": true,
+"dpr": 2
 },
 {
 "name": "d9-changed",
 "at": "changed",
 "wait": 1500,
-"tall": true
+"tall": true,
+"dpr": 2
 },
 {
 "name": "d10-site",
 "at": "site",
-"tall": true
+"tall": true,
+"dpr": 2
 },
 {
 "name": "d11-home-dark",
 "at": "home",
 "dark": true,
-"tall": true
+"tall": true,
+"dpr": 2
 },
 {
 "name": "d12-answer-dark",
 "at": "answer",
 "dark": true,
 "wait": 5000,
-"tall": true
+"tall": true,
+"dpr": 2
 },
 {
 "name": "p1",
@@ -106,38 +114,46 @@
 "snap": "p5-end"
 }
 ],
-"nosnap": true
+"nosnap": true,
+"dpr": 2.5,
+"h": 844
 },
 {
 "name": "p6-home",
 "at": "home",
 "phone": true,
-"tall": true
+"tall": true,
+"dpr": 2.5
 },
 {
 "name": "p7-page",
 "at": "page",
-"phone": true
+"phone": true,
+"dpr": 2.5,
+"h": 844
 },
 {
 "name": "p8-answer",
 "at": "answer",
 "phone": true,
 "wait": 5000,
-"tall": true
+"tall": true,
+"dpr": 2.5
 },
 {
 "name": "p9-changed",
 "at": "changed",
 "phone": true,
 "wait": 1500,
-"tall": true
+"tall": true,
+"dpr": 2.5
 },
 {
 "name": "p10-site",
 "at": "site",
 "phone": true,
-"tall": true
+"tall": true,
+"dpr": 2.5
 },
 {
 "name": "t-flow",
@@ -201,45 +217,21 @@
 },
 {
 "wait": 2600,
-"click": ".src[data-s=\"3\"]"
+"click": "#bigflow .src[data-s=\"3\"]"
 },
 {
 "wait": 500,
 "snap": "t8-source"
 }
-]
-},
-{
-"name": "t-calm",
-"at": "answer",
-"calm": true,
-"tall": true,
-"wait": 900
-},
-{
-"name": "t-calm2",
-"at": "start",
-"calm": true,
-"wait": 900
+],
+"dpr": 1
 },
 {
 "name": "t-700",
 "at": "home",
 "w": 720,
 "h": 900,
-"tall": true
-},
-{
-"name": "t-700b",
-"at": "page",
-"w": 900,
-"h": 900
-},
-{
-"name": "t-1920",
-"at": "start",
-"w": 1920,
-"h": 1080,
+"tall": true,
 "dpr": 1
 },
 {
@@ -247,7 +239,8 @@
 "at": "home",
 "phone": true,
 "dark": true,
-"tall": true
+"tall": true,
+"dpr": 2.5
 },
 {
 "name": "p-dark-answer",
@@ -255,35 +248,16 @@
 "phone": true,
 "dark": true,
 "tall": true,
-"wait": 5000
+"wait": 5000,
+"dpr": 2.5
 },
 {
-"name": "t-phone",
+"name": "t-360",
+"at": "answer",
 "phone": true,
-"nosnap": true,
-"do": [
-{
-"click": ".mid .go",
-"wait": 3500,
-"url": "#page"
-},
-{
-"click": ".d[data-d=\"In stock\"]",
-"wait": 900,
-"snap": "t9-phonestock"
-},
-{
-"click": ".tabs [data-go=changed]",
-"wait": 1000,
-"url": "#changed"
-},
-{
-"click": ".tabs [data-go=answer]",
-"wait": 900,
-"snap": "t10-phoneasking"
-}
-]
+"nosnap": true
 }
 ],
-"sites": true
+"sites": false,
+"quality": 90
 }

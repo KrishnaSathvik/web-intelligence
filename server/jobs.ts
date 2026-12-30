@@ -115,7 +115,7 @@ const work = async (j: Row) => {
           tx(() => { let left = max - count(id).total; for (const l of got.data.links) { if (left <= 0) break; if (!l.inside || !sameSite(l.url, input.url!, input.subs)) continue; const u = tidyUrl(l.url); const p = new URL(u).pathname; if (/\.(jpe?g|png|gif|svg|webp|ico|css|js|zip|mp4|mp3|xml|json)$/i.test(p) || p.split('/').filter(Boolean).length > (input.depth ?? 9) || (input.skip?.length && matches(u, input.skip)) || (input.keep?.length && !matches(u, input.keep)) || !rules.allowed(u)) continue; left -= addItem(id, u, (it.depth ?? 0) + 1); } });
         }
       } catch (e) {
-        const x = asStop(e); if (x.reason === 'unknown') console.error('[job]', (e as any)?.stack ?? e); const state = one('SELECT state FROM jobs WHERE id=?', id)?.state;
+        const x = asStop(e); const state = one('SELECT state FROM jobs WHERE id=?', id)?.state; if (!state) return; if (x.reason === 'unknown') console.error('[job]', (e as any)?.stack ?? e);
         if (state !== 'running') { if (state !== 'stopped') patch('job_items', it.id, { state: 'waiting' }); return; }
         if (x.reason === 'over_limit') { patch('job_items', it.id, { state: 'waiting' }); patch('jobs', id, { state: 'paused', why: 'over_limit' }); return; }
         if (passing(x.reason) && it.tries < 2) patch('job_items', it.id, { state: 'waiting', tries: it.tries + 1, after: Date.now() + Math.max((x.retryAfter ?? 0) * 1000, 1500 * 3 ** it.tries) });

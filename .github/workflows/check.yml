@@ -46,3 +46,23 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: pictures, path: pictures, retention-days: 14 }
+  # Keeps the newest set in docs/screens. Runs only when a commit message says "retake the pictures".
+  # They show the sample websites and made-up names, never anything real.
+  save:
+    needs: pictures
+    if: contains(github.event.head_commit.message, 'retake the pictures')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: pictures, path: new }
+      - name: Replace the old set with the new one
+        run: |
+          rm -rf docs/screens && mkdir -p docs/screens
+          mv new/*.webp new/list.json new/problems.txt docs/screens/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screens && git commit -m "Pictures of every screen" && git push

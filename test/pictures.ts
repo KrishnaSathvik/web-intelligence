@@ -2,6 +2,7 @@
 // Start test/demo.ts first (with a month of use), and once more with --empty and --server.
 import fs from 'node:fs';
 import path from 'node:path';
+import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { chromium, type Page } from 'playwright-core';
 import { routes } from './routes.ts';
 
@@ -12,7 +13,7 @@ const api = (base: string, m: string, p: string, body?: unknown) => fetch(`${bas
 let n = 0; const order = new Map<string, string>();
 for (const theme of ['light', 'dark'] as const) for (const phone of [false, true]) {
   const c = await b.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 }, deviceScaleFactor: phone ? 2 : 1.5, colorScheme: theme, isMobile: phone, hasTouch: phone, locale: 'en-US', timezoneId: 'America/Denver' }); const p = await c.newPage(); let now = ''; p.on('pageerror', (e) => problems.push(`${now}: ${e.message}`)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) problems.push(`${now}: ${m.text().slice(0, 300)}`); });
-  const shoot = async (name: string, group: string) => { if (!order.has(name)) order.set(name, String(++n).padStart(2, '0')); const file = `${phone ? 'phone-' : ''}${order.get(name)}-${slug(name)}-${theme}.png`; await p.screenshot({ path: path.join(OUT, file), animations: 'disabled' }); list.push({ file, name, group }); const wide = await p.evaluate('document.documentElement.scrollWidth - innerWidth') as number; if (wide > 1) problems.push(`${file}: ${wide}px wider than the screen`); const cut = await p.evaluate(`[...document.querySelectorAll('button,.btn,h1,h2')].filter(e=>e.offsetParent&&!e.classList.contains('cut')&&e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).overflow!=='visible').map(e=>e.textContent.slice(0,40)).slice(0,3).join(' | ')`); if (cut) problems.push(`${file}: cut off: ${cut}`); };
+  const shoot = async (name: string, group: string) => { if (!order.has(name)) order.set(name, String(++n).padStart(2, '0')); const file = `${phone ? 'phone-' : ''}${order.get(name)}-${slug(name)}-${theme}.webp`; const img = await loadImage(await p.screenshot({ animations: 'disabled' })); const k = createCanvas(img.width, img.height); k.getContext('2d').drawImage(img, 0, 0); fs.writeFileSync(path.join(OUT, file), await k.encode('webp', 86)); list.push({ file, name, group }); const wide = await p.evaluate('document.documentElement.scrollWidth - innerWidth') as number; if (wide > 1) problems.push(`${file}: ${wide}px wider than the screen`); const cut = await p.evaluate(`[...document.querySelectorAll('button,.btn,h1,h2')].filter(e=>e.offsetParent&&!e.classList.contains('cut')&&e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).overflow!=='visible').map(e=>e.textContent.slice(0,40)).slice(0,3).join(' | ')`); if (cut) problems.push(`${file}: cut off: ${cut}`); };
   const visit = async (name: string, at: string, group: string, base = FULL, then?: (p: Page) => Promise<unknown>) => { now = name; try { await p.goto(base + at); await quiet(p); if (then) { await then(p); await p.waitForTimeout(350); } await shoot(name, group); } catch (e: any) { problems.push(`${name}: ${e.message.split('\n')[0]}`); } };
   await visit('First visit', '/', 'Start', EMPTY); for (const [name, at, group] of routes(id)) if (!phone || PHONE.has(name)) await visit(name, at, group);
   if (!phone) {

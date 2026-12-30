@@ -383,7 +383,7 @@ const doGet = async (url: string, o: GetOptions): Promise<Got> => {
     if (x.reason === 'cancelled' || x.reason === 'over_limit') throw x;
     const ms = Math.round(performance.now() - t0);
     let id = old?.id;
-    if (o.keep !== false && x.reason !== 'over_limit') {
+    if (o.keep !== false) {
       if (old)
         patch('pages', old.id, {
           state: 'failed',

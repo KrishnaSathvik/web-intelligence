@@ -640,7 +640,15 @@ const AddService = ({ o, brand, close }: { o: { kind: 'ai' | 'search'; brand: st
           {brand.needs.includes('secret') && (
             <Field
               label="Key"
-              hint={o.brand === 'other' ? 'Leave empty if it doesn’t need one.' : `You’ll find it in your ${brand.name} account.`}
+              hint={
+                o.brand === 'other'
+                  ? 'Leave empty if it doesn’t need one.'
+                  : brand.name === 'Claude'
+                    ? 'Make one at platform.claude.com. It’s billed apart from a Claude plan.'
+                    : brand.name === 'OpenAI'
+                      ? 'Make one at platform.openai.com. It’s billed apart from a ChatGPT plan.'
+                      : `You’ll find it in your ${brand.name} account.`
+              }
             >
               {(i) => (
                 <input

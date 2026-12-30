@@ -46,7 +46,7 @@ const print = (d: PageData) => hash(JSON.stringify([d.title, d.details.map((x) =
 export const dataOf = (v: string): PageData | null => { const r = one('SELECT data FROM versions WHERE id=?', v); return r ? json(r.data, null as any) : null; };
 export const pageByUrl = (u: string) => one('SELECT * FROM pages WHERE url=?', tidyUrl(checkUrl(u).href));
 export const pageById = (id: string) => one('SELECT * FROM pages WHERE id=?', id);
-export const save = (url: string, r: { data: PageData; copy?: string; html?: string; raw?: string; sheets?: Sheet[]; etag?: string; modified?: string; shots?: any }, o: { job?: string; sample?: boolean; type?: string } = {}): { id: string; version: string; changed: string; page: Row } => {
+export const save = (url: string, r: { data: PageData; copy?: string; html?: string; raw?: string; sheets?: Sheet[]; etag?: string; modified?: string; shots?: any; file?: Buffer }, o: { job?: string; sample?: boolean; type?: string } = {}): { id: string; version: string; changed: string; page: Row } => {
   const at = now(); const d = r.data; const old = one('SELECT * FROM pages WHERE url=?', url); const id = old?.id ?? newId('p'); const h = print(d); const last = old?.version_id ? one('SELECT * FROM versions WHERE id=?', old.version_id) : undefined; let version = last?.id as string; let changed = ''; const before = last ? json<PageData>(last.data, null as any) : null; const isNew = !last || last.hash !== h;
   if (isNew) { version = newId('v'); if (before) changed = headline(compare(before, d)); }
   tx(() => {
@@ -55,7 +55,7 @@ export const save = (url: string, r: { data: PageData; copy?: string; html?: str
     if (isNew) { insert('versions', { id: version, page_id: id, at, hash: h, data: JSON.stringify(d), copy: r.copy ? 1 : 0, etag: r.etag ?? null, modified: r.modified ?? null }); } else run('UPDATE versions SET data=?, etag=?, modified=?, copy=MAX(copy,?) WHERE id=?', JSON.stringify({ ...d, pictures: d.pictures ?? before?.pictures, network: d.network ?? before?.network }), r.etag ?? null, r.modified ?? null, r.copy ? 1 : 0, version);
     patch('pages', id, { version_id: version }); index(id, d);
   });
-  if (r.copy) saveCopy(version, r.copy); if (r.html) fs.writeFileSync(side(version, 'src'), gzipSync(r.html)); if (r.raw && r.raw !== r.html) fs.writeFileSync(side(version, 'raw'), gzipSync(r.raw)); if (r.sheets?.length) fs.writeFileSync(side(version, 'css'), gzipSync(JSON.stringify(r.sheets)));
+  if (r.file) fs.writeFileSync(filePath(id), r.file); if (r.copy) saveCopy(version, r.copy); if (r.html) fs.writeFileSync(side(version, 'src'), gzipSync(r.html)); if (r.raw && r.raw !== r.html) fs.writeFileSync(side(version, 'raw'), gzipSync(r.raw)); if (r.sheets?.length) fs.writeFileSync(side(version, 'css'), gzipSync(JSON.stringify(r.sheets)));
   if (r.shots) { const p: any = { ...(d.pictures ?? {}) }; for (const k of ['desktop', 'phone'] as const) if (r.shots[k]) { fs.writeFileSync(picturePath(version, k), r.shots[k]); p[k] = `/api/pages/${id}/picture/${k}?v=${version}`; } (r.shots.steps ?? []).forEach((b: Buffer, i: number) => fs.writeFileSync(picturePath(version, `step${i}`), b)); if (r.shots.steps?.length) p.steps = r.shots.steps.length; if (Object.keys(p).length) { d.pictures = p; run('UPDATE versions SET data=? WHERE id=?', JSON.stringify(d), version); } }
   return { id, version, changed, page: pageById(id)! };
 };

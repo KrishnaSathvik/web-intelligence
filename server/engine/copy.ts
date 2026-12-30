@@ -45,7 +45,7 @@ export const buildCopy = (d: Doc, url: string, sheets: Sheet[]): string => {
   }
   const attrs = (e: Element | null) => (e ? [...e.attributes].map((a) => ` ${a.name}="${a.value.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`).join('') : '');
   const css = sheets.map((s) => cssText(s.css, s.url)).join('\n');
-  return `<!doctype html><html${attrs(d.documentElement)}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${css}</style><style>[data-w-on]{outline:2px solid #0B7A75!important;outline-offset:4px;border-radius:4px;background-color:rgba(11,122,117,.12)!important}html{scroll-behavior:smooth}a,button,input,select{pointer-events:none}*{animation-play-state:paused!important}</style></head><body${attrs(d.body)}>${d.body?.innerHTML ?? ''}</body></html>`;
+  return `<!doctype html><html${attrs(d.documentElement)}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${css}</style><style>[data-w-on]{outline:2px solid #0B7A75!important;outline-offset:4px;border-radius:4px;background-color:rgba(11,122,117,.12)!important}html{scroll-behavior:smooth}a,button,input,select{pointer-events:none}*,*::before,*::after{animation-duration:1ms!important;animation-delay:0s!important;animation-iteration-count:1!important;animation-fill-mode:forwards!important}</style></head><body${attrs(d.body)}>${d.body?.innerHTML ?? ''}</body></html>`;
 };
 const file = (id: string) => path.join(DATA_DIR, 'copies', `${id.replace(/[^\w-]/g, '')}.gz`);
 export const saveCopy = (id: string, html: string) => fs.writeFileSync(file(id), gzipSync(html));

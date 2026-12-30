@@ -6,6 +6,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import { ACTIONS, pickFields } from './actions.ts';
 import { answer, answers, ask, stopAnswer } from './answers.ts';
+import { asset } from './asset.ts';
 import * as auth from './auth.ts';
 import { backup, backups, health, dropAll, exportAll } from './care.ts';
 import { kit, kits, makeKit, removeKit } from './brands.ts';
@@ -15,10 +16,9 @@ import { all, audit, insert, json, newId, one, patch, run, setSetting, settings,
 import { AI_BRANDS } from './engine/ai.ts';
 import { driver, type Step } from './engine/browser.ts';
 import { compare, type Rule } from './engine/compare.ts';
-import { assetOk } from './engine/copy.ts';
 import { contrast } from './engine/design.ts';
 import { asPlainData, asTable, DESIGN_FORMATS, toCsv, toXlsx, zip } from './engine/exports.ts';
-import { fetchUrl } from './engine/net.ts';
+import { pdfPicture } from './engine/files.ts';
 import { fromSchema, selectorFor, suggest, type Field } from './engine/pick.ts';
 import { parse, number } from './engine/dom.ts';
 import { FREE, SEARCH_BRANDS } from './engine/search.ts';
@@ -26,10 +26,11 @@ import { mapSite } from './engine/site.ts';
 import { asStop, Stop, WORDS } from './engine/stop.ts';
 import type { PageData } from './engine/types.ts';
 import * as jobs from './jobs.ts';
-import { CHANNELS, EVENTS, notify, resend, saveChannel, testChannel } from './notify.ts';
+import { CHANNELS, EVENTS, resend, saveChannel, testChannel } from './notify.ts';
 import * as pages from './pages.ts';
 import * as providers from './providers.ts';
 import { SAMPLES } from './samples.ts';
+import { readPage } from './engine/read.ts';
 import { perform, openapi } from './v1.ts';
 import * as watch from './watch.ts';
 import { flowRow, flowRuns, flows, runFlow, saveFlow, STEP_NAMES, type Flow } from './workflows.ts';
@@ -68,8 +69,21 @@ app.patch('/me', async (c) => { const b = await read(c, z.object({ name: z.strin
 // ---- the frame around every screen
 const page_ = 'id,url,host,type,kind,title,inside,state,reason,icon,read_at,note,note_level,sample';
 const pageRow = (p: Row) => ({ ...p, words: p.reason ? WORDS[p.reason as keyof typeof WORDS] : null });
-app.get('/side', (c) => { const b = budget(); return c.json({ collections: all('SELECT c.id,c.name,c.color,COUNT(i.page_id) n FROM collections c LEFT JOIN collection_items i ON i.collection_id=c.id GROUP BY c.id ORDER BY c.created'), credits: b, unread: one('SELECT COUNT(*) n FROM notices WHERE seen=0')!.n, changes: one('SELECT COUNT(*) n FROM changes WHERE seen=0')!.n, working: all("SELECT id,type,title,state,done,total FROM jobs WHERE state IN ('running','waiting') AND type IN ('bulk','site') ORDER BY created DESC LIMIT 5"), paused: settings().paused, ai: providers.hasAi(), search: providers.hasSearch() }); });
-app.get('/home', async (c) => { const rows = all(`SELECT ${page_} FROM pages WHERE hidden=0 ORDER BY (note_level IS NOT NULL OR state='failed') DESC, read_at DESC LIMIT 8`).map(pageRow).sort((a: any, b: any) => b.read_at - a.read_at); const total = one('SELECT COUNT(*) n FROM pages WHERE hidden=0')!.n; return c.json({ pages: rows, total, needs: one("SELECT COUNT(*) n FROM pages WHERE hidden=0 AND (note_level='change' OR state='failed')")!.n, samples: SAMPLES, credits: { monthly: budget().monthly, page: CREDITS.page }, browser: await driver.ready() }); });
+app.get('/side', (c) => { const b = budget(); return c.json({ collections: all('SELECT c.id,c.name,c.color,COUNT(i.page_id) n FROM collections c LEFT JOIN collection_items i ON i.collection_id=c.id GROUP BY c.id ORDER BY c.created'), credits: b, counts: { pages: one('SELECT COUNT(*) n FROM pages WHERE hidden=0')!.n, searches: one('SELECT COUNT(*) n FROM searches')!.n, watching: one("SELECT COUNT(*) n FROM watches WHERE state='on'")!.n, answers: one('SELECT COUNT(*) n FROM answers')!.n }, unread: one('SELECT COUNT(*) n FROM notices WHERE seen=0')!.n, changes: one('SELECT COUNT(*) n FROM changes WHERE seen=0')!.n, working: all("SELECT id,type,title,state,done,total FROM jobs WHERE state IN ('running','waiting') AND type IN ('bulk','site') ORDER BY created DESC LIMIT 5"), paused: settings().paused, ai: providers.hasAi(), search: providers.hasSearch() }); });
+type Item = { type: 'page' | 'site' | 'search' | 'answer'; id: string; name: string; sub: string; inside: string; at: number; icon?: string; host?: string; level?: 'change' | 'bad' | 'progress'; note?: string; share?: number; kind?: string; url?: string };
+/** One list of everything someone did lately, whatever it was. */
+const recent = (n: number): Item[] => {
+  const ps: Item[] = all(`SELECT ${page_} FROM pages WHERE hidden=0 AND (note_level='change' OR job_id IS NULL OR job_id NOT IN (SELECT id FROM jobs WHERE type IN ('site','bulk') AND parent IS NULL)) ORDER BY read_at DESC LIMIT ?`, n).map((p) => ({ type: 'page', id: p.id, name: p.title, sub: p.type === 'file' && p.url.startsWith('file:') ? 'Your file' : p.host, inside: p.inside, at: p.read_at, icon: p.icon, host: p.host, kind: p.kind, url: p.url, ...(p.state === 'failed' ? { level: 'bad' as const, note: WORDS[p.reason as keyof typeof WORDS]?.title } : p.note_level === 'change' ? { level: 'change' as const, note: p.note } : {}) }));
+  const js: Item[] = all("SELECT id,type,title,state,why,done,total,failed,created,finished,input FROM jobs WHERE type IN ('site','bulk') AND parent IS NULL ORDER BY created DESC LIMIT ?", n).map((j) => { const ok = j.done - j.failed; const host = j.type === 'site' ? j.title : undefined; const progress = ['running', 'waiting', 'paused'].includes(j.state); return { type: 'site', id: j.id, name: j.type === 'site' ? `All of ${j.title}` : j.title, sub: j.type === 'site' ? 'Whole site' : 'Many links', inside: `${ok.toLocaleString('en-US')} ${ok === 1 ? 'page' : 'pages'}`, at: j.finished ?? j.created, host, ...(progress ? { level: 'progress' as const, share: j.total ? j.done / j.total : 0, note: j.state === 'paused' ? (j.why === 'over_limit' ? 'Paused at your credit limit' : `Paused at ${j.done} of ${j.total} pages`) : j.total ? `${j.done} of ${j.total} pages` : 'Finding its pages' } : j.state === 'failed' ? { level: 'bad' as const, note: 'Couldn’t be read' } : j.failed ? { level: 'bad' as const, note: `${j.failed} ${j.failed === 1 ? 'page' : 'pages'} couldn’t be read` } : {}) }; });
+  const ss: Item[] = all('SELECT id,query,provider,at,json_array_length(results) n FROM searches ORDER BY at DESC LIMIT ?', n).map((s) => ({ type: 'search', id: s.id, name: s.query, sub: s.provider ? `Searched ${s.provider}` : 'Search', inside: `${s.n} ${s.n === 1 ? 'result' : 'results'}`, at: s.at }));
+  const as: Item[] = answers().slice(0, n).map((a: any) => ({ type: 'answer', id: a.id, name: a.question, sub: 'Answer', inside: a.state === 'done' ? `${a.read} ${a.read === 1 ? 'source' : 'sources'}` : '', at: a.at, ...(a.state === 'running' ? { level: 'progress' as const, share: 0.5, note: 'Working on it' } : a.state === 'failed' ? { level: 'bad' as const, note: 'Didn’t finish' } : {}) }));
+  return [...ps, ...js, ...ss, ...as].sort((a, b) => b.at - a.at).slice(0, n);
+};
+app.get('/home', async (c) => { const items = recent(Number(c.req.query('n') ?? 9)); return c.json({ items, samples: SAMPLES, credits: { monthly: budget().monthly, page: CREDITS.page }, browser: await driver.ready() }); });
+const shown = new Map<string, string>();
+app.get('/preview', async (c) => { const u = c.req.query('u') ?? ''; if (!SAMPLES.some((s) => s.url === u)) return c.text('', 404); let h = shown.get(u); if (!h) { h = (await readPage(u)).copy ?? ''; shown.set(u, h); } return new Response(h, { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': FRAME } }); });
+app.get('/img', (c) => (c.req.header('sec-fetch-site') === 'cross-site' ? c.text('', 403) : asset(c.req.query('u') ?? '')));
+app.get('/pages/:id/sheet/:n', async (c) => { const f = pages.filePath(c.req.param('id')); if (!fs.existsSync(f)) return c.text('', 404); const b = await pdfPicture(fs.readFileSync(f), Number(c.req.param('n'))); return b ? new Response(b as any, { headers: { 'content-type': 'image/png', 'cache-control': 'private, max-age=86400' } }) : c.text('', 404); });
 app.get('/find', (c) => { const q = (c.req.query('q') ?? '').trim(); if (!q) return c.json({ pages: all(`SELECT ${page_} FROM pages WHERE hidden=0 ORDER BY read_at DESC LIMIT 6`), passages: [], others: [] }); const like = `%${q.replace(/[%_]/g, '')}%`; return c.json({ pages: all(`SELECT ${page_} FROM pages WHERE hidden=0 AND (title LIKE ? OR url LIKE ?) ORDER BY read_at DESC LIMIT ?`, like, like, Number(c.req.query('n') ?? 6)), passages: pages.findPassages(q, { count: Number(c.req.query('n') ?? 6) * 2 }), others: [...all('SELECT id,name title,color FROM collections WHERE name LIKE ? LIMIT 4', like).map((x) => ({ ...x, type: 'collection' })), ...all('SELECT id,question title FROM answers WHERE question LIKE ? ORDER BY at DESC LIMIT 4', like).map((x) => ({ ...x, type: 'answer' })), ...all('SELECT id,name title FROM watches WHERE name LIKE ? LIMIT 4', like).map((x) => ({ ...x, type: 'watch' })), ...all('SELECT id,name title FROM workflows WHERE name LIKE ? LIMIT 4', like).map((x) => ({ ...x, type: 'automation' })), ...all('SELECT id,name title FROM kits WHERE name LIKE ? OR host LIKE ? LIMIT 4', like, like).map((x) => ({ ...x, type: 'brand' })), ...all('SELECT id,query title FROM searches WHERE query LIKE ? ORDER BY at DESC LIMIT 3', like).map((x) => ({ ...x, type: 'search' }))] }); });
 
 // ---- pages
@@ -78,7 +92,7 @@ app.get('/pages', (c) => { const t = c.req.query('type') ?? '', q = c.req.query(
 const need = (id: string) => { const p = pages.pageById(id); if (!p) throw new Stop('gone', { detail: 'It’s not here any more' }); return p; };
 app.get('/pages/:id', (c) => {
   const p = need(c.req.param('id')!); const v = c.req.query('v'); const ver = v ? one('SELECT * FROM versions WHERE id=? AND page_id=?', v, p.id) : p.version_id ? one('SELECT * FROM versions WHERE id=?', p.version_id) : undefined; const d = ver ? json<PageData>(ver.data, null as any) : null; const near = p.type === 'file' ? [] : all(`SELECT ${page_} FROM pages WHERE host=? AND id!=? AND state='ok' ORDER BY read_at DESC LIMIT 6`, p.host, p.id);
-  return c.json({ page: pageRow(p), version: ver && { id: ver.id, at: ver.at, copy: !!ver.copy }, data: d && { ...d, network: undefined, hasNetwork: !!d.network?.length, links: d.links.slice(0, 1000), images: d.images.slice(0, 300), schema: d.schema.slice(0, 20) }, plain: d ? asPlainData(d) : null, versions: one('SELECT COUNT(*) n FROM versions WHERE page_id=?', p.id)!.n, watches: all('SELECT * FROM watches WHERE page_id=? AND state=?', p.id, 'on').map(watch.watchRow), collections: all('SELECT c.id,c.name,c.color FROM collection_items i JOIN collections c ON c.id=i.collection_id WHERE i.page_id=?', p.id), kit: one('SELECT id FROM kits WHERE host=?', p.host)?.id, near, prices: d?.kind === 'product' ? pages.prices(p.id).length : 0, change: one('SELECT id,title,at FROM changes WHERE page_id=? ORDER BY at DESC LIMIT 1', p.id) });
+  return c.json({ page: pageRow(p), version: ver && { id: ver.id, at: ver.at, copy: !!ver.copy }, data: d && { ...d, network: undefined, hasNetwork: !!d.network?.length, original: fs.existsSync(pages.filePath(p.id)), links: d.links.slice(0, 1000), images: d.images.slice(0, 300), schema: d.schema.slice(0, 20) }, plain: d ? asPlainData(d) : null, versions: one('SELECT COUNT(*) n FROM versions WHERE page_id=?', p.id)!.n, watches: all('SELECT * FROM watches WHERE page_id=? AND state=?', p.id, 'on').map(watch.watchRow), collections: all('SELECT c.id,c.name,c.color FROM collection_items i JOIN collections c ON c.id=i.collection_id WHERE i.page_id=?', p.id), kit: one('SELECT id FROM kits WHERE host=?', p.host)?.id, near, prices: d?.kind === 'product' ? pages.prices(p.id).length : 0, change: one('SELECT id,title,at FROM changes WHERE page_id=? ORDER BY at DESC LIMIT 1', p.id) });
 });
 app.delete('/pages/:id', (c) => { const p = need(c.req.param('id')!); pages.removePage(p.id); log(c, `Deleted ${p.title}`); return c.json({ ok: true }); });
 const FRAME = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline' data:; font-src 'self' data:; media-src 'none'; frame-ancestors 'self'; sandbox allow-same-origin";
@@ -223,4 +237,3 @@ app.get('/everything', own, (c) => file(c, `everything-${new Date().toISOString(
 app.delete('/everything', own, async (c) => { const b = await read(c, z.object({ sure: z.literal('delete', 'Type delete to confirm') })); void b; dropAll(); log(c, 'Deleted everything saved'); return c.json({ ok: true }); });
 app.post('/hello', async (c) => { setSetting('welcomed', true); return c.json({ ok: true }); });
 app.all('*', (c) => say(c, 'There’s nothing here', 404));
-void notify; void fetchUrl; void assetOk;

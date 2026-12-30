@@ -6,11 +6,11 @@ import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { compress } from 'hono/compress';
 import { app as screens } from './app.ts';
+import { asset } from './asset.ts';
 import { fromHere } from './auth.ts';
 import { backup, backups, tidy } from './care.ts';
-import { APP_NAME, DATA_DIR, HOST, LIMITS, PORT, PUBLIC_URL } from './config.ts';
-import { assetOk, hash } from './engine/copy.ts';
-import { fetchUrl } from './engine/net.ts';
+import { APP_NAME, HOST, PORT, PUBLIC_URL } from './config.ts';
+import { assetOk } from './engine/copy.ts';
 import { recover, kick } from './jobs.ts';
 import { deliverDue } from './notify.ts';
 import { mcp, v1 } from './v1.ts';
@@ -25,12 +25,7 @@ server.get('/healthz', (c) => c.text('ok'));
 server.route('/api', screens); server.route('/v1', v1); server.all('/mcp', mcp);
 
 // Pictures and fonts for saved copies. Signed, so only pages we saved can use it.
-const TYPES = /^(image\/(png|jpe?g|gif|webp|avif|svg\+xml|x-icon|vnd\.microsoft\.icon|bmp)|font\/|application\/(font|x-font|vnd\.ms-fontobject)|application\/octet-stream)/;
-server.get('/asset', async (c) => {
-  const u = c.req.query('u') ?? '', k = c.req.query('k') ?? ''; if (!fromHere(c) || !assetOk(u, k)) return c.text('', 403); const f = path.join(DATA_DIR, 'assets', hash(u)); let type = '', body: Buffer;
-  if (fs.existsSync(f)) { const b = fs.readFileSync(f); const n = b.indexOf(10); type = b.subarray(0, n).toString(); body = b.subarray(n + 1); } else { try { const r = await fetchUrl(u, { maxBytes: LIMITS.assetBytes, timeout: 12_000, accept: 'image/*,font/*,*/*' }); if (r.status >= 400) return c.text('', 404); type = r.type || 'application/octet-stream'; if (!TYPES.test(type)) return c.text('', 415); body = r.body; fs.writeFileSync(f, Buffer.concat([Buffer.from(`${type}\n`), body])); } catch { return c.text('', 404); } }
-  if (type === 'application/octet-stream' && !/\.(woff2?|ttf|otf|png|jpe?g|webp|gif)(\?|$)/i.test(u)) return c.text('', 415); return new Response(body as any, { headers: { 'content-type': type, 'cache-control': 'private, max-age=604800', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" } });
-});
+server.get('/asset', async (c) => { const u = c.req.query('u') ?? '', k = c.req.query('k') ?? ''; return fromHere(c) && assetOk(u, k) ? asset(u) : c.text('', 403); });
 
 const MIME: Record<string, string> = { js: 'text/javascript', css: 'text/css', html: 'text/html; charset=utf-8', svg: 'image/svg+xml', woff2: 'font/woff2', png: 'image/png', json: 'application/json', webmanifest: 'application/manifest+json', ico: 'image/x-icon', txt: 'text/plain' };
 server.get('*', (c) => {

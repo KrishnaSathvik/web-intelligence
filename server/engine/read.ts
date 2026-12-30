@@ -19,7 +19,7 @@ import { FILE_TYPES, readFile } from './files.ts';
 import type { Link, PageData, Picture, Table } from './types.ts';
 
 export type ReadOptions = { way?: 'auto' | 'plain' | 'browser'; followRobots?: boolean; language?: string; etag?: string; modified?: string; browser?: BrowserOptions; signal?: AbortSignal; noCopy?: boolean; expectBrowser?: boolean };
-export type ReadResult = { data: PageData; copy?: string; html: string; raw?: string; sheets: Sheet[]; etag?: string; modified?: string; shots?: BrowserResult['pictures']; unchanged?: boolean };
+export type ReadResult = { data: PageData; copy?: string; html: string; raw?: string; sheets: Sheet[]; etag?: string; modified?: string; shots?: BrowserResult['pictures']; unchanged?: boolean; file?: Buffer };
 
 const td = new TurndownService({ headingStyle: 'atx', codeBlockStyle: 'fenced', bulletListMarker: '-', emDelimiter: '*' }); td.use(gfm); td.remove(['script', 'style', 'noscript', 'iframe', 'button', 'form', 'svg' as any]);
 const tidy = (m: string) => m.replace(/\n{3,}/g, '\n\n').replace(/[ \t]+\n/g, '\n').replace(/^\s*\[\s*\]\([^)]*\)\s*$/gm, '').trim();
@@ -85,7 +85,7 @@ export async function readPage(raw: string, o: ReadOptions = {}): Promise<ReadRe
     if (got.status === 304) return { unchanged: true, data: null as any, html: '', sheets: [] };
     if (FILE_TYPES[got.type] || (/octet-stream/.test(got.type) && /\.(pdf|docx|pptx|xlsx|csv)$/i.test(new URL(got.url).pathname))) {
       judge(got, u.href); t = performance.now(); const name = decodeURIComponent(new URL(got.url).pathname.split('/').pop() || 'file'); const f = await readFile(got.body, name, got.type); steps.push({ what: `Opened the ${f.file!.format} file`, ms: Math.round(performance.now() - t) });
-      return { html: '', sheets: [], etag: got.headers.etag, modified: got.headers['last-modified'], data: { ...f, url: got.url, asked: u.href, host: new URL(got.url).hostname.replace(/^www\./, ''), how: { way: sample ? 'sample' : 'file', why: 'It’s a file, not a web page', status: got.status, ms: Math.round(performance.now() - t0), bytes: got.body.length, hops: got.hops, robots: rules, steps } } };
+      return { html: '', sheets: [], file: got.body, etag: got.headers.etag, modified: got.headers['last-modified'], data: { ...f, url: got.url, asked: u.href, host: new URL(got.url).hostname.replace(/^www\./, ''), how: { way: sample ? 'sample' : 'file', why: 'It’s a file, not a web page', status: got.status, ms: Math.round(performance.now() - t0), bytes: got.body.length, hops: got.hops, robots: rules, steps } } };
     }
     if (got.type && !/html|xml|text\/plain|json/.test(got.type) && got.status < 400) throw new Stop('not_readable', { detail: got.type });
     html = decode(got.body, got.headers['content-type']); judge(got, u.pathname, html);

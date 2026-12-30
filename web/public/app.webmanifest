@@ -1,0 +1,1 @@
+{ "name": "Untitled", "short_name": "Untitled", "start_url": "/", "display": "standalone", "background_color": "#FFFFFF", "theme_color": "#0B7A75", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }] }

@@ -1,0 +1,37 @@
+# Runs every test, then opens the app in a real browser and takes a picture of each screen.
+# It only visits the sample websites that ship with the app.
+name: Check
+on:
+  push:
+    branches: ['claude/**']
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: check-${{ github.ref }}, cancel-in-progress: true }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { BROWSER_PATH: /usr/bin/google-chrome }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+      - name: Take the pictures
+        if: always()
+        run: |
+          mkdir -p pictures
+          IDS=$PWD/ids.json PORT=4310 SLOW_SITES=1500 npx tsx test/demo.ts > full.log 2>&1 &
+          PORT=4311 npx tsx test/demo.ts --empty > empty.log 2>&1 &
+          PORT=4312 npx tsx test/demo.ts --server > server.log 2>&1 &
+          for i in $(seq 90); do [ -f ids.json ] && curl -sf localhost:4311/healthz && curl -sf localhost:4312/healthz && break; sleep 1; done
+          IDS=$PWD/ids.json OUT=pictures npx tsx test/pictures.ts
+          cat full.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pictures, path: pictures, retention-days: 14 }

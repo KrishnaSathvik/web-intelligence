@@ -5,7 +5,7 @@ import { A, Bar, Btn, Card, Empty, Field, Icon, say, Sorry, Switch, Tile, useMe,
 import { Screen } from '../shell.tsx';
 import { DayBars } from '../chart.tsx';
 
-const KIND: Record<string, { name: string; i: any; one: string; more?: string }> = { site: { name: 'Whole sites', i: Layers, one: 'page' }, page: { name: 'Single pages', i: FileText, one: 'page' }, watch: { name: 'Watching', i: Bell, one: 'look' }, search: { name: 'Searches', i: Search, one: 'search', more: 'searches' }, answer: { name: 'Answers', i: MessageCircle, one: 'step' }, file: { name: 'Files', i: FileText, one: 'file' } };
+const KIND: Record<string, { name: string; i: any; one: string; more?: string }> = { site: { name: 'Whole sites', i: Layers, one: 'page' }, page: { name: 'Single pages', i: FileText, one: 'page' }, watch: { name: 'Watching', i: Bell, one: 'look' }, search: { name: 'Searches', i: Search, one: 'search', more: 'searches' }, answer: { name: 'Answers', i: MessageCircle, one: 'page or answer', more: 'pages and answers' }, file: { name: 'Files', i: FileText, one: 'file' } };
 const month = (t: number) => new Date(t).toLocaleDateString('en-US', { month: 'long' }); const day = (t: number) => new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 export const Spending = () => {
   const { data: d, problem, reload } = useData('/spending'); const me = useMe(); const own = me.user?.role === 'owner'; const set = async (v: boolean) => { await api('PATCH', '/settings', { limitOn: v }); changed(); say(v ? 'The limit is on' : 'The limit is off'); };

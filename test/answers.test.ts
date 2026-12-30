@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { world, type World } from './world.ts';
 let w: World; let site: typeof import('../server/engine/sites.ts'); beforeAll(async () => { w = await world(); site = await import('../server/engine/sites.ts'); }); afterAll(() => w.close());
-const Q = 'Which of these is cheapest for a team of ten?'; const done = (id: string) => w.until(async () => { const a = await w.api('GET', `/answers/${id}`); return a.state !== 'running' && a; });
+const Q = 'Which help desk tool is cheapest for a team of ten?'; const done = (id: string) => w.until(async () => { const a = await w.api('GET', `/answers/${id}`); return a.state !== 'running' && a; });
 
 describe('without any service', () => {
   it('says plainly that whole-web search needs one', async () => expect((await w.api('POST', '/search', { query: 'lamps', source: 'web' })).error.reason).toBe('needs_search'));

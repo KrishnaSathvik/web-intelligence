@@ -254,6 +254,20 @@ export const Bar = ({ share, wide, label }: { share: number; wide?: boolean; lab
   </span>
 );
 
+/** On a phone a long row of choices slides sideways. The chosen one should never start out of sight. */
+const useInView = (on: string) => {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const e = box.current,
+      s = e?.querySelector('[aria-selected="true"],[aria-checked="true"]');
+    if (!e || !s || e.scrollWidth <= e.clientWidth) return;
+    const a = e.getBoundingClientRect(),
+      b = s.getBoundingClientRect();
+    if (b.right > a.right - 8) e.scrollLeft += b.right - a.right + 28;
+    else if (b.left < a.left + 8) e.scrollLeft -= a.left - b.left + 28;
+  }, [on]);
+  return box;
+};
 export const Tabs = ({
   list,
   on,
@@ -266,20 +280,23 @@ export const Tabs = ({
   set: (id: string) => void;
   right?: ReactNode;
   label?: string;
-}) => (
-  <div className="tabs">
-    <div role="tablist" aria-label={label}>
-      {list.map((t) => (
-        <button key={t.id} role="tab" type="button" aria-selected={t.id === on} onClick={() => set(t.id)}>
-          {t.i && <Icon i={t.i} />}
-          {t.name}
-          {t.n ? <em className={t.fresh ? 'new' : ''}>{t.n}</em> : null}
-        </button>
-      ))}
+}) => {
+  const box = useInView(on);
+  return (
+    <div className="tabs">
+      <div ref={box} role="tablist" aria-label={label}>
+        {list.map((t) => (
+          <button key={t.id} role="tab" type="button" aria-selected={t.id === on} onClick={() => set(t.id)}>
+            {t.i && <Icon i={t.i} />}
+            {t.name}
+            {t.n ? <em className={t.fresh ? 'new' : ''}>{t.n}</em> : null}
+          </button>
+        ))}
+      </div>
+      {right && <span className="right">{right}</span>}
     </div>
-    {right && <span className="right">{right}</span>}
-  </div>
-);
+  );
+};
 export const Seg = ({
   list,
   on,
@@ -290,16 +307,19 @@ export const Seg = ({
   on: string;
   set: (id: string) => void;
   label: string;
-}) => (
-  <div className="seg" role="radiogroup" aria-label={label}>
-    {list.map((t) => (
-      <button key={t.id} role="radio" type="button" aria-checked={t.id === on} onClick={() => set(t.id)}>
-        {t.i && <Icon i={t.i} />}
-        {t.name}
-      </button>
-    ))}
-  </div>
-);
+}) => {
+  const box = useInView(on);
+  return (
+    <div ref={box} className="seg" role="radiogroup" aria-label={label}>
+      {list.map((t) => (
+        <button key={t.id} role="radio" type="button" aria-checked={t.id === on} onClick={() => set(t.id)}>
+          {t.i && <Icon i={t.i} />}
+          {t.name}
+        </button>
+      ))}
+    </div>
+  );
+};
 export const Switch = ({ on, set, label, disabled }: { on: boolean; set: (v: boolean) => void; label: string; disabled?: boolean }) => (
   <button type="button" role="switch" aria-checked={on} aria-label={label} className="switch" disabled={disabled} onClick={() => set(!on)}>
     <i />

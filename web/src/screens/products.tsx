@@ -248,30 +248,19 @@ export const SameItem = () => {
             )}
             <div>
               <div className="scroll">
-                <table className="grid">
+                <table className="grid shops">
                   <thead>
                     <tr>
                       <th />
                       {l.map((d) => (
-                        <th key={d.page.id} style={{ minWidth: 200, whiteSpace: 'normal' }}>
+                        <th key={d.page.id} style={{ whiteSpace: 'normal' }}>
                           <div style={{ padding: '6px 0' }}>
                             {!d.data.image ? (
-                              <div className="nopic" style={{ width: '100%', maxWidth: 240, height: 180, marginBottom: 14 }}>
+                              <div className="nopic face">
                                 <Fav host={d.page.host} icon={d.page.icon} s={56} />
                               </div>
                             ) : (
-                              <img
-                                src={picture(d.data.image)}
-                                alt=""
-                                style={{
-                                  width: '100%',
-                                  maxWidth: 240,
-                                  height: 180,
-                                  objectFit: 'cover',
-                                  borderRadius: 20,
-                                  marginBottom: 14,
-                                }}
-                              />
+                              <img src={picture(d.data.image)} alt="" className="face" />
                             )}
                             <A to={`/pages/${d.page.id}`}>
                               <b className="b" style={{ color: 'var(--ink)', fontSize: 17 }}>
@@ -413,7 +402,7 @@ export const CompareScreen = () => {
               <div className="row" style={{ padding: '16px 18px', gap: 16 }}>
                 <Fav host={x.host} icon={x.icon} s={44} />
                 <div className="grow">
-                  <div className="b cut">{x.title}</div>
+                  <div className="b">{x.title}</div>
                   <div className="m s">
                     {same ? (i ? 'After' : 'Before') : i ? 'Second' : 'First'}, {mid(when(x.at))}
                   </div>

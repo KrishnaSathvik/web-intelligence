@@ -10,6 +10,7 @@ import { asset } from './asset.ts';
 import { fromHere, needsSetup, setupCode } from './auth.ts';
 import { backup, backups, tidy } from './care.ts';
 import { APP_NAME, HOST, PORT, PUBLIC_URL } from './config.ts';
+import { driver } from './engine/browser.ts';
 import { assetOk } from './engine/copy.ts';
 import { recover, kick } from './jobs.ts';
 import { deliverDue } from './notify.ts';
@@ -36,7 +37,7 @@ server.get('*', (c) => {
 export const start = (port = PORT) => {
   recover(); const every = (ms: number, f: () => unknown) => { const t = setInterval(() => { try { Promise.resolve(f()).catch((e) => console.error('[background]', e)); } catch (e) { console.error('[background]', e); } }, ms); t.unref(); return t; };
   const timers = [every(15_000, lookDue), every(15_000, flowsDue), every(2_000, deliverDue), every(5_000, kick), every(3_600_000, tidy), every(3_600_000, () => (Date.now() - (backups()[0]?.at ?? 0) > 86_400_000 ? backup() : undefined))];
-  const s = serve({ fetch: server.fetch, port, hostname: HOST }); return { server: s, stop: () => { timers.forEach(clearInterval); s.close(); } };
+  const s = serve({ fetch: server.fetch, port, hostname: HOST }); return { server: s, stop: () => { timers.forEach(clearInterval); s.close(); void driver.close?.(); } };
 };
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const s = start(); s.server.on('error', (e: any) => { console.error(e.code === 'EADDRINUSE' ? `Something else is already using port ${PORT}. Start with another one: PORT=4311 npm start` : e.message); process.exit(1); });

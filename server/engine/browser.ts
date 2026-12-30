@@ -15,7 +15,7 @@ export type Step =
 export type BrowserOptions = { steps?: Step[]; pictures?: ('desktop' | 'phone')[]; network?: boolean; width?: number; height?: number; language?: string; timeout?: number; signal?: AbortSignal; waitFor?: string; cookies?: boolean };
 export type BrowserResult = { url: string; status: number; headers: Record<string, string>; html: string; ms: number; pictures: { desktop?: Buffer; phone?: Buffer; steps: Buffer[] }; network: NetItem[]; log: { what: string; ms?: number }[] };
 /** What the rest of the app needs from a browser. The tests put a stand-in here. */
-export type Driver = { ready: () => Promise<boolean>; run: (url: string, o: BrowserOptions) => Promise<BrowserResult>; name: string };
+export type Driver = { close?: () => Promise<void>; ready: () => Promise<boolean>; run: (url: string, o: BrowserOptions) => Promise<BrowserResult>; name: string };
 
 // ---- the gate every browser connection passes
 let gate: Promise<number> | null = null;

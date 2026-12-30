@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /account
+Disallow: /bag
+Disallow: /search
+Sitemap: https://ostrahome.example/sitemap.xml

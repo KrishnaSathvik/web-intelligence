@@ -1,0 +1,3 @@
+User-agent: *
+Disallow:
+Sitemap: https://northpier.example/sitemap.xml

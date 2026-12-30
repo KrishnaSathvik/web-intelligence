@@ -1,0 +1,186 @@
+import { useState, type ReactNode } from 'react';
+import { post, troubleOf, useData, go, type Problem } from '../lib.ts';
+import { A, Btn, Field, Sorry, useMe, Wait, Wrong } from '../ui.tsx';
+import { Mark } from '../shell.tsx';
+
+const Gate = ({ title, about, children }: { title: string; about?: string; children: ReactNode }) => {
+  const me = useMe();
+  return (
+    <main className="gate">
+      <div className="card">
+        <div className="brandrow" style={{ padding: 0, marginBottom: 22 }}>
+          <Mark />
+          {me.app}
+        </div>
+        <h1 className="title">{title}</h1>
+        {about && (
+          <p className="m" style={{ marginTop: 4 }}>
+            {about}
+          </p>
+        )}
+        <div style={{ marginTop: 20 }}>{children}</div>
+      </div>
+    </main>
+  );
+};
+const In = ({
+  label,
+  v,
+  set,
+  type = 'text',
+  auto,
+  hint,
+}: {
+  label: string;
+  v: string;
+  set: (s: string) => void;
+  type?: string;
+  auto?: string;
+  hint?: string;
+}) => (
+  <Field label={label} hint={hint}>
+    {(i) => <input id={i} className="input" type={type} autoComplete={auto} value={v} onChange={(e) => set(e.target.value)} />}
+  </Field>
+);
+const enter = () => window.dispatchEvent(new Event('me'));
+export const SignIn = () => {
+  const me = useMe();
+  const [e, email] = useState('');
+  const [p, pass] = useState('');
+  const [bad, fail] = useState<Problem | null>(null);
+  const [busy, wait] = useState(false);
+  return (
+    <Gate title="Sign in">
+      <form
+        className="stack"
+        onSubmit={async (x) => {
+          x.preventDefault();
+          wait(true);
+          fail(null);
+          try {
+            await post('/sign-in', { email: e, pass: p });
+            enter();
+            if (location.pathname === '/sign-in') go('/');
+          } catch (y) {
+            fail(troubleOf(y));
+          } finally {
+            wait(false);
+          }
+        }}
+      >
+        <In label="Email" type="email" auto="username" v={e} set={email} />
+        <In label="Password" type="password" auto="current-password" v={p} set={pass} />
+        <Wrong p={bad} />
+        <Btn kind="main" type="submit" busy={busy}>
+          Sign in
+        </Btn>
+        {me.visitors && (
+          <p className="m s" style={{ textAlign: 'center' }}>
+            No account?{' '}
+            <A to="/try" className="link">
+              Try one link first
+            </A>
+          </p>
+        )}
+        <p className="m s" style={{ textAlign: 'center' }}>
+          Forgot your password? Ask the owner for a new invite.
+        </p>
+      </form>
+    </Gate>
+  );
+};
+export const Setup = () => {
+  const [f, set] = useState({ name: '', email: '', pass: '', code: '' });
+  const [bad, fail] = useState<Problem | null>(null);
+  return (
+    <Gate title="Make it yours" about="You’re the first one here, so you’ll be the owner.">
+      <form
+        className="stack"
+        onSubmit={async (x) => {
+          x.preventDefault();
+          fail(null);
+          try {
+            await post('/setup', f);
+            enter();
+            go('/');
+          } catch (y) {
+            fail(troubleOf(y));
+          }
+        }}
+      >
+        <In label="Your name" auto="name" v={f.name} set={(v) => set({ ...f, name: v })} />
+        <In label="Email" type="email" auto="username" hint="Only used to sign in here." v={f.email} set={(v) => set({ ...f, email: v })} />
+        <In
+          label="Password"
+          type="password"
+          auto="new-password"
+          hint="At least 10 characters."
+          v={f.pass}
+          set={(v) => set({ ...f, pass: v })}
+        />
+        <In label="Setup code" hint="It’s in the .env file, or in the app’s log." v={f.code} set={(v) => set({ ...f, code: v })} />
+        <Wrong p={bad} />
+        <Btn kind="main" type="submit">
+          Start
+        </Btn>
+      </form>
+    </Gate>
+  );
+};
+export const Join = ({ t }: { t: string }) => {
+  const { data: d, problem } = useData(`/invite/${t}`);
+  const [f, set] = useState({ name: '', email: '', pass: '' });
+  const [bad, fail] = useState<Problem | null>(null);
+  if (problem)
+    return (
+      <main className="gate">
+        <Sorry p={problem}>
+          <Btn kind="line" to="/">
+            Go to the app
+          </Btn>
+        </Sorry>
+      </main>
+    );
+  if (!d)
+    return (
+      <main className="gate">
+        <Wait rows={3} />
+      </main>
+    );
+  return (
+    <Gate
+      title={`${d.from === 'You' ? 'Someone' : d.from} invited you`}
+      about={`You’ll be able to: ${d.about.charAt(0).toLowerCase() + d.about.slice(1)}.`}
+    >
+      <form
+        className="stack"
+        onSubmit={async (x) => {
+          x.preventDefault();
+          fail(null);
+          try {
+            await post(`/invite/${t}`, f);
+            enter();
+            go('/');
+          } catch (y) {
+            fail(troubleOf(y));
+          }
+        }}
+      >
+        <In label="Your name" auto="name" v={f.name} set={(v) => set({ ...f, name: v })} />
+        <In label="Email" type="email" auto="username" hint="Only used to sign in here." v={f.email} set={(v) => set({ ...f, email: v })} />
+        <In
+          label="Password"
+          type="password"
+          auto="new-password"
+          hint="At least 10 characters."
+          v={f.pass}
+          set={(v) => set({ ...f, pass: v })}
+        />
+        <Wrong p={bad} />
+        <Btn kind="main" type="submit">
+          Join
+        </Btn>
+      </form>
+    </Gate>
+  );
+};

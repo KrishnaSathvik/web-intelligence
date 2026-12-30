@@ -1,0 +1,3 @@
+User-agent: *
+Disallow:
+Sitemap: https://dailyharbor.example/sitemap.xml

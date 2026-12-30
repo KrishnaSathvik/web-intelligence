@@ -1,2 +1,2 @@
-d1-start: page.evaluate: TypeError: Cannot read properties of null (reading 'scrollIntoView')
-p1: page.evaluate: TypeError: Cannot read properties of null (reading 'scrollIntoView')
+d6-home: Failed to load resource: the server responded with a status of 404 (Not Found) http://localhost:8080/favicon.ico
+d7-page: Failed to load resource: the server responded with a status of 404 (Not Found) http://localhost:8080/favicon.ico

@@ -38,7 +38,7 @@ describe('text for people and for answers', () => {
       one('You only ever need to paint the next plank, never the whole fence.', 'Jon Reed', ['work']),
       one('Nobody remembers the meeting, but everybody remembers the soup.', 'Ada Moss', ['food', 'people', 'life']),
       one('If the map is wrong, thank the person who tells you so early.', 'Lee Park', ['maps', 'people']),
-    ].join('')}</div></body></html>`;
+    ].join('')}</div><div style="display:none"><h5>Loading</h5></div><div><a href="/in">Sign in</a></div></body></html>`;
     const d = parse(html);
     number(d);
     const r = findRecords(d, 'https://q.example/')!.records;

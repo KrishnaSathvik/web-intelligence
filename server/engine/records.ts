@@ -175,6 +175,8 @@ export const findRecords = (d: Doc, url: string): { records: Records; share: num
     const len = sample.map((e) => textOf(e).length);
     const avg = len.reduce((a, b) => a + b, 0) / len.length;
     if (avg < 6 || avg > 1600) continue;
+    // When one part holds nearly all the words, these are the halves of a page, not things on it.
+    if (Math.max(...len) > avg * len.length * 0.8) continue;
     const ls = sample.map((e) => leaves(e, url));
     const fields = ls.reduce((a, l) => a + new Set(l.map((x) => x.path)).size, 0) / ls.length;
     if (fields < 2 || ls.filter((l) => l.length < 2).length > ls.length * 0.4) continue;

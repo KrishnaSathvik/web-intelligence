@@ -53,6 +53,7 @@ const MIME: Record<string, string> = {
   svg: 'image/svg+xml',
   woff2: 'font/woff2',
   png: 'image/png',
+  webp: 'image/webp',
   json: 'application/json',
   webmanifest: 'application/manifest+json',
   ico: 'image/x-icon',
@@ -70,7 +71,11 @@ server.get('*', (c) => {
   return new Response(fs.readFileSync(f) as any, {
     headers: {
       'content-type': MIME[ext] ?? 'application/octet-stream',
-      'cache-control': p.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+      'cache-control': p.startsWith('/assets/')
+        ? 'public, max-age=31536000, immutable'
+        : /^\/(front|fonts)\//.test(p)
+          ? 'public, max-age=86400'
+          : 'no-cache',
     },
   });
 });

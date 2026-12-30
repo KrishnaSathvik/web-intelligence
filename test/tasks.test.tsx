@@ -15,7 +15,7 @@ describe('a new person’s first tasks', () => {
   const at = () => location.pathname;
   it('reads a page, checks where a detail came from, and watches it', async () => {
     await show('/', EMPTY);
-    await see('Paste a link to read your first page');
+    await screen.findByRole('heading', { name: 'Paste a link to read your first page' }); // two tones, so two pieces of text
     await click('Read page');
     await see(/Paste a link first/);
     await u.type(screen.getByLabelText('Paste any web address'), 'ostrahome.example/lamps/pebble');
@@ -66,6 +66,7 @@ describe('a new person’s first tasks', () => {
   });
   it('makes a collection and puts pages in it', async () => {
     await show('/', EMPTY);
+    await click('More'); // collections moved from the side menu into More
     await click('New collection');
     const d = await screen.findByRole('dialog');
     await u.type(within(d).getByLabelText('Name'), 'Lamps');
@@ -90,7 +91,8 @@ describe('a new person’s first tasks', () => {
   });
   it('asks without a model, and gets the closest parts instead of a made-up answer', async () => {
     await show('/pages', EMPTY);
-    await click(/^Lamps/, { role: 'link' });
+    await click('Collections', { role: 'tab' });
+    await click(/Lamps/, { role: 'link' });
     await click('Ask about these pages', { role: 'tab' });
     await u.type(await screen.findByRole('textbox'), 'How big is the linen lamp?');
     await click('Ask');

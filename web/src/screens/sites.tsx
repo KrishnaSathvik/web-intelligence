@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
+  Check,
   ChevronDown,
   ChevronRight,
   Download,
@@ -18,7 +19,6 @@ import {
   Upload,
 } from 'lucide-react';
 import {
-  ago,
   api,
   changed,
   go,
@@ -35,10 +35,40 @@ import {
   useQuery,
   type Problem,
 } from '../lib.ts';
-import { A, Bar, Btn, Card, Empty, Fav, Field, Icon, Menu, Pick, say, Seg, Sorry, sure, Tabs, Tick, useMe, Wait, Wrong } from '../ui.tsx';
-import { Screen } from '../shell.tsx';
+import {
+  A,
+  Btn,
+  Card,
+  Empty,
+  Field,
+  Halo,
+  Icon,
+  Menu,
+  Pick,
+  say,
+  Seg,
+  Sorry,
+  sure,
+  Tabs,
+  Thumb,
+  Tick,
+  useMe,
+  Wait,
+  Wrong,
+} from '../ui.tsx';
+import { Head, Screen } from '../shell.tsx';
+import { Orbit, Sun, type Node } from '../visuals.tsx';
 import { Collect } from './page.tsx';
 import { TYPES, type F } from './tools.tsx';
+
+/** One color for each part of a site, so the picture and the list say the same thing. */
+const HUES = ['#0c6f70', '#ff6f5e', '#57b7ad', '#ffb3a6', '#e0a63c', '#3f6a8a', '#a5ddd2', '#8a6b3e'];
+const flip = (s: Set<string>, k: string) => {
+  const y = new Set(s);
+  if (y.has(k)) y.delete(k);
+  else y.add(k);
+  return y;
+};
 
 export const SiteMapScreen = () => {
   const q = useQuery();
@@ -99,51 +129,110 @@ export const SiteMapScreen = () => {
       fail(troubleOf(e));
     }
   };
+  const chosen = w ? Math.min(max, picked.filter(matches).length) : n;
+  const name = host(/^https?:/.test(url) ? url : `https://${url}`);
+  const nodes: Node[] = useMemo(
+    () =>
+      (d?.pages ?? []).slice(0, 400).map((p: any) => ({
+        id: p.url,
+        name: p.title ?? pathOf(p.url) ?? p.url,
+        color:
+          HUES[
+            Math.max(
+              0,
+              d.groups.findIndex((g: any) => g.path === p.group),
+            ) % HUES.length
+          ],
+        state: off.has(p.group) || off.has(p.url) || (w && !matches(p)) ? 'dim' : 'ok',
+      })),
+    [d, off, w],
+  );
   return (
-    <Screen
-      path={[['Pages', '/pages']]}
-      title={d ? d.host : 'Whole site'}
-      icon={d && <Fav host={d.host} s={20} />}
-      acts={
-        d && (
-          <Btn kind="main" after={ArrowRight} disabled={!n} onClick={start}>
-            Read {many(w ? Math.min(max, picked.filter(matches).length) : n, 'page')}
-          </Btn>
-        )
-      }
-    >
-      <div className="wrap mid">
-        {bad ? (
-          <Sorry p={bad} retry={() => run(url)} />
-        ) : busy ? (
-          <Card>
-            <p className="row">
-              <span className="spin" /> Looking for every page on {host(/^https?:/.test(url) ? url : `https://${url}`)}…
-            </p>
-            <Wait tall rows={5} />
-          </Card>
-        ) : !d ? null : !d.total ? (
-          <Empty
-            i={Layers}
-            title="We only found this one page"
-            action={
-              <Btn kind="main" to={`/?read=${encodeURIComponent(url)}`}>
-                Read it
-              </Btn>
+    <Screen as="bare" title={d ? d.host : 'Whole site'}>
+      <div className="panel site">
+        <div className="say">
+          <Head
+            path={[['Pages', '/pages']]}
+            title={d ? (d.total ? `${many(d.total, 'page')}` : d.host) : name}
+            soft={d ? (d.total ? `on ${d.host}` : undefined) : 'page by page'}
+            most="xl"
+            acts={
+              d && (
+                <Btn kind="main" after={ArrowRight} disabled={!n} onClick={start}>
+                  Read {many(chosen, 'page')}
+                </Btn>
+              )
             }
-          >
-            The site doesn’t list its pages, and this one doesn’t link to others.
-          </Empty>
-        ) : (
-          <>
-            <div className="between" style={{ marginBottom: 14 }}>
-              <p className="lead">
-                <b className="b">{many(d.total, 'page')}</b>{' '}
-                <span className="m">
-                  in {many(d.groups.length, 'part')}
+            under={
+              d?.total ? (
+                <p className="lead m" style={{ marginTop: 18, maxWidth: 420 }}>
+                  In {many(d.groups.length, 'part')}
                   {d.cut ? '. There are more, but we stopped counting' : ''}. Untick what you don’t need.
-                </span>
-              </p>
+                </p>
+              ) : undefined
+            }
+          />
+          {bad && d && <Wrong p={bad} />}
+          {d?.total ? (
+            <div className="low picklist" style={{ width: '100%' }}>
+              {d.groups.slice(0, 6).map((g: any, i: number) => (
+                <label key={g.path} className="tick" style={{ minHeight: 48, gap: 14 }}>
+                  <input
+                    type="checkbox"
+                    aria-label={`Read ${g.name}`}
+                    checked={!off.has(g.path)}
+                    onChange={() => skip((o) => flip(o, g.path))}
+                  />
+                  <span className="box">
+                    <Check size={13} strokeWidth={3} />
+                  </span>
+                  <span className="sq" style={{ background: HUES[i % HUES.length], borderRadius: '50%' }} />
+                  <span className="cut">{g.name}</span>
+                  <span className="m" style={{ marginLeft: 'auto' }}>
+                    {num(d.pages.filter((p: any) => p.group === g.path).length)}
+                  </span>
+                </label>
+              ))}
+              {d.groups.length > 6 && <p className="m s">And {many(d.groups.length - 6, 'more part')} below.</p>}
+            </div>
+          ) : null}
+        </div>
+        {d?.total ? (
+          <Orbit list={nodes}>
+            <Sun n={num(chosen)}>{chosen === 1 ? 'page to read' : 'pages to read'}</Sun>
+          </Orbit>
+        ) : (
+          <div style={{ display: 'grid', placeItems: 'center', padding: 20, minHeight: 460 }}>
+            {bad ? (
+              <Sorry p={bad} retry={() => run(url)} />
+            ) : busy ? (
+              <div className="empty" role="status">
+                <Halo i={Layers} kind="live" />
+                <p className="m">Looking for every page on {name}…</p>
+              </div>
+            ) : d ? (
+              <Empty
+                i={Layers}
+                title="We only found this one page"
+                action={
+                  <Btn kind="main" to={`/?read=${encodeURIComponent(url)}`}>
+                    Read it
+                  </Btn>
+                }
+              >
+                The site doesn’t list its pages, and this one doesn’t link to others.
+              </Empty>
+            ) : null}
+          </div>
+        )}
+      </div>
+      {!!d?.total && (
+        <div className="panel pad">
+          <>
+            <div className="between wraps" style={{ marginBottom: 18 }}>
+              <h2 className="title">
+                Every page <em>it has</em>
+              </h2>
               <Btn i={Settings2} onClick={() => setAdv(!adv)}>
                 Limits
               </Btn>
@@ -188,53 +277,31 @@ export const SiteMapScreen = () => {
                 </div>
               </Card>
             )}
-            <div className="row" style={{ position: 'relative', marginBottom: 12 }}>
-              <span style={{ position: 'absolute', left: 12 }}>
-                <Icon i={Search} c="m" />
-              </span>
+            <div className="find" style={{ marginBottom: 12 }}>
+              <Icon i={Search} />
               <input
                 className="input"
-                style={{ paddingLeft: 36 }}
                 value={w}
                 onChange={(e) => find(e.target.value)}
                 placeholder="Only pages with this word"
                 aria-label="Only pages with this word"
               />
             </div>
-            <Card pad={false}>
+            <div>
               {d.groups.map((g: any) => {
                 const l = d.pages.filter((p: any) => p.group === g.path && matches(p));
                 if (!l.length) return null;
                 const isOpen = open.has(g.path) || !!w;
                 return (
                   <div key={g.path} style={{ borderBottom: '1px solid var(--line)' }}>
-                    <div className="row" style={{ padding: '0 18px', minHeight: 52, gap: 14 }}>
+                    <div className="row" style={{ minHeight: 64, gap: 16 }}>
                       <Tick
                         label={`Read ${g.name}`}
                         on={!off.has(g.path)}
-                        set={(x) =>
-                          skip((s) => {
-                            const y = new Set(s);
-                            if (x) y.delete(g.path);
-                            else y.add(g.path);
-                            return y;
-                          })
-                        }
+                        set={(x) => skip((o) => (x === o.has(g.path) ? flip(o, g.path) : o))}
                       />
-                      <button
-                        type="button"
-                        className="row grow"
-                        aria-expanded={isOpen}
-                        onClick={() =>
-                          toggle((s) => {
-                            const y = new Set(s);
-                            if (y.has(g.path)) y.delete(g.path);
-                            else y.add(g.path);
-                            return y;
-                          })
-                        }
-                      >
-                        <b className="b">{g.name}</b>
+                      <button type="button" className="row grow" aria-expanded={isOpen} onClick={() => toggle((o) => flip(o, g.path))}>
+                        <span style={{ fontSize: 19, letterSpacing: '-.03em' }}>{g.name}</span>
                         <span className="m s">{g.kind && g.kind !== g.name ? g.kind : ''}</span>
                         <span className="m" style={{ marginLeft: 'auto' }}>
                           {num(l.length)}
@@ -243,20 +310,13 @@ export const SiteMapScreen = () => {
                       </button>
                     </div>
                     {isOpen && (
-                      <div style={{ padding: '0 18px 10px 50px' }}>
+                      <div style={{ padding: '0 0 14px 38px' }}>
                         {l.slice(0, 100).map((p: any) => (
-                          <div key={p.url} className="row" style={{ minHeight: 34 }}>
+                          <div key={p.url} className="row" style={{ minHeight: 44, gap: 14 }}>
                             <Tick
                               label={`Read ${p.title ?? p.url}`}
                               on={!off.has(g.path) && !off.has(p.url)}
-                              set={(x) =>
-                                skip((s) => {
-                                  const y = new Set(s);
-                                  if (x) y.delete(p.url);
-                                  else y.add(p.url);
-                                  return y;
-                                })
-                              }
+                              set={(x) => skip((o) => (x === o.has(p.url) ? flip(o, p.url) : o))}
                             />
                             <span className="cut" style={{ flex: '0 1 auto' }}>
                               {p.title ?? pathOf(p.url) ?? p.url}
@@ -275,10 +335,10 @@ export const SiteMapScreen = () => {
                   </div>
                 );
               })}
-            </Card>
+            </div>
           </>
-        )}
-      </div>
+        </div>
+      )}
     </Screen>
   );
 };
@@ -300,6 +360,19 @@ export const Job = ({ id }: { id: string }) => {
   const [col, setCol] = useState(false);
   const me = useMe();
   const edit = me.user?.role !== 'viewer';
+  const every = useRef<any[]>([]);
+  if (d && !state) every.current = d.items;
+  const nodes: Node[] = useMemo(
+    () =>
+      (every.current ?? []).slice(0, 400).map((i: any) => ({
+        id: i.id,
+        name: i.state === 'done' ? i.title : pathOf(i.url) || i.url,
+        image: i.state === 'done' ? i.image : null,
+        state: i.state === 'done' ? 'ok' : i.state === 'failed' ? 'bad' : i.state === 'skipped' ? 'dim' : 'wait',
+        open: i.page_id && i.state === 'done' ? () => go(`/pages/${i.page_id}`) : undefined,
+      })),
+    [d],
+  );
   if (problem && !d)
     return (
       <Screen title="Not here">
@@ -309,9 +382,7 @@ export const Job = ({ id }: { id: string }) => {
   if (!d)
     return (
       <Screen path={[['Pages', '/pages']]} title="Opening…">
-        <div className="wrap">
-          <Wait tall />
-        </div>
+        <Wait tall />
       </Screen>
     );
   const j = d.job;
@@ -332,135 +403,146 @@ export const Job = ({ id }: { id: string }) => {
         : j.state === 'paused'
           ? `Paused at ${num(c.done)} of ${num(c.total)} pages`
           : `${many(c.ok, 'page')} read`;
+  const site = j.type === 'site';
   return (
-    <Screen
-      path={[
-        ['Pages', '/pages'],
-        ['Sites and lists', '/pages?type=sites'],
-      ]}
-      title={j.type === 'site' ? `All of ${j.title}` : j.title}
-      icon={j.type === 'site' ? <Fav host={j.title} s={20} /> : undefined}
-      acts={
-        <>
-          {edit && (live || j.state === 'paused') && (
-            <Btn i={Square} onClick={() => act('stop')}>
-              Stop
-            </Btn>
-          )}
-          {edit && c.ok > 0 && !live && (
-            <Btn i={FolderPlus} onClick={() => setCol(true)}>
-              Collect
-            </Btn>
-          )}
-          {c.ok > 0 && (
-            <Menu
-              label="Export"
-              kind={j.state === 'done' && !c.failed ? 'main' : undefined}
-              i={Download}
-              list={[
-                { name: 'Table, CSV', href: `/api/jobs/${id}/export?as=csv`, save: true },
-                { name: 'Excel', href: `/api/jobs/${id}/export?as=xlsx`, save: true },
-                { name: 'Data, JSON', href: `/api/jobs/${id}/export?as=json`, save: true },
-                { name: 'Every page as text', about: 'A ZIP of Markdown files', href: `/api/jobs/${id}/export?as=zip`, save: true },
-              ]}
-            >
-              Export
-            </Menu>
-          )}
-          {edit && live && (
-            <Btn kind="main" i={Pause} onClick={() => act('pause')}>
-              Pause
-            </Btn>
-          )}
-          {edit && j.state === 'paused' && (
-            <Btn kind="main" i={Play} onClick={() => act('resume')}>
-              Keep going
-            </Btn>
-          )}
-          {edit && !live && j.state !== 'paused' && c.failed > 0 && (
-            <Btn
-              kind="main"
-              i={RotateCw}
-              onClick={async () => {
-                const x = await post(`/jobs/${id}/retry`);
-                changed();
-                say(`Trying ${many(x.n, 'page')} again`);
-              }}
-            >
-              Try failed again
-            </Btn>
-          )}
-        </>
-      }
-    >
-      <div className="wrap">
-        <Card>
-          <div className="between" style={{ alignItems: 'flex-end' }}>
-            <div>
-              <p className="m">
+    <Screen as="bare" title={site ? `All of ${j.title}` : j.title}>
+      <div className="panel site">
+        <div className="say">
+          <Head
+            path={[
+              ['Pages', '/pages'],
+              ['Sites and lists', '/pages?type=sites'],
+            ]}
+            title={line}
+            soft={site ? `on ${j.title}` : undefined}
+            most="xl"
+            under={
+              <p className="lead m" style={{ marginTop: 16 }}>
+                {!site && `${j.title}. `}
                 {STATE[j.state]}
-                {fin && `, took ${fin}`}
+                {fin && `, took ${fin}`}.
               </p>
-              <p className="title" style={{ marginTop: 2 }}>
-                {line}
+            }
+            acts={
+              <>
+                {edit && (live || j.state === 'paused') && (
+                  <Btn i={Square} onClick={() => act('stop')}>
+                    Stop
+                  </Btn>
+                )}
+                {edit && c.ok > 0 && !live && (
+                  <Btn i={FolderPlus} onClick={() => setCol(true)}>
+                    Collect
+                  </Btn>
+                )}
+                {c.ok > 0 && (
+                  <Menu
+                    label="Export"
+                    kind={j.state === 'done' && !c.failed ? 'main' : undefined}
+                    i={Download}
+                    list={[
+                      { name: 'Table, CSV', href: `/api/jobs/${id}/export?as=csv`, save: true },
+                      { name: 'Excel', href: `/api/jobs/${id}/export?as=xlsx`, save: true },
+                      { name: 'Data, JSON', href: `/api/jobs/${id}/export?as=json`, save: true },
+                      { name: 'Every page as text', about: 'A ZIP of Markdown files', href: `/api/jobs/${id}/export?as=zip`, save: true },
+                    ]}
+                  >
+                    Export
+                  </Menu>
+                )}
+                {edit && live && (
+                  <Btn kind="main" i={Pause} onClick={() => act('pause')}>
+                    Pause
+                  </Btn>
+                )}
+                {edit && j.state === 'paused' && (
+                  <Btn kind="main" i={Play} onClick={() => act('resume')}>
+                    Keep going
+                  </Btn>
+                )}
+                {edit && !live && j.state !== 'paused' && c.failed > 0 && (
+                  <Btn
+                    kind="main"
+                    i={RotateCw}
+                    onClick={async () => {
+                      const x = await post(`/jobs/${id}/retry`);
+                      changed();
+                      say(`Trying ${many(x.n, 'page')} again`);
+                    }}
+                  >
+                    Try failed again
+                  </Btn>
+                )}
+              </>
+            }
+          />
+          <div>
+            {(live || j.state === 'paused') && (
+              <span
+                className="bar wide live"
+                role="progressbar"
+                aria-label="Pages read"
+                aria-valuenow={c.done}
+                aria-valuemin={0}
+                aria-valuemax={c.total}
+              >
+                <i style={{ width: `${c.total ? (c.done / c.total) * 100 : 0}%` }} />
+              </span>
+            )}
+            {j.why === 'over_limit' && j.state === 'paused' && (
+              <p className="row" style={{ marginTop: 14 }}>
+                <i className="dot bad" /> You’ve reached your credit limit. Raise it and this carries on by itself.{' '}
+                <A to="/spending?limit=1" className="link">
+                  Change limit
+                </A>
               </p>
-            </div>
-            <div className="row" style={{ gap: 28 }}>
-              <dl className="stat">
-                <dt>Credits</dt>
-                <dd>{num(j.credits)}</dd>
-              </dl>
-              <dl className="stat">
-                <dt>Couldn’t read</dt>
-                <dd>{num(c.failed)}</dd>
-              </dl>
-            </div>
+            )}
+            {j.why === 'cap' && (
+              <p className="m" style={{ marginTop: 14 }}>
+                It stopped at the most credits you set for it. {many(c.skipped, 'page')} left out.
+              </p>
+            )}
+            {j.state === 'failed' && j.words && (
+              <p className="row" style={{ marginTop: 14 }}>
+                <i className="dot bad" />
+                {j.words.title}. {j.words.body}
+              </p>
+            )}
+            {d.kinds.length > 1 && !live && (
+              <p className="m" style={{ marginTop: 14 }}>
+                {d.kinds
+                  .slice(0, 4)
+                  .map(
+                    (k: any) =>
+                      `${num(k.n)} ${(({ product: ['product', 'products'], article: ['article', 'articles'], list: ['list', 'lists'], page: ['other page', 'other pages'], guide: ['guide', 'guides'], jobs: ['job page', 'job pages'], plans: ['pricing page', 'pricing pages'], table: ['table', 'tables'], file: ['file', 'files'], menu: ['menu', 'menus'], business: ['business', 'businesses'], event: ['event', 'events'], recipe: ['recipe', 'recipes'] } as any)[k.kind] ?? ['page', 'pages'])[k.n === 1 ? 0 : 1]}`,
+                  )
+                  .join(', ')}
+              </p>
+            )}
           </div>
-          <div className={live ? 'live' : ''} style={{ marginTop: 16 }}>
-            <span
-              className={`bar wide ${live ? 'live' : ''}`}
-              style={{ height: 6 }}
-              role="progressbar"
-              aria-label="Pages read"
-              aria-valuenow={c.done}
-              aria-valuemin={0}
-              aria-valuemax={c.total}
-            >
-              <i style={{ width: `${c.total ? (c.done / c.total) * 100 : 0}%` }} />
-            </span>
-          </div>
-          {j.why === 'over_limit' && j.state === 'paused' && (
-            <p className="row" style={{ marginTop: 14 }}>
-              <i className="dot bad" /> You’ve reached your credit limit. Raise it and this carries on by itself.{' '}
-              <A to="/spending?limit=1" className="link">
-                Change limit
-              </A>
-            </p>
-          )}
-          {j.why === 'cap' && (
-            <p className="m" style={{ marginTop: 14 }}>
-              It stopped at the most credits you set for it. {many(c.skipped, 'page')} left out.
-            </p>
-          )}
-          {j.state === 'failed' && j.words && (
-            <p className="row" style={{ marginTop: 14 }}>
-              <i className="dot bad" />
-              {j.words.title}. {j.words.body}
-            </p>
-          )}
-          {d.kinds.length > 1 && !live && (
-            <p className="m" style={{ marginTop: 14 }}>
-              {d.kinds
-                .slice(0, 4)
-                .map(
-                  (k: any) =>
-                    `${num(k.n)} ${(({ product: ['product', 'products'], article: ['article', 'articles'], list: ['list', 'lists'], page: ['other page', 'other pages'], guide: ['guide', 'guides'], jobs: ['job page', 'job pages'], plans: ['pricing page', 'pricing pages'], table: ['table', 'tables'], file: ['file', 'files'], menu: ['menu', 'menus'], business: ['business', 'businesses'], event: ['event', 'events'], recipe: ['recipe', 'recipes'] } as any)[k.kind] ?? ['page', 'pages'])[k.n === 1 ? 0 : 1]}`,
-                )
-                .join(', ')}
-            </p>
-          )}
-        </Card>
-        <div style={{ marginTop: 14 }}>
+          <dl className="stat low">
+            <div>
+              <dt>Read</dt>
+              <dd>{num(c.ok)}</dd>
+            </div>
+            <div>
+              <dt>Couldn’t read</dt>
+              <dd>{num(c.failed)}</dd>
+            </div>
+            <div>
+              <dt>Credits</dt>
+              <dd>{num(j.credits)}</dd>
+            </div>
+          </dl>
+        </div>
+        <Orbit list={nodes} turn={live}>
+          <Sun n={num(live || j.state === 'paused' ? c.done : c.ok)}>
+            {live || j.state === 'paused' ? `of ${num(c.total || 0)}` : c.ok === 1 ? 'page' : 'pages'}
+          </Sun>
+        </Orbit>
+      </div>
+      <div className="panel pad">
+        <div>
           <Tabs
             list={[
               { id: 'pages', name: 'Pages' },
@@ -495,8 +577,8 @@ export const Job = ({ id }: { id: string }) => {
               Rows appear here as pages are read.
             </Empty>
           ) : (
-            <Card pad={false} style={{ marginTop: 16 }}>
-              <div className="scroll" style={{ maxHeight: 620 }}>
+            <div style={{ marginTop: 16 }}>
+              <div className="scroll" style={{ maxHeight: 720 }}>
                 <table className="grid sticky wide">
                   <thead>
                     <tr>
@@ -530,7 +612,7 @@ export const Job = ({ id }: { id: string }) => {
                   </tbody>
                 </table>
               </div>
-            </Card>
+            </div>
           )
         ) : (
           <div className="table">
@@ -542,7 +624,7 @@ export const Job = ({ id }: { id: string }) => {
                 onClick={() => i.page_id && i.state === 'done' && go(`/pages/${i.page_id}`)}
               >
                 <span className="name">
-                  <Fav host={looksLikeLink(i.url) ? host(i.url) : '?'} icon={i.icon} />
+                  <Thumb image={i.state === 'done' ? i.image : null} host={looksLikeLink(i.url) ? host(i.url) : '?'} icon={i.icon} />
                   <div>
                     <div className="b cut">{i.state === 'done' ? i.title : pathOf(i.url) || i.url.replace(/^https?:\/\//, '')}</div>
                     {(i.state === 'done' || j.type !== 'site') && (
@@ -550,7 +632,7 @@ export const Job = ({ id }: { id: string }) => {
                     )}
                   </div>
                 </span>
-                <span className="under cut">
+                <span className="under cut m">
                   {i.state === 'failed' ? (
                     <span className="status">
                       <i className="dot bad" />
@@ -653,6 +735,7 @@ export const Bulk = () => {
     <Screen
       path={[['Pages', '/pages']]}
       title="Many links"
+      soft="one table back"
       acts={
         <Btn
           kind="main"
@@ -675,7 +758,7 @@ export const Bulk = () => {
         </Btn>
       }
     >
-      <div className="wrap mid">
+      <div style={{ maxWidth: 960 }}>
         <div className="stack wide">
           <section>
             <div className="sechead">
@@ -780,5 +863,3 @@ export const Bulk = () => {
     </Screen>
   );
 };
-void ago;
-void Bar;

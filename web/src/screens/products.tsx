@@ -1,10 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Bell, ExternalLink, FileText, Scale, Upload } from 'lucide-react';
-import { ago, changed, date, go, many, money, picture, post, setQuery, troubleOf, useData, useQuery, when, mid } from '../lib.ts';
-import { A, Btn, Card, Empty, Fav, Icon, Pick, Reading, say, Sorry, Tabs, Tick, useMe, Wait } from '../ui.tsx';
+import { useMemo, useState } from 'react';
+import { Bell, FileText, Scale } from 'lucide-react';
+import { ago, date, many, money, picture, useData, useQuery, when, mid } from '../lib.ts';
+import { A, Btn, Card, Empty, Fav, Reading, Sorry, Tabs, Thumb, Tick, useMe, Wait } from '../ui.tsx';
 import { Screen } from '../shell.tsx';
-import { Frame } from '../frame.tsx';
-import { PriceLine } from '../chart.tsx';
+import { Pins } from '../visuals.tsx';
 
 export const Prices = ({ id }: { id: string }) => {
   const { data: d, problem } = useData(`/pages/${id}/prices`);
@@ -30,7 +29,26 @@ export const Prices = ({ id }: { id: string }) => {
         ['Pages', '/pages'],
         [d?.page.title ?? 'Page', `/pages/${id}`],
       ]}
-      title="Price history"
+      title={last ? money(last.amount, cur) : 'Price history'}
+      soft={
+        last && prev
+          ? low === last.amount && p.length > 1
+            ? 'the lowest so far'
+            : `${last.amount < prev.amount ? 'down' : 'up'} from ${money(prev.amount, cur)}`
+          : last
+            ? 'since we first looked'
+            : undefined
+      }
+      label="Price history"
+      most="xl"
+      under={
+        d && (
+          <p className="m" style={{ marginTop: 14 }}>
+            Price history of {d.page.title},{' '}
+            {prev ? `${prev && last.amount < prev.amount ? 'down' : 'up'} since ${date(last.at)}` : `first seen ${mid(ago(d.first))}`}
+          </p>
+        )
+      }
       acts={
         d &&
         me.user?.role !== 'viewer' && (
@@ -47,7 +65,7 @@ export const Prices = ({ id }: { id: string }) => {
         )
       }
     >
-      <div className="wrap">
+      <div>
         {!d ? (
           <Wait tall />
         ) : !last ? (
@@ -56,97 +74,73 @@ export const Prices = ({ id }: { id: string }) => {
           </Empty>
         ) : (
           <>
-            <div className="cols c2" style={{ alignItems: 'start' }}>
-              <Card>
-                <div className="between" style={{ alignItems: 'flex-start', marginBottom: 14 }}>
-                  <div>
-                    <p className="m">{d.page.title}</p>
-                    <p className="big">{money(last.amount, cur)}</p>
-                    {prev ? (
-                      <p className="row" style={{ gap: '0 6px', flexWrap: 'wrap' }}>
-                        <Icon i={last.amount < prev.amount ? ArrowDown : ArrowUp} s={14} />
-                        {money(Math.abs(last.amount - prev.amount), cur)} {last.amount < prev.amount ? 'less' : 'more'} than before{' '}
-                        <span className="m">since {date(last.at)}</span>
-                      </p>
-                    ) : (
-                      <p className="m">The same since we first looked, {mid(ago(d.first))}</p>
-                    )}
-                  </div>
-                  {d.image && (
-                    <img
-                      src={picture(d.image)}
-                      alt=""
-                      style={{ width: 84, height: 84, borderRadius: 10, objectFit: 'cover', border: '1px solid var(--line)' }}
-                    />
-                  )}
+            {p.length > 1 ? (
+              <Pins list={p.map((x: any) => ({ ...x, image: d.image }))} currency={cur} below={below} />
+            ) : (
+              <Card className="row" style={{ gap: 22 }}>
+                <Thumb image={d.image} host={d.page.host} icon={d.page.icon} s={96} />
+                <div>
+                  <h2 className="sec">The line starts here</h2>
+                  <p className="m" style={{ marginTop: 6 }}>
+                    {d.watch
+                      ? `We look ${d.watch.often.toLowerCase()}. The first change shows up on this chart.`
+                      : 'Watch this page and every change in price shows up on this chart.'}
+                  </p>
                 </div>
-                {p.length > 1 ? (
-                  <PriceLine list={p} currency={cur} below={below} />
-                ) : (
-                  <div style={{ padding: '26px 0', borderTop: '1px solid var(--line)' }}>
-                    <p className="b">The line starts here</p>
-                    <p className="m">
-                      {d.watch
-                        ? `We look ${d.watch.often.toLowerCase()}. The first change shows up on this chart.`
-                        : 'Watch this page and every change in price shows up on this chart.'}
-                    </p>
+              </Card>
+            )}
+            <div className="cols half" style={{ gap: 12, marginTop: 26 }}>
+              <Card title="At a glance">
+                {[
+                  ['Lowest we saw', money(low, cur)],
+                  ['Highest we saw', money(high, cur)],
+                  ...(val('price_before') ? [['The shop says it was', val('price_before')]] : []),
+                  ['In stock', val('in_stock') ?? 'It doesn’t say'],
+                  ['Times we looked', String(d.looks)],
+                ].map(([a, b]) => (
+                  <div key={a} className="between" style={{ padding: '7px 0' }}>
+                    <span className="m">{a}</span>
+                    <span className="b">{b}</span>
                   </div>
+                ))}
+              </Card>
+              <Card title="Changes">
+                {p.length < 2 ? (
+                  <p className="m">None yet.</p>
+                ) : (
+                  [...p]
+                    .reverse()
+                    .slice(0, 6)
+                    .map((x: any, i: number, l: any[]) => (
+                      <div key={x.at} className="between" style={{ padding: '7px 0' }}>
+                        <span className="m">{when(x.at)}</span>
+                        <span>
+                          {l[i + 1] ? (
+                            <>
+                              <span className="m">{money(l[i + 1].amount, cur)} to </span>
+                              {money(x.amount, cur)}
+                            </>
+                          ) : (
+                            <>
+                              {money(x.amount, cur)}
+                              <span className="m"> first seen</span>
+                            </>
+                          )}
+                        </span>
+                      </div>
+                    ))
                 )}
               </Card>
-              <div className="stack" style={{ gap: 20 }}>
-                <Card title="At a glance">
-                  {[
-                    ['Lowest we saw', money(low, cur)],
-                    ['Highest we saw', money(high, cur)],
-                    ...(val('price_before') ? [['The shop says it was', val('price_before')]] : []),
-                    ['In stock', val('in_stock') ?? 'It doesn’t say'],
-                    ['Times we looked', String(d.looks)],
-                  ].map(([a, b]) => (
-                    <div key={a} className="between" style={{ padding: '7px 0' }}>
-                      <span className="m">{a}</span>
-                      <span className="b">{b}</span>
-                    </div>
-                  ))}
-                  {low === last.amount && p.length > 1 && <p style={{ marginTop: 8 }}>This is the lowest price we’ve seen.</p>}
-                </Card>
-                <Card title="Changes">
-                  {p.length < 2 ? (
-                    <p className="m">None yet.</p>
-                  ) : (
-                    [...p]
-                      .reverse()
-                      .slice(0, 6)
-                      .map((x: any, i: number, l: any[]) => (
-                        <div key={x.at} className="between" style={{ padding: '7px 0' }}>
-                          <span className="m">{when(x.at)}</span>
-                          <span>
-                            {l[i + 1] ? (
-                              <>
-                                <span className="m">{money(l[i + 1].amount, cur)} to </span>
-                                {money(x.amount, cur)}
-                              </>
-                            ) : (
-                              <>
-                                {money(x.amount, cur)}
-                                <span className="m"> first seen</span>
-                              </>
-                            )}
-                          </span>
-                        </div>
-                      ))
-                  )}
-                </Card>
-              </div>
             </div>
             {d.same.length > 0 && (
-              <section style={{ marginTop: 30 }}>
+              <section style={{ marginTop: 44 }}>
                 <h2 className="sec">Is it cheaper somewhere else?</h2>
                 <p className="m" style={{ marginBottom: 8 }}>
                   Choose the same thing from other shops you’ve read, and compare them.
                 </p>
                 <div className="table slim">
                   {d.same.slice(0, 12).map((x: any) => (
-                    <div key={x.id} className="tr" style={{ gridTemplateColumns: '18px 1fr auto' }}>
+                    <div key={x.id} className="tr ticks" style={{ gridTemplateColumns: '22px minmax(0,1fr) auto' }}>
                       <Tick
                         label={`Compare with ${x.title}`}
                         on={sel.has(x.id)}
@@ -160,7 +154,7 @@ export const Prices = ({ id }: { id: string }) => {
                         }
                       />
                       <span className="row">
-                        <Fav host={x.host} icon={x.icon} s={20} />
+                        <Fav host={x.host} icon={x.icon} s={30} />
                         <A to={`/pages/${x.id}`} className="cut">
                           {x.title}
                         </A>
@@ -209,11 +203,28 @@ export const SameItem = () => {
     return [...m];
   }, [l.length]); // eslint-disable-line
   return (
-    <Screen path={[['Pages', '/pages']]} title="Compare prices">
+    <Screen
+      path={[['Pages', '/pages']]}
+      label="Compare prices"
+      title={best ? `${v(best, 'price').value}` : 'Compare prices'}
+      soft={best ? `at ${best.page.host}` : 'side by side'}
+      most="xl"
+      under={
+        best && (
+          <p className="lead m" style={{ marginTop: 16, maxWidth: 640 }}>
+            The cheapest you can buy
+            {gone
+              ? `. ${gone.page.host} asks ${v(gone, 'price').value}, but it’s sold out there`
+              : `, ${money(Math.max(...priced.map((d) => price(d).amount)) - price(best).amount, price(best).currency)} less than the most expensive`}
+            .
+          </p>
+        )
+      }
+    >
       {ids.map((i) => (
         <One key={i} id={i} got={got} />
       ))}
-      <div className="wrap">
+      <div>
         {ids.length < 2 ? (
           <Empty
             i={Scale}
@@ -230,57 +241,41 @@ export const SameItem = () => {
           <Wait tall />
         ) : (
           <>
-            {best && (
-              <p className="lead" style={{ marginBottom: 18 }}>
-                <b className="b">{best.page.host}</b> is cheapest at <b className="b">{v(best, 'price').value}</b>
-                {gone ? (
-                  <span className="m">
-                    . {gone.page.host} asks {v(gone, 'price').value}, but it’s sold out there
-                  </span>
-                ) : (
-                  <span className="m">
-                    , {money(Math.max(...priced.map((d) => price(d).amount)) - price(best).amount, price(best).currency)} less than the most
-                    expensive
-                  </span>
-                )}
-                .
-              </p>
-            )}
             {!same && priced.length > 1 && (
               <p className="m" style={{ marginBottom: 18 }}>
                 These are in different currencies, so we don’t pick a cheapest.
               </p>
             )}
-            <Card pad={false}>
+            <div>
               <div className="scroll">
                 <table className="grid">
                   <thead>
                     <tr>
                       <th />
                       {l.map((d) => (
-                        <th key={d.page.id} style={{ minWidth: 190, whiteSpace: 'normal' }}>
+                        <th key={d.page.id} style={{ minWidth: 200, whiteSpace: 'normal' }}>
                           <div style={{ padding: '6px 0' }}>
                             {d.data.image && (
                               <img
                                 src={picture(d.data.image)}
                                 alt=""
                                 style={{
-                                  width: 84,
-                                  height: 84,
+                                  width: '100%',
+                                  maxWidth: 240,
+                                  height: 180,
                                   objectFit: 'cover',
-                                  borderRadius: 10,
-                                  border: '1px solid var(--line)',
-                                  marginBottom: 10,
+                                  borderRadius: 20,
+                                  marginBottom: 14,
                                 }}
                               />
                             )}
                             <A to={`/pages/${d.page.id}`}>
-                              <b className="b" style={{ color: 'var(--ink)', fontSize: 14 }}>
+                              <b className="b" style={{ color: 'var(--ink)', fontSize: 17 }}>
                                 {d.page.title}
                               </b>
                             </A>
                             <div className="row" style={{ gap: 6, marginTop: 4 }}>
-                              <Fav host={d.page.host} icon={d.page.icon} s={16} />
+                              <Fav host={d.page.host} icon={d.page.icon} s={22} />
                               {d.page.host}
                             </div>
                           </div>
@@ -293,15 +288,17 @@ export const SameItem = () => {
                       <td className="m">Price</td>
                       {l.map((d) => (
                         <td key={d.page.id} style={{ background: d === best ? 'var(--tint)' : undefined }}>
-                          <b className="b" style={{ fontSize: 16 }}>
-                            {v(d, 'price')?.value ?? 'Not shown'}
-                          </b>
+                          <b style={{ fontSize: 30, fontWeight: 350, letterSpacing: '-.05em' }}>{v(d, 'price')?.value ?? 'Not shown'}</b>
                           {v(d, 'price_before') && (
                             <span className="m" style={{ textDecoration: 'line-through', marginLeft: 8 }}>
                               {v(d, 'price_before').value}
                             </span>
                           )}
-                          {d === best && <div className="link s">Cheapest</div>}
+                          {d === best && (
+                            <div className="s" style={{ color: 'var(--hot)' }}>
+                              Cheapest
+                            </div>
+                          )}
                         </td>
                       ))}
                     </tr>
@@ -324,7 +321,7 @@ export const SameItem = () => {
                   </tbody>
                 </table>
               </div>
-            </Card>
+            </div>
             <p className="m s" style={{ marginTop: 12 }}>
               Prices don’t include delivery or tax unless the shop says so.
             </p>
@@ -391,23 +388,23 @@ export const CompareScreen = () => {
   if (!d)
     return (
       <Screen title="Comparing…">
-        <div className="wrap">
-          <Wait tall />
-        </div>
+        <Wait tall />
       </Screen>
     );
   const same = d.a.page === d.b.page;
   return (
     <Screen
       path={[['Pages', '/pages'], ...(same ? [[d.b.title, `/pages/${d.b.page}`] as [string, string]] : [])]}
-      title={same ? 'What changed' : 'Compare'}
+      title={d.changes.length ? many(d.changes.length, 'difference') : 'No differences'}
+      soft={same ? 'since the version before' : 'between these two'}
+      label={same ? 'What changed' : 'Compare'}
     >
-      <div className="wrap">
+      <div>
         <div className="cols half" style={{ marginBottom: 14 }}>
           {[d.a, d.b].map((x: any, i: number) => (
             <Card key={i} pad={false}>
-              <div className="row" style={{ padding: '14px 18px' }}>
-                <Fav host={x.host} icon={x.icon} />
+              <div className="row" style={{ padding: '16px 18px', gap: 16 }}>
+                <Fav host={x.host} icon={x.icon} s={44} />
                 <div className="grow">
                   <div className="b cut">{x.title}</div>
                   <div className="m s">
@@ -428,7 +425,7 @@ export const CompareScreen = () => {
           ]}
           on={tab}
           set={set}
-          right={many(d.changes.length, 'difference')}
+          right=""
         />
         {tab === 'side' ? (
           <div className="cols half" style={{ marginTop: 16 }}>
@@ -443,14 +440,11 @@ export const CompareScreen = () => {
             We didn’t find a single difference in the words, prices or details.
           </Empty>
         ) : (
-          <Card pad={false} style={{ marginTop: 16 }}>
+          <div style={{ marginTop: 10 }}>
             <DiffList list={d.changes} />
-          </Card>
+          </div>
         )}
       </div>
     </Screen>
   );
 };
-void ExternalLink;
-void setQuery;
-void Frame;

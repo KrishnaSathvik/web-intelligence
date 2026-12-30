@@ -2,27 +2,29 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Bell,
+  Copy,
   FileText,
   Globe,
   Layers,
+  Link2,
   MessageCircle,
+  Palette,
   Plug,
   RefreshCw,
-  Copy,
   Search,
   Upload,
-  Link2,
-  Files,
-  Palette,
 } from 'lucide-react';
 import {
   ago,
+  bigOf,
   changed,
+  fresh,
   get,
   go,
   looksLikeLink,
   many,
   num,
+  picture,
   post,
   setQuery,
   troubleOf,
@@ -31,57 +33,13 @@ import {
   useQuery,
   type Problem,
 } from '../lib.ts';
-import { A, Bar, Bit, Btn, Card, copy, Dot, Empty, Fav, Icon, Reading, say, Seg, Sorry, Tabs, Tile, useMe, Wait, Wrong } from '../ui.tsx';
-import { Mark, Screen, sideNow, typeOf, type Side } from '../shell.tsx';
-import { Frame } from '../frame.tsx';
+import { A, Bar, Bit, Btn, copy, Dot, Empty, Fav, Icon, Reading, say, Seg, Sorry, Tabs, Thumb, Tile, useMe, Wait, Wrong } from '../ui.tsx';
+import { Head, Mark, Screen, sideNow, typeOf, useTitle, type Side } from '../shell.tsx';
+import { Dial, Fan, Globe as World, InOut, Many, Ring, type FanCard, type From, type Point } from '../visuals.tsx';
 import { Details, Rows } from './page.tsx';
 
-/** The soft dots on the teal block. */
-const Dots = () => {
-  const c = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const e = c.current;
-    const x = e?.getContext?.('2d');
-    if (!e || !x) return;
-    const draw = () => {
-      const w = e.clientWidth,
-        h = e.clientHeight,
-        k = Math.min(3, devicePixelRatio || 1);
-      e.width = w * k;
-      e.height = h * k;
-      x.scale(k, k);
-      x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--dot');
-      for (let j = 0; j < h / 9; j++)
-        for (let i = 0; i < w / 9; i++) {
-          const px = i * 9 + 4.5,
-            py = j * 9 + 4.5;
-          const a = Math.hypot(px - w, (py - h * 0.1) * 1.2);
-          const v = 0.5 + 0.5 * Math.sin(a / 30 + 1.2);
-          const r = 2.9 * v ** 1.6 * Math.max(0, 1 - a / 430);
-          if (r > 0.3) {
-            x.beginPath();
-            x.arc(px, py, r, 0, 7);
-            x.fill();
-          }
-        }
-    };
-    draw();
-    const o = new ResizeObserver(draw);
-    o.observe(e);
-    const m = matchMedia('(prefers-color-scheme: dark)');
-    m.addEventListener('change', draw);
-    window.addEventListener('theme', draw);
-    return () => {
-      o.disconnect();
-      m.removeEventListener('change', draw);
-      window.removeEventListener('theme', draw);
-    };
-  }, []);
-  return <canvas ref={c} aria-hidden />;
-};
-
 const MODES = [
-  { id: 'page', name: 'One page', i: FileText, hint: 'Paste any web address', do: 'Read page', icon: Globe, cost: '1 credit' },
+  { id: 'page', name: 'One page', i: FileText, hint: 'Paste any web address', do: 'Read page', icon: Link2, cost: '1 credit' },
   {
     id: 'site',
     name: 'Whole site',
@@ -91,7 +49,7 @@ const MODES = [
     icon: Layers,
     cost: '1 credit',
   },
-  { id: 'search', name: 'Search the web', i: Search, hint: 'What are you looking for?', do: 'Search', icon: Search, cost: '1 credit' },
+  { id: 'search', name: 'Search the web', i: Globe, hint: 'What are you looking for?', do: 'Search', icon: Globe, cost: '1 credit' },
   { id: 'ask', name: 'Ask a question', i: MessageCircle, hint: 'Ask anything', do: 'Ask', icon: MessageCircle, cost: 'Up to 8 credits' },
   {
     id: 'watch',
@@ -178,6 +136,7 @@ export const AskBox = ({ start = 'page', first, text = '' }: { start?: string; f
           stop.current.signal,
         );
         changed();
+        fresh.id = r.id;
         go(`/answers/${r.id}`);
       } else if (mode === 'brand') {
         const r = await post('/brands', { url: t }, stop.current.signal);
@@ -186,6 +145,7 @@ export const AskBox = ({ start = 'page', first, text = '' }: { start?: string; f
       } else {
         const r = await post('/read', { url: t }, stop.current.signal);
         changed();
+        fresh.id = r.id;
         go(`/pages/${r.id}`);
       }
     } catch (e: any) {
@@ -247,7 +207,7 @@ export const AskBox = ({ start = 'page', first, text = '' }: { start?: string; f
           void run();
         }}
       >
-        <Icon i={m.icon} s={19} />
+        <Icon i={m.icon} s={22} />
         <input
           ref={field}
           value={v}
@@ -292,7 +252,7 @@ const TO: Record<string, (id: string) => string> = {
   search: (id) => `/searches/${id}`,
   answer: (id) => `/answers/${id}`,
 };
-export const COLS = 'minmax(0, 2.35fr) minmax(0, 1fr) minmax(0, 1.55fr) 120px';
+export const COLS = 'minmax(0, 2.3fr) minmax(0, .9fr) minmax(0, 1.35fr) 104px';
 export const Recent = ({ items }: { items: any[] }) => (
   <div className="table">
     <div className="tr th" style={{ gridTemplateColumns: COLS }}>
@@ -314,17 +274,18 @@ export const Recent = ({ items }: { items: any[] }) => (
         }}
       >
         <span className="name">
-          {x.type === 'page' ? (
-            <Fav host={x.host} icon={x.icon} />
-          ) : (
-            <Tile i={x.type === 'site' ? Layers : x.type === 'search' ? Search : MessageCircle} />
-          )}
+          <Thumb
+            image={x.image}
+            host={x.host}
+            icon={x.icon}
+            i={x.type === 'page' ? undefined : x.type === 'site' ? Layers : x.type === 'search' ? Globe : MessageCircle}
+          />
           <div>
             <div className="b cut">{x.name}</div>
             <div className="m cut">{x.sub}</div>
           </div>
         </span>
-        <span className="under cut">{x.inside}</span>
+        <span className="under cut m">{x.inside}</span>
         <span className="under">
           {x.level === 'progress' ? (
             <span className="status">
@@ -370,6 +331,159 @@ export const Recent = ({ items }: { items: any[] }) => (
   </div>
 );
 
+/** Opens one of the made-up sites, which cost nothing to try. */
+const sample = async (url: string) => {
+  try {
+    const r = await post('/read', { url });
+    changed();
+    fresh.id = r.id;
+    go(`/pages/${r.id}`);
+  } catch (e) {
+    say(troubleOf(e).title, 'bad');
+  }
+};
+const SHOW: [string, string, string, string][] = [
+  ['clay', 'Made of clay', '46 objects in the show', ''],
+  ['norrvik', 'Norrvik', '23 open jobs, each with its place', 'https://norrvik.example/careers'],
+  ['bright', 'Brightdesk', '3 plans and what’s in them', 'https://brightdesk.example/pricing'],
+  ['ostra', 'Pebble table lamp', 'The price and 13 other details', 'https://ostrahome.example/lamps/pebble'],
+  ['palma', 'La Palma Kitchen', '31 dishes, each with its price', 'https://lapalmakitchen.example/dinner'],
+  ['fern', 'Fernmarket', '18 plants with prices', 'https://fernmarket.example/'],
+  ['harbor', 'The Daily Harbor', 'The article, without the clutter', 'https://dailyharbor.example/tools-for-small-teams'],
+];
+const FIRST: FanCard[] = SHOW.filter((x) => x[3]).map(([k, name, sub, url]) => ({
+  id: k,
+  name,
+  sub,
+  img: `/front/s-${k}.webp`,
+  open: () => sample(url),
+}));
+const fanOf = (items: any[]): FanCard[] =>
+  items
+    .filter((x) => x.type === 'page' && x.level !== 'bad' && (x.image || x.version))
+    .slice(0, 7)
+    .map((x) => ({
+      id: x.id,
+      name: x.name,
+      sub: x.inside || x.sub,
+      img: x.image,
+      src: x.image ? undefined : `/api/copies/${x.version}`,
+      open: () => go(`/pages/${x.id}`),
+    }));
+
+/** The three things most worth a second look, each as one picture. */
+const Lately = ({ d }: { d: any }) => {
+  const c = d.change,
+    a = d.answer,
+    j = d.site;
+  const x = c?.detail?.[0];
+  const price = x?.kind === 'price' && x.after;
+  const big = a && bigOf(a.answer);
+  if (!c && !a && !j) return null;
+  return (
+    <div className="arts">
+      {c && (
+        <A to={`/watching/changes/${c.id}`} className="art photo">
+          {c.image && <img className="bg" src={picture(c.image)} alt="" />}
+          <span className="tag">{c.seen ? 'Changed' : 'New change'}</span>
+          <span>
+            <b className={`h ${price ? 'num' : ''}`}>{price || c.title}</b>
+            <small>
+              {price ? `${c.page}, ${x.way === 'down' ? 'down' : 'up'} from ${x.before}` : c.page}. {ago(c.at)}
+            </small>
+          </span>
+        </A>
+      )}
+      {a && (
+        <A to={`/answers/${a.id}`} className="art">
+          <svg viewBox="0 0 330 250" aria-hidden style={{ opacity: 0.9 }}>
+            {Array.from({ length: 8 }, (_, i) => {
+              const y = 22 + i * 24,
+                on = i < Math.min(8, Math.max(1, a.read ?? 4)) && i % 3 !== 1;
+              return (
+                <g key={i} opacity={on ? 0.8 : 0.2}>
+                  <path d={`M150 ${y} C220 ${y},226 106,280 106`} fill="none" stroke="var(--ink)" strokeWidth={1.4} />
+                  <circle cx={150} cy={y} r={on ? 4.5 : 3} fill="var(--ink)" />
+                </g>
+              );
+            })}
+            <circle cx={296} cy={106} r={18} fill="var(--coral)" />
+          </svg>
+          <span className="tag">Answer</span>
+          <span>
+            <b className={`h ${big ? 'num' : ''}`}>{big ? big.n : a.question}</b>
+            <small>{big ? a.question : a.answer ? `${a.answer.slice(0, 110)}${a.answer.length > 110 ? '…' : ''}` : ''}</small>
+          </span>
+        </A>
+      )}
+      {j && (
+        <A to={`/jobs/${j.id}`} className="art dark">
+          <span aria-hidden style={{ position: 'absolute', left: '62%', top: '37%', zIndex: 0, width: 0, height: 0 }}>
+            {[0, 1].map((r) => (
+              <i
+                key={r}
+                style={{
+                  position: 'absolute',
+                  width: [140, 236][r],
+                  height: [140, 236][r],
+                  left: [-70, -118][r],
+                  top: [-70, -118][r],
+                  borderRadius: '50%',
+                  border: '1px dashed #ffffff40',
+                }}
+              />
+            ))}
+            {j.images.slice(0, 8).map((u: string, i: number) => {
+              const r = i < 3 ? 70 : 118,
+                n = i < 3 ? Math.min(3, j.images.length) : Math.max(1, j.images.length - 3),
+                t = ((i < 3 ? i : i - 3) / n) * Math.PI * 2 + (i < 3 ? 0.4 : 1);
+              return (
+                <img
+                  key={u}
+                  src={picture(u)}
+                  alt=""
+                  style={{
+                    position: 'absolute',
+                    width: 50,
+                    height: 50,
+                    borderRadius: 13,
+                    objectFit: 'cover',
+                    left: Math.cos(t) * r - 25,
+                    top: Math.sin(t) * r - 25,
+                  }}
+                />
+              );
+            })}
+            <b
+              style={{
+                position: 'absolute',
+                width: 56,
+                height: 56,
+                left: -28,
+                top: -28,
+                borderRadius: '50%',
+                background: '#a5ddd2',
+                color: '#063a40',
+                display: 'grid',
+                placeItems: 'center',
+                fontWeight: 400,
+                fontSize: 19,
+              }}
+            >
+              {num(j.ok)}
+            </b>
+          </span>
+          <span className="tag">Whole site</span>
+          <span>
+            <b className="h">{j.title}</b>
+            <small>{many(j.ok, 'page')} read</small>
+          </span>
+        </A>
+      )}
+    </div>
+  );
+};
+
 export const Home = () => {
   const { data: d, problem, reload } = useData('/home', (x) => (x.items.some((i: any) => i.level === 'progress') ? 2000 : false));
   const q = useQuery();
@@ -378,91 +492,196 @@ export const Home = () => {
   useEffect(() => {
     if (first) go('/', { replace: true });
   }, []); // eslint-disable-line
-  const none = d && !d.items.length;
+  const none = !!d && !d.items.length;
+  const fan = d ? (none ? FIRST : fanOf(d.items)) : [];
+  const viewer = me.user?.role === 'viewer';
   return (
-    <Screen title="Home">
+    <Screen as="bare" title="Home">
       {problem && !d ? (
-        <Sorry p={problem} retry={reload} />
+        <div className="panel pad">
+          <Sorry p={problem} retry={reload} />
+        </div>
       ) : (
-        <div className="wrap">
-          {me.user?.role !== 'viewer' && (
-            <div className="hero">
-              <Dots />
-              <h1>{none ? 'Paste a link to read your first page' : 'What do you need from the web?'}</h1>
+        <>
+          {!viewer && (
+            <section className={`hero ${none ? 'first' : 'day'}`}>
+              {fan.length > 2 && <Fan key={none ? 'first' : 'day'} list={fan} small={!none} />}
+              <h1 className={none ? 'xl' : 'lg'}>
+                {none ? (
+                  <>
+                    Paste a link <em>to read your first page</em>
+                  </>
+                ) : (
+                  <>
+                    What do you need <em>from the web?</em>
+                  </>
+                )}
+              </h1>
               <AskBox
                 key={`${first} ${q.get('do')}`}
                 first={first}
                 start={MODES.some((m) => m.id === q.get('do')) ? q.get('do')! : 'page'}
                 text={q.get('text') ?? ''}
               />
-            </div>
+              {none && (
+                <p className="only-desk" style={{ position: 'relative', zIndex: 5, marginTop: 20, maxWidth: 420, color: '#d8f1ec' }}>
+                  You have {num(d.credits.monthly)} free credits every month. Reading one page takes 1.
+                </p>
+              )}
+            </section>
           )}
           {!d ? (
-            <Wait tall rows={7} />
+            <div className="dayrow">
+              <div className="panel">
+                <Wait tall rows={7} />
+              </div>
+            </div>
           ) : none ? (
             <>
-              <h2 className="sec">Or open a sample to see what you get</h2>
-              <p className="m" style={{ marginBottom: 18 }}>
-                Samples are free. They’re websites we made up.
-              </p>
+              <div className="between" style={{ padding: '34px 12px 16px', flexWrap: 'wrap', gap: '4px 20px' }}>
+                <h2 className="md onfade">
+                  Or open a sample <em>to see what you get</em>
+                </h2>
+                <p>Samples are free. They’re websites we made up.</p>
+              </div>
               <div className="samples">
-                {d.samples.map((s: any) => (
-                  <button
-                    key={s.url}
-                    type="button"
-                    className="sample"
-                    onClick={async () => {
-                      try {
-                        const r = await post('/read', { url: s.url });
-                        changed();
-                        go(`/pages/${r.id}`);
-                      } catch (e) {
-                        say(troubleOf(e).title, 'bad');
-                      }
-                    }}
-                  >
+                {d.samples.map((s: any, i: number) => (
+                  <button key={s.url} type="button" className="sample" onClick={() => sample(s.url)}>
                     <div className="pic">
-                      <Frame src={`/api/preview?u=${encodeURIComponent(s.url)}`} base={760} title={s.title} />
+                      <img
+                        src={`/front/s-${['bright', 'norrvik', 'palma'][i]}.webp`}
+                        alt=""
+                        style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 0' }}
+                      />
                     </div>
                     <div className="txt">
                       <b>{s.title}</b>
-                      <Icon i={ArrowRight} c="m" />
+                      <Icon i={ArrowRight} />
                       <span className="m">{s.about}</span>
                     </div>
                   </button>
                 ))}
               </div>
-              <Card className="strip" pad={false} style={{ margin: '28px 0 26px' }}>
-                <Icon i={Plug} s={20} c="m" />
+              <div className="panel strip" style={{ marginTop: 12 }}>
+                <Icon i={Plug} s={24} />
                 <span className="grow">
-                  <b className="b">Using an AI assistant, or building your own app?</b>{' '}
-                  <span className="m">Connect it, and it can read pages for you.</span>
+                  Using an AI assistant, or building your own app? <span className="m">Connect it, and it can read pages for you.</span>
                 </span>
-                <Btn kind="line" to="/connect">
-                  Connect apps
-                </Btn>
-              </Card>
-              <p className="m" style={{ textAlign: 'center' }}>
+                <Btn to="/connect">Connect apps</Btn>
+              </div>
+              <p className="only-phone" style={{ justifyContent: 'center', textAlign: 'center', padding: '20px 24px 8px' }}>
                 You have {num(d.credits.monthly)} free credits every month. Reading one page takes 1.
               </p>
             </>
           ) : (
-            <>
-              <div className="sechead">
-                <h2 className="sec">Recent</h2>
-                <A to="/pages" className="m">
-                  See all
-                </A>
-              </div>
-              <Recent items={d.items} />
-            </>
+            <div className="dayrow" style={viewer ? { marginTop: 0 } : undefined}>
+              <section className="panel">
+                <div className="sechead">
+                  <h2 className="title">Recent</h2>
+                  <A to="/pages" className="btn small">
+                    See all
+                  </A>
+                </div>
+                <Recent items={d.items} />
+              </section>
+              <Lately d={d.latest} />
+            </div>
           )}
-        </div>
+        </>
       )}
     </Screen>
   );
 };
 
+/* ---------- the front page: what this does, before anyone signs in ---------- */
+const RING: [string, string, string, number][] = [
+  ['ostra', 'Pebble table lamp', '14 details', 3 / 4],
+  ['night', 'When to look up', '9 dates and times', 4 / 3],
+  ['fern', 'Fernmarket', '18 plants with prices', 3 / 4],
+  ['bright', 'Brightdesk', '3 plans and what’s in them', 1],
+  ['clay', 'Made of clay', '46 objects in the show', 3 / 4],
+  ['quill', 'Quillkit guide', '5 steps', 4 / 3],
+  ['palma', 'La Palma Kitchen', '31 dishes, each with a price', 3 / 4],
+  ['sideb', 'Side B Sundays', '12 dates and ticket prices', 1],
+  ['harbor', 'The Daily Harbor', 'The article, without the clutter', 3 / 4],
+  ['tally', 'Tallyroom', 'One price, no plans', 4 / 3],
+  ['arco', 'Casa Arco', 'Rent, rooms and rules', 3 / 4],
+  ['norrvik', 'Norrvik', '23 open jobs', 1],
+  ['petal', 'Petal & Stem', 'This week’s 8 bunches', 3 / 4],
+  ['sky', 'Harbor weather', 'The next 5 days', 1],
+  ['library', 'City Library', 'Opening hours for 5 branches', 1],
+  ['gelato', 'Berry sorbet', '6 ingredients, 4 steps', 1],
+];
+const LIST = RING.map(([id, name, gives, shape]) => ({ id, name, gives, shape, img: `/front/s-${id}.webp` }));
+const OUT: Record<string, { name: string; facts: [string, string][] }> = {
+  ostra: {
+    name: 'A lamp',
+    facts: [
+      ['Price', '$148'],
+      ['Before', '$185'],
+      ['In stock', '34 left'],
+      ['Arrives in', '3 to 5 days'],
+      ['Rating', '4.8 of 5'],
+      ['Made of', 'Painted steel'],
+    ],
+  },
+  norrvik: {
+    name: 'Jobs',
+    facts: [
+      ['Open now', '23 jobs'],
+      ['Product designer', 'Oslo or remote'],
+      ['Data analyst', 'Bergen'],
+      ['Workshop lead', 'Oslo'],
+      ['Remote', '6 jobs'],
+      ['Newest', 'Yesterday'],
+    ],
+  },
+  palma: {
+    name: 'A menu',
+    facts: [
+      ['Dishes', '31'],
+      ['Grilled peppers', '$9'],
+      ['Clams in garlic', '$16'],
+      ['Potato omelette', '$11'],
+      ['No meat', '14 dishes'],
+      ['Open', 'Tue to Sun'],
+    ],
+  },
+  arco: {
+    name: 'A home',
+    facts: [
+      ['Rent', '$1,950'],
+      ['Bedrooms', '3'],
+      ['Bathrooms', '2'],
+      ['Outside', 'Courtyard'],
+      ['Pets', 'Cats only'],
+      ['Free from', 'February 1'],
+    ],
+  },
+};
+const PAID: Point[] = [
+  { day: 0, when: 'Nov 1', amount: 185, note: 'first look' },
+  { day: 19, when: 'Nov 20', amount: 172, note: '$13 less' },
+  { day: 33, when: 'Dec 4', amount: 165, note: '$7 less' },
+  { day: 39, when: 'Dec 10', amount: 179, note: '$14 more' },
+  { day: 53, when: 'Dec 24', amount: 148, note: '$31 less' },
+];
+const ASKED: From[] = [
+  { id: '1', name: 'Brightdesk plans', host: 'brightdesk.example', used: true },
+  { id: '2', name: 'Quillkit guide', host: 'quillkit.example', used: false },
+  { id: '3', name: 'Tallyroom prices', host: 'tallyroom.example', used: true },
+  { id: '4', name: 'Nine tools for small teams', host: 'dailyharbor.example', used: true },
+  { id: '5', name: 'Brightdesk help', host: 'brightdesk.example', used: false },
+  { id: '6', name: 'Fieldnest plans', host: 'fieldnest.example', used: true },
+  { id: '7', name: 'Fieldnest news', host: 'fieldnest.example', used: false },
+  { id: '8', name: 'Tallyroom help', host: 'tallyroom.example', used: false },
+];
+const TRIES: [string, string][] = [
+  ['Plans and prices', 'https://brightdesk.example/pricing'],
+  ['Open jobs', 'https://norrvik.example/careers'],
+  ['A dinner menu', 'https://lapalmakitchen.example/dinner'],
+  ['A lamp', 'https://ostrahome.example/lamps/pebble'],
+];
 /** One link, no sign-in, nothing kept. */
 export const Try = () => {
   const me = useMe();
@@ -471,11 +690,16 @@ export const Try = () => {
   const [bad, fail] = useState<Problem | null>(null);
   const [busy, wait] = useState(false);
   const [tab, view] = useState('data');
+  const [pick, setPick] = useState(0);
+  const [out, setOut] = useState('ostra');
+  const got = useRef<HTMLDivElement>(null);
+  useTitle('Start');
   const run = async (u: string) => {
     set(u);
     wait(true);
     fail(null);
     put(null);
+    setTimeout(() => got.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 60);
     try {
       put(await post('/try', { url: u }));
     } catch (e) {
@@ -484,120 +708,198 @@ export const Try = () => {
       wait(false);
     }
   };
+  const ask = (id: string) => (
+    <form
+      className="askline"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (v.trim()) void run(v.trim());
+      }}
+    >
+      <input
+        id={id}
+        value={v}
+        onChange={(e) => set(e.target.value)}
+        placeholder="Paste any web address"
+        aria-label="Paste any web address"
+        autoComplete="off"
+        autoCapitalize="off"
+        spellCheck={false}
+      />
+      <Btn kind="main" type="submit" after={ArrowRight} busy={busy}>
+        Read page
+      </Btn>
+    </form>
+  );
+  const chips = (
+    <div className="row wrap" style={{ gap: 6 }}>
+      {TRIES.map(([n, u]) => (
+        <button key={u} type="button" className="chip" onClick={() => void run(u)}>
+          {n}
+        </button>
+      ))}
+    </div>
+  );
   return (
-    <div className="gatepage" style={{ minHeight: '100%', background: 'var(--bg)' }}>
-      <header className="head" style={{ height: 56 }}>
-        <div className="crumb">
+    <div className="gatepage front">
+      <header className="frontbar">
+        <span className="brand">
           <Mark />
-          <b className="here" style={{ fontWeight: 600, fontSize: 15 }}>
-            {me.app}
-          </b>
-        </div>
-        <div className="acts">{me.user ? <Btn to="/">Open the app</Btn> : <Btn to="/sign-in">Sign in</Btn>}</div>
+          <span className="cut">{me.app}</span>
+        </span>
+        {me.user ? <Btn to="/">Open the app</Btn> : <Btn to="/sign-in">Sign in</Btn>}
       </header>
-      <main className="wrap mid">
-        <div className="hero" style={{ marginTop: 8 }}>
-          <Dots />
-          <h1>Paste a link and see what’s on the page</h1>
-          <div className="askbox">
-            <form
-              style={{ border: 0 }}
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (v.trim()) void run(v.trim());
-              }}
-            >
-              <Icon i={Globe} s={19} />
-              <input
-                value={v}
-                onChange={(e) => set(e.target.value)}
-                placeholder="Paste any web address"
-                aria-label="Paste any web address"
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
-              />
-              <span className="brk only-phone" />
-              <Btn kind="main" type="submit" after={ArrowRight} busy={busy}>
-                Read page
-              </Btn>
-            </form>
+      <main>
+        <Ring list={LIST} pick={pick} onPick={setPick}>
+          <div className="ringmid">
+            <h1 className="xl">
+              Paste a link.
+              <br />
+              <em>See what’s inside.</em>
+            </h1>
+            {ask('top')}
           </div>
-        </div>
-        {bad ? (
-          <Sorry p={bad}>
-            {bad.title.includes('Sign in') && (
-              <Btn kind="main" to="/sign-in">
-                Sign in
-              </Btn>
-            )}
-          </Sorry>
-        ) : busy ? (
-          <Wait tall />
-        ) : d ? (
-          <Card pad={false} className="pane">
-            <div className="row" style={{ padding: '16px 18px 0' }}>
-              <Fav host={d.host} icon={d.icon} />
-              <div className="grow">
-                <div className="b cut">{d.title}</div>
-                <div className="m s cut">{d.host}</div>
-              </div>
-            </div>
-            <Tabs
-              list={[
-                { id: 'data', name: 'Data' },
-                { id: 'text', name: 'Text' },
-              ]}
-              on={tab}
-              set={view}
-              right={d.inside}
-            />
-            {tab === 'text' ? (
-              <div className="blk">
-                <Reading text={d.text} />
-              </div>
-            ) : d.records && !d.details.length ? (
-              <>
-                <Rows r={d.records} />
-                {d.count > d.records.rows.length && (
-                  <p className="m s" style={{ padding: '12px 18px' }}>
-                    Showing the first {d.records.rows.length} of {d.count}.
-                  </p>
+          <div className="corner l">
+            No sign-up
+            <span>Nothing is kept</span>
+          </div>
+          <div className="corner r" aria-live="off">
+            {LIST[pick].name}
+            <span>{LIST[pick].gives}</span>
+          </div>
+        </Ring>
+        <div ref={got} style={{ scrollMarginTop: 12 }}>
+          {bad ? (
+            <section className="panel pad">
+              <Sorry p={bad}>
+                {bad.title.includes('Sign in') && (
+                  <Btn kind="main" to="/sign-in">
+                    Sign in
+                  </Btn>
                 )}
-              </>
-            ) : (
-              <Details d={d.details} />
-            )}
-            <div className="foot between">
-              <span className="m">Nothing here is kept. Open the app to save pages and watch them.</span>
-              <Btn kind="line" to={me.user ? `/?read=${encodeURIComponent(d.url)}` : '/sign-in'}>
-                {me.user ? 'Keep this page' : 'Sign in'}
-              </Btn>
-            </div>
-          </Card>
-        ) : (
-          <div style={{ textAlign: 'center' }}>
-            <p className="m" style={{ marginBottom: 14 }}>
-              No sign-up. Nothing is kept.
-            </p>
-            <div className="row wrap" style={{ justifyContent: 'center' }}>
-              {[
-                ['Plans and prices', 'https://brightdesk.example/pricing'],
-                ['Open jobs', 'https://norrvik.example/careers'],
-                ['A dinner menu', 'https://lapalmakitchen.example/dinner'],
-                ['A lamp', 'https://ostrahome.example/lamps/pebble'],
-              ].map(([n, u]) => (
-                <button key={u} type="button" className="chip" onClick={() => void run(u)}>
-                  {n}
-                </button>
-              ))}
-            </div>
-            <p className="m s" style={{ marginTop: 14 }}>
-              These are samples we made up.
+              </Sorry>
+            </section>
+          ) : busy ? (
+            <section className="panel pad">
+              <p className="title" style={{ marginBottom: 12 }}>
+                Reading the page…
+              </p>
+              <Wait tall />
+            </section>
+          ) : d ? (
+            <section className="panel pad pane" style={{ minHeight: 0 }}>
+              <div className="row" style={{ gap: 16, marginBottom: 20 }}>
+                <Fav host={d.host} icon={d.icon} s={52} />
+                <div className="grow">
+                  <h2 className="md">{d.title}</h2>
+                  <div className="m cut">{d.host}</div>
+                </div>
+              </div>
+              <Tabs
+                list={[
+                  { id: 'data', name: 'Data' },
+                  { id: 'text', name: 'Text' },
+                ]}
+                on={tab}
+                set={view}
+                right={d.inside}
+              />
+              {tab === 'text' ? (
+                <div style={{ maxWidth: 760, paddingTop: 12 }}>
+                  <Reading text={d.text} />
+                </div>
+              ) : d.records && !d.details.length ? (
+                <>
+                  <Rows r={d.records} />
+                  {d.count > d.records.rows.length && (
+                    <p className="m s" style={{ padding: '14px 0' }}>
+                      Showing the first {d.records.rows.length} of {d.count}.
+                    </p>
+                  )}
+                </>
+              ) : (
+                <Details d={d.details} />
+              )}
+              <div className="foot between wraps">
+                <span className="m">Nothing here is kept. Open the app to save pages and watch them.</span>
+                <Btn to={me.user ? `/?read=${encodeURIComponent(d.url)}` : '/sign-in'}>{me.user ? 'Keep this page' : 'Sign in'}</Btn>
+              </div>
+            </section>
+          ) : (
+            <section className="panel pad between wraps" style={{ paddingTop: 26, paddingBottom: 26 }}>
+              <p>
+                No link at hand? <span className="m">Try one of these samples we made up.</span>
+              </p>
+              {chips}
+            </section>
+          )}
+        </div>
+        <section className="panel frontsec">
+          <Head
+            most="xl"
+            title="A page goes in."
+            soft="The useful part comes out."
+            acts={
+              <Seg label="What kind of page" list={Object.entries(OUT).map(([id, x]) => ({ id, name: x.name }))} on={out} set={setOut} />
+            }
+          />
+          <InOut key={out} img={`/front/s-${out}.webp`} name={OUT[out].name} facts={OUT[out].facts} />
+        </section>
+        <section className="watchbox">
+          <img src="/front/s-ostra.webp" alt="" />
+          <div className="in">
+            <h2 className="xl">
+              Know the day
+              <br />
+              <em>it changes.</em>
+            </h2>
+            <p className="lead" style={{ marginTop: 22, maxWidth: 400 }}>
+              Pick a price, a job list or a sentence. We look every day and tell you when it moves.
             </p>
           </div>
-        )}
+          <Dial
+            list={PAID}
+            days={59}
+            start={new Date(new Date().getFullYear() - (new Date().getMonth() > 9 ? 0 : 1), 10, 1).getTime()}
+            img="/front/s-ostra.webp"
+          />
+        </section>
+        <section className="panel frontsec">
+          <Head most="xl" title="Ask once." soft="We read all of it." />
+          <p className="lead m" style={{ marginTop: 20 }}>
+            “Which help desk tool is cheapest for ten people?”
+          </p>
+          <Many list={ASKED} on="1" count={8} play>
+            <div className="said">
+              <div className="top">
+                <span className="tag">From 4 pages</span>
+              </div>
+              <div>
+                <p className="n">
+                  $29
+                  <small style={{ fontSize: '.26em', letterSpacing: '-.035em', marginLeft: '.18em' }}>a month</small>
+                </p>
+                <p>Brightdesk, on its Team plan. Tallyroom is next at $30.</p>
+              </div>
+            </div>
+          </Many>
+        </section>
+        <section className="panel endbox">
+          <World />
+          <div>
+            <h2 className="xl" style={{ marginBottom: 30 }}>
+              Start with
+              <br />
+              <em>one link.</em>
+            </h2>
+            {ask('end')}
+          </div>
+        </section>
       </main>
+      <footer className="frontfoot">
+        <span>{me.app}</span>
+        <span>The websites and prices on this page are made up.</span>
+      </footer>
     </div>
   );
 };
@@ -616,15 +918,13 @@ export const FindAll = () => {
   for (const p of d?.passages ?? []) by.set(p.page_id, [...(by.get(p.page_id) ?? []), p]);
   const n = d ? d.pages.length + d.others.length + by.size : 0;
   return (
-    <Screen title="Search everything" label="Search everything">
-      <div className="wrap mid">
-        <div className="row" style={{ position: 'relative', marginBottom: 24 }}>
-          <span style={{ position: 'absolute', left: 14 }}>
-            <Icon i={Search} c="m" />
-          </span>
+    <Screen title="Search everything" soft="you’ve saved" label="Search everything">
+      <div style={{ maxWidth: 960 }}>
+        <div className="find" style={{ marginBottom: 30 }}>
+          <Icon i={Search} />
           <input
             className="input"
-            style={{ height: 46, paddingLeft: 40, fontSize: 16 }}
+            style={{ height: 58, fontSize: 19 }}
             value={v}
             onChange={(e) => set(e.target.value)}
             placeholder="Any word in anything you’ve saved"
@@ -671,7 +971,7 @@ export const FindAll = () => {
                   {d.pages.map((p: any) => (
                     <A key={p.id} to={`/pages/${p.id}`} className="tr">
                       <span className="name">
-                        <Fav host={p.host} icon={p.icon} />
+                        <Thumb image={p.image} host={p.host} icon={p.icon} />
                         <div>
                           <div className="b cut">{p.title}</div>
                           <div className="m cut">
@@ -693,7 +993,7 @@ export const FindAll = () => {
                   {[...by].map(([id, l]) => (
                     <A key={id} to={`/pages/${id}?tab=text`} className="card pad">
                       <div className="row" style={{ marginBottom: 8 }}>
-                        <Fav host={l[0].host} icon={l[0].icon} s={20} />
+                        <Fav host={l[0].host} icon={l[0].icon} s={28} />
                         <b className="b cut">{l[0].title}</b>
                       </div>
                       {l.slice(0, 2).map((p: any, i: number) => (
@@ -715,7 +1015,13 @@ export const FindAll = () => {
                   {d.others.map((o: any) => (
                     <A key={o.id} to={typeOf(o.type).to(o.id)} className="tr">
                       <span className="name">
-                        {o.color ? <span className="sq" style={{ background: o.color, margin: '0 7px' }} /> : <Tile i={typeOf(o.type).i} />}
+                        {o.color ? (
+                          <span className="tile" style={{ width: 52, height: 52, borderRadius: 14 }}>
+                            <span className="sq" style={{ background: o.color }} />
+                          </span>
+                        ) : (
+                          <Tile i={typeOf(o.type).i} s={52} />
+                        )}
                         <div>
                           <div className="b cut">{o.title}</div>
                           <div className="m">{typeOf(o.type).name}</div>
@@ -733,7 +1039,3 @@ export const FindAll = () => {
     </Screen>
   );
 };
-void Link2;
-void Files;
-void Palette;
-void Wrong;

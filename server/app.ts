@@ -181,8 +181,20 @@ app.patch('/me', async (c) => {
 });
 
 // ---- the frame around every screen
-const page_ = 'id,url,host,type,kind,title,inside,state,reason,icon,read_at,note,note_level,sample';
-const pageRow = (p: Row) => ({ ...p, words: p.reason ? WORDS[p.reason as keyof typeof WORDS] : null });
+const page_ = 'id,url,host,type,kind,title,inside,state,reason,icon,read_at,note,note_level,sample,version_id';
+// The main picture of each page, for the screens. A version never changes, so each one is only looked up once.
+const faces = new Map<string, string | null>();
+const face = (v: string | null | undefined): string | null => {
+  if (!v) return null;
+  let x = faces.get(v);
+  if (x === undefined) {
+    if (faces.size > 5000) faces.clear();
+    x = (one("SELECT json_extract(data,'$.image') i FROM versions WHERE id=?", v)?.i as string | null) ?? null;
+    faces.set(v, x);
+  }
+  return x;
+};
+const pageRow = (p: Row) => ({ ...p, image: face(p.version_id), words: p.reason ? WORDS[p.reason as keyof typeof WORDS] : null });
 app.get('/side', (c) => {
   const b = budget();
   return c.json({
@@ -222,6 +234,8 @@ type Item = {
   share?: number;
   kind?: string;
   url?: string;
+  image?: string | null;
+  version?: string | null;
 };
 /** One list of everything someone did lately, whatever it was. */
 const recent = (n: number): Item[] => {
@@ -239,6 +253,8 @@ const recent = (n: number): Item[] => {
     host: p.host,
     kind: p.kind,
     url: p.url,
+    image: face(p.version_id),
+    version: p.version_id,
     ...(p.state === 'failed'
       ? { level: 'bad' as const, note: WORDS[p.reason as keyof typeof WORDS]?.title }
       : p.note_level === 'change'
@@ -307,7 +323,34 @@ const recent = (n: number): Item[] => {
 };
 app.get('/home', async (c) => {
   const items = recent(Number(c.req.query('n') ?? 9));
-  return c.json({ items, samples: SAMPLES, credits: { monthly: budget().monthly, page: CREDITS.page }, browser: await driver.ready() });
+  const x = one(
+    'SELECT c.id,c.at,c.title,c.seen,c.detail,c.after_id,p.title page,p.host,p.icon,p.kind FROM changes c JOIN pages p ON p.id=c.page_id WHERE c.at>? ORDER BY c.at DESC LIMIT 1',
+    now() - 14 * 86_400_000,
+  );
+  const a = answers().find((y: any) => y.state === 'done' && y.answer) as any;
+  const j = one(
+    "SELECT id,title,type,done-failed ok,finished at FROM jobs WHERE type='site' AND parent IS NULL AND state='done' ORDER BY finished DESC LIMIT 1",
+  );
+  return c.json({
+    items,
+    latest: {
+      change: x && { ...x, detail: json<any[]>(x.detail, []).slice(0, 1), image: face(x.after_id) },
+      answer: a && { id: a.id, question: a.question, answer: a.answer, read: a.read },
+      site: j && {
+        ...j,
+        images: all(
+          "SELECT p.version_id v FROM job_items i JOIN pages p ON p.id=i.page_id WHERE i.job_id=? AND i.state='done' ORDER BY p.kind!='product', i.id LIMIT 40",
+          j.id,
+        )
+          .map((y) => face(y.v))
+          .filter((y, n, l) => y && l.indexOf(y) === n)
+          .slice(0, 8),
+      },
+    },
+    samples: SAMPLES,
+    credits: { monthly: budget().monthly, page: CREDITS.page },
+    browser: await driver.ready(),
+  });
 });
 const shown = new Map<string, string>();
 app.get('/preview', async (c) => {
@@ -332,7 +375,7 @@ app.get('/pages/:id/sheet/:n', async (c) => {
 app.get('/find', (c) => {
   const q = (c.req.query('q') ?? '').trim();
   if (!q)
-    return c.json({ pages: all(`SELECT ${page_} FROM pages WHERE hidden=0 ORDER BY read_at DESC LIMIT 6`), passages: [], others: [] });
+    return c.json({ pages: all(`SELECT ${page_} FROM pages WHERE hidden=0 ORDER BY read_at DESC LIMIT 6`).map(pageRow), passages: [], others: [] });
   const like = `%${q.replace(/[%_]/g, '')}%`;
   return c.json({
     pages: all(
@@ -340,7 +383,7 @@ app.get('/find', (c) => {
       like,
       like,
       Number(c.req.query('n') ?? 6),
-    ),
+    ).map(pageRow),
     passages: pages.findPassages(q, { count: Number(c.req.query('n') ?? 6) * 2 }),
     others: [
       ...all('SELECT id,name title,color FROM collections WHERE name LIKE ? LIMIT 4', like).map((x) => ({ ...x, type: 'collection' })),
@@ -758,7 +801,7 @@ app.get('/jobs/:id', (c) => {
   const state = c.req.query('state');
   return c.json({
     job: { ...j, words: j.why && j.why in WORDS ? WORDS[j.why as keyof typeof WORDS] : null },
-    items: jobs.items(j.id, { state: state || undefined, limit: 300 }),
+    items: jobs.items(j.id, { state: state || undefined, limit: 300 }).map((i: Row) => ({ ...i, image: face(i.version_id) })),
     kinds: all(
       "SELECT p.kind, COUNT(*) n FROM job_items i JOIN pages p ON p.id=i.page_id WHERE i.job_id=? AND i.state='done' GROUP BY p.kind ORDER BY n DESC",
       j.id,
@@ -999,10 +1042,10 @@ app.get('/brands/:id/export', async (c) => {
 // ---- watching
 app.get('/watching', (c) =>
   c.json({
-    watches: watch.watches(),
+    watches: watch.watches().map((w: any) => ({ ...w, image: face(one('SELECT version_id v FROM pages WHERE id=?', w.page_id)?.v) })),
     changes: all(
-      'SELECT c.id,c.at,c.title,c.seen,c.page_id,c.detail,p.title page,p.icon,p.host,p.kind FROM changes c JOIN pages p ON p.id=c.page_id ORDER BY c.at DESC LIMIT 100',
-    ).map((x) => ({ ...x, detail: json<any[]>(x.detail, []).slice(0, 4) })),
+      'SELECT c.id,c.at,c.title,c.seen,c.page_id,c.detail,c.after_id,p.title page,p.icon,p.host,p.kind FROM changes c JOIN pages p ON p.id=c.page_id ORDER BY c.at DESC LIMIT 100',
+    ).map((x) => ({ ...x, image: face(x.after_id), detail: json<any[]>(x.detail, []).slice(0, 4) })),
     // Everything else worth knowing: work that finished or failed, automations with something new, limits.
     news: all("SELECT id,at,kind,title,body,link,seen FROM notices WHERE link NOT LIKE '/watching/changes/%' ORDER BY at DESC LIMIT 60"),
     every: watch.EVERY,
@@ -1047,6 +1090,7 @@ app.get('/watching/:id', (c) => {
   const d = pages.dataOf(w.base_version);
   return c.json({
     ...watch.watchRow(w),
+    image: d?.image ?? null,
     changes: all('SELECT id,at,title,detail FROM changes WHERE watch_id=? ORDER BY at DESC LIMIT 60', w.id).map((x) => ({
       ...x,
       detail: json(x.detail, []),
@@ -1101,6 +1145,7 @@ app.get('/changes/:id', (c) => {
   return c.json({
     ...x,
     detail: json(x.detail, []),
+    image: B?.image ?? A?.image ?? null,
     before: A && { id: x.before_id, ...t(x.before_id) },
     after: B && { id: x.after_id, ...t(x.after_id) },
     prices: x.kind === 'product' ? pages.prices(x.page_id) : [],
@@ -1194,6 +1239,19 @@ app.get('/runs/:id/export', (c) => {
 
 // ---- collections
 const COLORS = ['#D0573A', '#5B7FA6', '#C39A3B', '#7C828C', '#5E8C61', '#8E6BA8', '#B0647A', '#4A8F97'];
+app.get('/collections', (c) =>
+  c.json(
+    all(
+      'SELECT c.id,c.name,c.color,COUNT(i.page_id) n FROM collections c LEFT JOIN collection_items i ON i.collection_id=c.id GROUP BY c.id ORDER BY c.created',
+    ).map((x) => ({
+      ...x,
+      faces: all(
+        'SELECT p.title,p.host,p.icon,p.version_id FROM collection_items i JOIN pages p ON p.id=i.page_id WHERE i.collection_id=? ORDER BY i.added DESC LIMIT 4',
+        x.id,
+      ).map((p) => ({ title: p.title, host: p.host, icon: p.icon, image: face(p.version_id), version: p.version_id })),
+    })),
+  ),
+);
 app.post('/collections', async (c) => {
   const b = await read(
     c,

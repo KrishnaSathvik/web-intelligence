@@ -1,10 +1,26 @@
 // The parts every screen is built from.
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode, type CSSProperties } from 'react';
-import { Check, ChevronDown, ChevronRight, Copy, X, CircleAlert, FileText, type LucideIcon } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  CircleAlert,
+  Copy,
+  FileText,
+  Gauge,
+  Globe,
+  Hand,
+  KeyRound,
+  Sparkles,
+  Unplug,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { copyText, go, picture, troubleOf, type Problem } from './lib.ts';
 
-export const Icon = ({ i: I, s = 16, c }: { i: LucideIcon; s?: number; c?: string }) => (
-  <I size={s} strokeWidth={s > 18 ? 1.6 : 1.75} className={`ic ${c ?? ''}`} aria-hidden />
+export const Icon = ({ i: I, s = 18, c }: { i: LucideIcon; s?: number; c?: string }) => (
+  <I size={s} strokeWidth={s > 22 ? 1.4 : 1.6} className={`ic ${c ?? ''}`} aria-hidden />
 );
 type BtnProps = {
   children?: ReactNode;
@@ -43,7 +59,14 @@ export const Btn = ({
     <>
       {wait ? <span className="spin" /> : i && <Icon i={i} />}
       {children && <span>{children}</span>}
-      {after && <Icon i={after} />}
+      {after &&
+        (kind === 'main' && after === ArrowRight ? (
+          <i className="go">
+            <Icon i={after} s={22} />
+          </i>
+        ) : (
+          <Icon i={after} />
+        ))}
     </>
   );
   if (href)
@@ -105,10 +128,11 @@ export const Btn = ({
     </button>
   );
 };
-export const A = ({ to, children, className }: { to: string; children: ReactNode; className?: string }) => (
+export const A = ({ to, children, className, label }: { to: string; children: ReactNode; className?: string; label?: string }) => (
   <a
     href={to}
     className={className}
+    aria-label={label}
     onClick={(e) => {
       if (e.metaKey || e.ctrlKey) return;
       e.preventDefault();
@@ -145,7 +169,7 @@ export const Card = ({
   </section>
 );
 
-const COLORS = ['#34383F', '#C24A2B', '#2F6B5E', '#B4892B', '#5B616B', '#7A2230', '#6A5A8C', '#8A6B3E', '#3F6A8A', '#4F7A4A'];
+const COLORS = ['#34383F', '#C24A2B', '#2F6B5E', '#B4892B', '#5B616B', '#7A2230', '#0C6F70', '#8A6B3E', '#3F6A8A', '#4F7A4A'];
 const KNOWN: Record<string, string> = {
   'brightdesk.example': '#34383F',
   'ostrahome.example': '#C24A2B',
@@ -153,7 +177,7 @@ const KNOWN: Record<string, string> = {
   'lapalmakitchen.example': '#B4892B',
   'quillkit.example': '#5B616B',
   'dailyharbor.example': '#7A2230',
-  'tallyroom.example': '#6A5A8C',
+  'tallyroom.example': '#0C6F70',
   'fieldnest.example': '#8A6B3E',
 };
 export const Fav = ({ host = '', icon, s = 24 }: { host?: string; icon?: string | null; s?: number }) => {
@@ -174,9 +198,41 @@ export const Fav = ({ host = '', icon, s = 24 }: { host?: string; icon?: string 
     </span>
   );
 };
+/** The page's own picture, or its icon on a quiet square when it has none. */
+export const Thumb = ({
+  image,
+  host,
+  icon,
+  s = 52,
+  i,
+}: {
+  image?: string | null;
+  host?: string;
+  icon?: string | null;
+  s?: number;
+  i?: LucideIcon;
+}) => {
+  const [bad, set] = useState(false);
+  useEffect(() => set(false), [image]);
+  const r = Math.round(s * 0.27);
+  if (image && !bad)
+    return (
+      <span className="thumb" style={{ width: s, height: s, borderRadius: r }}>
+        <img className="big" src={picture(image)} alt="" loading="lazy" onError={() => set(true)} />
+      </span>
+    );
+  if (i) return <Tile i={i} s={s} />;
+  return icon ? (
+    <span className="thumb" style={{ width: s, height: s, borderRadius: r, display: 'grid', placeItems: 'center' }}>
+      <Fav host={host} icon={icon} s={Math.round(s * 0.62)} />
+    </span>
+  ) : (
+    <Fav host={host} s={s} />
+  );
+};
 export const Tile = ({ i, s = 24 }: { i: LucideIcon; s?: number }) => (
   <span className="tile" style={{ width: s, height: s, borderRadius: s * 0.28 }}>
-    <Icon i={i} s={s * 0.58} />
+    <Icon i={i} s={Math.round(s < 34 ? s * 0.58 : s * 0.42)} />
   </span>
 );
 export const Dot = ({ level, children }: { level: 'change' | 'bad'; children: ReactNode }) => (
@@ -205,7 +261,7 @@ export const Tabs = ({
   right,
   label = 'Views',
 }: {
-  list: { id: string; name: string; i?: LucideIcon; n?: number }[];
+  list: { id: string; name: string; i?: LucideIcon; n?: number; fresh?: boolean }[];
   on: string;
   set: (id: string) => void;
   right?: ReactNode;
@@ -217,7 +273,7 @@ export const Tabs = ({
         <button key={t.id} role="tab" type="button" aria-selected={t.id === on} onClick={() => set(t.id)}>
           {t.i && <Icon i={t.i} />}
           {t.name}
-          {t.n ? <em>{t.n}</em> : null}
+          {t.n ? <em className={t.fresh ? 'new' : ''}>{t.n}</em> : null}
         </button>
       ))}
     </div>
@@ -514,7 +570,7 @@ export const CopyBtn = ({ text, label = 'Copy', kind = 'plain' }: { text: string
         }
       }}
     >
-      <Icon i={ok ? Check : Copy} s={15} />
+      <Icon i={ok ? Check : Copy} s={17} />
     </button>
   );
 };
@@ -527,19 +583,56 @@ export const Wait = ({ rows = 6, tall }: { rows?: number; tall?: boolean }) => (
     ))}
   </div>
 );
+/** Three rings of dots around one sign. A gap in the rings means something is in the way. */
+export const Halo = ({ i, kind = '' }: { i: LucideIcon; kind?: '' | 'no' | 'full' | 'live' }) => (
+  <div className={`halo ${kind}`} aria-hidden>
+    <svg viewBox="0 0 220 220">
+      {[0, 1, 2].flatMap((r) =>
+        Array.from({ length: 36 }, (_, k) => {
+          const t = ((k + r * 0.5) / 36) * Math.PI * 2,
+            d = 60 + r * 17;
+          const gap = kind === 'no' && Math.cos(t) > 0.62;
+          const near = kind === 'no' && !gap && Math.cos(t) > 0.36;
+          const lit = kind === 'full' || near || (kind === 'live' && k < 12);
+          return gap ? null : (
+            <circle
+              key={`${r}-${k}`}
+              cx={110 + Math.cos(t) * d}
+              cy={110 + Math.sin(t) * d}
+              r={[2.6, 2, 1.4][r]}
+              fill={lit ? 'var(--coral)' : r ? 'var(--lagoon)' : 'var(--ink)'}
+              opacity={[1, 0.7, 0.45][r]}
+            />
+          );
+        }),
+      )}
+    </svg>
+    <span>
+      <Icon i={i} s={30} />
+    </span>
+  </div>
+);
 export const Empty = ({ i, title, children, action }: { i: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) => (
   <div className="empty">
-    <Tile i={i} s={44} />
+    <Halo i={i} />
     <h2>{title}</h2>
     {children && <p className="m">{children}</p>}
     {action && <div className="acts">{action}</div>}
   </div>
 );
+const SIGN: Record<string, LucideIcon> = {
+  offline: Unplug,
+  over_limit: Gauge,
+  needs_ai: Sparkles,
+  needs_search: Globe,
+  refused: Hand,
+  robots: Hand,
+  bot_check: Hand,
+  sign_in: KeyRound,
+};
 export const Sorry = ({ p, retry, children }: { p: Problem; retry?: () => unknown; children?: ReactNode }) => (
   <div className="empty" role="alert">
-    <span className="tile bad" style={{ width: 44, height: 44, borderRadius: 12 }}>
-      <Icon i={CircleAlert} s={24} />
-    </span>
+    <Halo i={SIGN[p.reason] ?? CircleAlert} kind={p.reason === 'over_limit' ? 'full' : /^needs_/.test(p.reason) ? '' : 'no'} />
     <h2>{p.title}</h2>
     <p className="m">{p.body}</p>
     <div className="acts">

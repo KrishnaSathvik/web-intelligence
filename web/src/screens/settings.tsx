@@ -1,24 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import {
-  Activity,
-  Copy,
-  Download,
-  HardDrive,
-  HeartPulse,
-  Lock,
-  Monitor,
-  Moon,
-  Plus,
-  RefreshCw,
-  Sparkles,
-  Sun,
-  Trash2,
-  User,
-  Users,
-} from 'lucide-react';
-import { ago, api, changed, copyText, go, many, num, post, size, took, troubleOf, useData, when, type Problem, mid } from '../lib.ts';
-import { Btn, Card, Code, Dialog, Dot, Empty, Field, Icon, Pick, say, Seg, Sorry, sure, Switch, Tabs, useMe, Wait, Wrong } from '../ui.tsx';
-import { Screen } from '../shell.tsx';
+import { Copy, Download, HeartPulse, Lock, Monitor, Moon, Plus, Sparkles, Sun, Trash2, User, Users } from 'lucide-react';
+import { ago, api, changed, copyText, go, many, post, size, took, troubleOf, useData, when, type Problem, mid } from '../lib.ts';
+import { Btn, Card, Code, Dialog, Dot, Empty, Field, Pick, say, Seg, Sorry, sure, Switch, Tabs, useMe, Wait, Wrong } from '../ui.tsx';
+import { Screen, setLook } from '../shell.tsx';
 
 const TABS = [
   { id: 'general', name: 'You', i: User },
@@ -27,17 +11,35 @@ const TABS = [
   { id: 'privacy', name: 'Privacy', i: Lock },
   { id: 'health', name: 'Health', i: HeartPulse },
 ];
+const SOFT: Record<string, string> = {
+  general: 'for you',
+  services: 'for AI and search',
+  people: 'and who can open this',
+  privacy: 'for what we keep',
+  health: 'and how it’s running',
+};
 export const SettingsFrame = ({ on, children, acts }: { on: string; children: ReactNode; acts?: ReactNode }) => (
-  <Screen title="Settings" acts={acts}>
-    <div className="wrap mid">
-      <Tabs list={TABS} on={on} set={(t) => go(t === 'general' ? '/settings' : `/settings/${t}`)} />
-      <div className="stack" style={{ paddingTop: 24, gap: 20, maxWidth: 720 }}>
-        {children}
+  <Screen
+    as="loose"
+    title="Settings"
+    soft={SOFT[on]}
+    most="xl"
+    acts={acts}
+    under={
+      <div style={{ marginTop: 26 }}>
+        <Tabs list={TABS} on={on} set={(t) => go(t === 'general' ? '/settings' : `/settings/${t}`)} />
       </div>
-    </div>
+    }
+  >
+    <div className="settings">{children}</div>
   </Screen>
 );
 const Frame = SettingsFrame;
+const Empty_ = (p: Parameters<typeof Empty>[0]) => (
+  <Card>
+    <Empty {...p} />
+  </Card>
+);
 const Line = ({ title, about, children }: { title: string; about?: ReactNode; children: ReactNode }) => (
   <div className="between setrow">
     <div style={{ maxWidth: 480 }}>
@@ -47,22 +49,17 @@ const Line = ({ title, about, children }: { title: string; about?: ReactNode; ch
     <div style={{ flex: 'none' }}>{children}</div>
   </div>
 );
-export const setTheme = (t: string) => {
-  if (t === 'system') {
-    delete document.documentElement.dataset.theme;
-    localStorage.removeItem('theme');
-  } else {
-    document.documentElement.dataset.theme = t;
-    localStorage.setItem('theme', t);
-  }
-  window.dispatchEvent(new Event('theme'));
-};
 
 export const General = () => {
   const me = useMe();
   const [n, set] = useState(me.user?.name ?? '');
   const [theme, look] = useState(() => localStorage.getItem('theme') ?? 'system');
   const [pw, open] = useState(false);
+  useEffect(() => {
+    const f = () => look(localStorage.getItem('theme') ?? 'system');
+    window.addEventListener('theme', f);
+    return () => window.removeEventListener('theme', f);
+  }, []);
   const { data: s } = useData('/settings');
   const own = me.user?.role === 'owner';
   return (
@@ -102,7 +99,7 @@ export const General = () => {
             on={theme}
             set={(t) => {
               look(t);
-              setTheme(t);
+              setLook(t as 'light');
             }}
           />
         </Line>
@@ -240,22 +237,26 @@ export const People = () => {
   if (problem)
     return (
       <Frame on="people">
-        <Sorry p={problem} />
+        <Card>
+          <Sorry p={problem} />
+        </Card>
       </Frame>
     );
   if (!d)
     return (
       <Frame on="people">
-        <Wait tall />
+        <Card>
+          <Wait tall />
+        </Card>
       </Frame>
     );
   if (!d.locked)
     return (
       <Frame on="people">
-        <Empty i={Users} title="Just you, for now">
+        <Empty_ i={Users} title="Just you, for now">
           The app runs on this computer, so nobody else can open it. To share it with others, put it on a server. The steps are in the
           README that came with it.
-        </Empty>
+        </Empty_>
       </Frame>
     );
   const roles = Object.entries<any>(d.roles).map(([id, r]) => ({ id, name: r.name }));
@@ -275,9 +276,9 @@ export const People = () => {
           <div
             key={p.id}
             className="row"
-            style={{ padding: '14px 18px', borderBottom: i < d.people.length - 1 ? '1px solid var(--line)' : 0, gap: 14 }}
+            style={{ padding: '16px 24px', borderBottom: i < d.people.length - 1 ? '1px solid var(--line)' : 0, gap: 16, flexWrap: 'wrap' }}
           >
-            <span className="face" style={{ width: 32, height: 32, lineHeight: '32px', borderRadius: 16 }}>
+            <span className="tile" style={{ width: 48, height: 48, borderRadius: '50%', fontSize: 18 }}>
               {p.name.slice(0, 1).toUpperCase()}
             </span>
             <div className="grow">
@@ -331,7 +332,7 @@ export const People = () => {
       {d.invites.length > 0 && (
         <Card title="Waiting to join" pad={false} className="padhead">
           {d.invites.map((v: any) => (
-            <div key={v.id} className="row" style={{ padding: '10px 18px', borderTop: '1px solid var(--line)' }}>
+            <div key={v.id} className="row" style={{ padding: '14px 28px', borderTop: '1px solid var(--line)' }}>
               <span className="grow">
                 {v.note || 'Someone'}{' '}
                 <span className="m s">
@@ -455,7 +456,7 @@ const Log = () => {
   return l && l.length ? (
     <Card title="Who did what" pad={false} className="padhead">
       {l.slice(0, 12).map((x) => (
-        <div key={x.id} className="between" style={{ padding: '9px 20px', borderTop: '1px solid var(--line)' }}>
+        <div key={x.id} className="between" style={{ padding: '13px 28px', borderTop: '1px solid var(--line)' }}>
           <span>
             {x.what} <span className="m s">{x.who}</span>
           </span>
@@ -474,13 +475,15 @@ export const Privacy = () => {
   if (me.user?.role !== 'owner')
     return (
       <Frame on="privacy">
-        <Empty i={Lock} title="Only the owner can see this" />
+        <Empty_ i={Lock} title="Only the owner can see this" />
       </Frame>
     );
   if (!s)
     return (
       <Frame on="privacy">
-        <Wait tall />
+        <Card>
+          <Wait tall />
+        </Card>
       </Frame>
     );
   const put = async (b: any) => {
@@ -596,13 +599,17 @@ export const Health = () => {
   if (problem)
     return (
       <Frame on="health">
-        <Sorry p={problem} retry={reload} />
+        <Card>
+          <Sorry p={problem} retry={reload} />
+        </Card>
       </Frame>
     );
   if (!d)
     return (
       <Frame on="health">
-        <Wait tall />
+        <Card>
+          <Wait tall />
+        </Card>
       </Frame>
     );
   const wrong = [

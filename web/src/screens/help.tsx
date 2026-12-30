@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Bell, ChevronDown, ChevronRight, FileText, Folder, Layers, MessageCircle, Palette, Plug, Search, Workflow } from 'lucide-react';
-import { A, Card, Icon, useMe } from '../ui.tsx';
+import { Bell, ChevronDown, ChevronRight, FileText, Layers, MessageCircle, Palette, Plug, Search, Workflow } from 'lucide-react';
+import { A, Icon, useMe } from '../ui.tsx';
 import { Screen } from '../shell.tsx';
 
 const DO = [
@@ -29,7 +29,7 @@ const QA: [string, string][] = [
   ],
   [
     'Is it a copy, or the page as it is now?',
-    'The page on the left is a copy from when we read it. The time is shown above it. Press the round arrows to read it again.',
+    'The page on the left is a copy from when we read it. The time is under its name. Press the round arrows above it to read it again.',
   ],
   [
     'Where did this detail come from?',
@@ -48,48 +48,45 @@ export const Help = () => {
   const me = useMe();
   const [open, set] = useState<number | null>(0);
   return (
-    <Screen title="Help">
-      <div className="wrap mid">
-        <h2 className="title">What do you want to do?</h2>
-        <div className="cols half" style={{ gap: 12, margin: '18px 0 34px' }}>
+    <Screen title="What do you want" soft="to do?" label="Help" most="xl">
+      <div>
+        <div className="cols c4" style={{ gap: 12, margin: '0 0 56px' }}>
           {DO.map((x) => (
             <A key={x.t} to={x.to} className="card pad">
-              <span className="row" style={{ alignItems: 'flex-start', gap: 14 }}>
-                <Icon i={x.i} s={20} c="m" />
-                <span>
-                  <b className="b">{x.t}</b>
-                  <span className="m" style={{ display: 'block' }}>
-                    {x.b}
-                  </span>
-                </span>
+              <span style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 150 }}>
+                <Icon i={x.i} s={28} />
+                <span style={{ fontSize: 22, letterSpacing: '-.04em', lineHeight: 1.1, margin: 'auto 0 8px', paddingTop: 26 }}>{x.t}</span>
+                <span className="m s">{x.b}</span>
               </span>
             </A>
           ))}
         </div>
-        <h2 className="sec" style={{ marginBottom: 10 }}>
-          Questions people ask
+        <h2 className="md" style={{ marginBottom: 18 }}>
+          Questions <em>people ask</em>
         </h2>
-        <Card pad={false}>
+        <div style={{ maxWidth: 900 }}>
           {QA.map(([q, a], i) => (
-            <div key={q} style={{ borderBottom: i < QA.length - 1 ? '1px solid var(--line)' : 0 }}>
+            <div key={q} style={{ borderTop: '1px solid var(--line)' }}>
               <button
                 type="button"
                 className="row"
-                style={{ width: '100%', padding: '14px 18px' }}
+                style={{ width: '100%', padding: '18px 0' }}
                 aria-expanded={open === i}
                 onClick={() => set(open === i ? null : i)}
               >
-                <b className="b grow">{q}</b>
+                <span className="grow" style={{ fontSize: 20, letterSpacing: '-.03em' }}>
+                  {q}
+                </span>
                 <Icon i={open === i ? ChevronDown : ChevronRight} c="m" />
               </button>
               {open === i && (
-                <p className="m" style={{ padding: '0 18px 16px', maxWidth: 680 }}>
+                <p className="m" style={{ padding: '0 40px 22px 0', maxWidth: 760, fontSize: 17 }}>
                   {a}
                 </p>
               )}
             </div>
           ))}
-        </Card>
+        </div>
         <p className="m s" style={{ marginTop: 20 }}>
           Press Command K or Control K anywhere in {me.app} to find something.
         </p>
@@ -97,4 +94,3 @@ export const Help = () => {
     </Screen>
   );
 };
-void Folder;

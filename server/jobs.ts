@@ -165,7 +165,7 @@ export const job = (id: string) => {
 };
 export const items = (id: string, o: { state?: string; limit?: number; offset?: number } = {}) =>
   all(
-    `SELECT i.id, i.url, i.depth, i.state, i.reason, i.page_id, i.tries, p.title, p.inside, p.kind, p.icon FROM job_items i LEFT JOIN pages p ON p.id=i.page_id WHERE i.job_id=? ${o.state ? 'AND i.state=?' : ''} ORDER BY CASE i.state WHEN 'working' THEN 0 WHEN 'waiting' THEN 2 ELSE 1 END, i.id LIMIT ? OFFSET ?`,
+    `SELECT i.id, i.url, i.depth, i.state, i.reason, i.page_id, i.tries, p.title, p.inside, p.kind, p.icon, p.version_id FROM job_items i LEFT JOIN pages p ON p.id=i.page_id WHERE i.job_id=? ${o.state ? 'AND i.state=?' : ''} ORDER BY CASE i.state WHEN 'working' THEN 0 WHEN 'waiting' THEN 2 ELSE 1 END, i.id LIMIT ? OFFSET ?`,
     ...(o.state ? [id, o.state] : [id]),
     o.limit ?? 200,
     o.offset ?? 0,

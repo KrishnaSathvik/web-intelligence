@@ -7,10 +7,8 @@ import {
   Check,
   Download,
   ListChecks,
-  MousePointerClick,
   Network,
   Plus,
-  Receipt,
   RefreshCw,
   Save,
   Search,
@@ -18,31 +16,10 @@ import {
   Trash2,
   X,
   Crosshair,
-  History,
 } from 'lucide-react';
-import {
-  ago,
-  api,
-  changed,
-  copyText,
-  get,
-  go,
-  host,
-  many,
-  num,
-  post,
-  setQuery,
-  size,
-  took,
-  troubleOf,
-  useData,
-  useQuery,
-  when,
-  type Problem,
-  mid,
-} from '../lib.ts';
-import { Btn, Card, Code, Dialog, Empty, Fav, Field, Icon, Menu, Pick, say, Seg, Sorry, Tabs, Tick, useMe, Wait, Wrong } from '../ui.tsx';
-import { Screen, sideNow } from '../shell.tsx';
+import { ago, changed, copyText, go, host, many, picture, post, size, took, troubleOf, useData, when, type Problem, mid } from '../lib.ts';
+import { Btn, Card, Code, Dialog, Empty, Field, Icon, Menu, Pick, say, Seg, Sorry, Tick, useMe, Wait, Wrong } from '../ui.tsx';
+import { Head, Screen, sideNow } from '../shell.tsx';
 import { Frame } from '../frame.tsx';
 
 export const TYPES = [
@@ -135,116 +112,115 @@ export const PickFields = ({ id }: { id: string }) => {
       ? [Object.keys(r.rows[0] ?? {}), ...r.rows.map((x: any) => Object.values(x).map(pretty))]
       : (r?.picked ?? []).map((x: any) => [x.name, x.shown]);
   return (
-    <Screen
-      path={back(d)}
-      title="Pick your own details"
-      icon={undefined}
-      acts={
-        <>
-          <Menu
-            label="Saved sets"
-            i={Save}
-            list={[
-              ...(s?.templates ?? []).map((t: any) => ({
-                name: t.name,
-                about: t.fields
-                  .map((x: F) => x.name)
-                  .slice(0, 4)
-                  .join(', '),
-                do: () => set(t.fields),
-              })),
-              { name: 'Save this set', i: Plus, about: 'Use it on other pages', do: () => setSave(true) },
-              { name: 'Start from the suggestions', i: RefreshCw, do: () => set(s.suggested.slice(0, 12)) },
-              { name: 'Paste a JSON Schema', i: Download, about: 'If you already have one', do: () => setPaste(true) },
-            ]}
-          >
-            Saved sets
-          </Menu>
-          <Btn
-            i={ListChecks}
-            onClick={() => {
-              sessionStorage.setItem('fields', JSON.stringify(f));
-              go(`/bulk?fields=1`);
-            }}
-          >
-            Use on many links
-          </Btn>
-          <Btn
-            kind="main"
-            onClick={async () => {
-              await copyText(
-                table()
-                  .map((x: any[]) => x.join('\t'))
-                  .join('\n'),
-              );
-              say('Copied. Paste it into a spreadsheet');
-            }}
-            disabled={!r}
-          >
-            Copy result
-          </Btn>
-        </>
-      }
-    >
+    <Screen as="bare" title="Pick your own details">
       <div className="two">
-        <Card pad={false} className="pane look">
-          <div className="top">
-            <span className="cut grow">{d && host(d.page.url)}</span>
-            {aim !== null ? (
-              <span className="row s">
-                <Icon i={Crosshair} s={14} c="link" />
-                <b className="b">Click “{f?.[aim]?.name || 'it'}” on the page</b>
-                <Btn small i={X} label="Stop choosing" onClick={() => take(null)} />
-              </span>
-            ) : (
-              <span className="m s">Point at a detail to see where it is</span>
-            )}
-          </div>
-          <div className="in">
-            {d?.version?.copy ? (
-              <Frame
-                src={`/api/copies/${d.version.id}`}
-                mark={mark}
-                onPick={
-                  aim !== null
-                    ? async (el, text) => {
-                        const w = await post(`/pages/${id}/where`, { el });
-                        if (w.where) {
-                          edit(aim, { where: w.where, ...(f![aim].name ? {} : { name: text.slice(0, 24) }) });
-                          light(el);
-                          say('Got it');
+        <div className="stage pick">
+          {d?.data?.image && <img className="blur" src={picture(d.data.image)} alt="" />}
+          <div className="window">
+            <div className="addr">
+              <span className="cut grow">{d && host(d.page.url)}</span>
+              {aim !== null ? (
+                <span className="row s">
+                  <Icon i={Crosshair} s={17} />
+                  <b className="b">Click “{f?.[aim]?.name || 'it'}” on the page</b>
+                  <Btn small i={X} label="Stop choosing" onClick={() => take(null)} />
+                </span>
+              ) : (
+                <span className="m s">Point at a detail to see where it is</span>
+              )}
+            </div>
+            <div className="in">
+              {d?.version?.copy ? (
+                <Frame
+                  src={`/api/copies/${d.version.id}`}
+                  mark={mark}
+                  onPick={
+                    aim !== null
+                      ? async (el, text) => {
+                          const w = await post(`/pages/${id}/where`, { el });
+                          if (w.where) {
+                            edit(aim, { where: w.where, ...(f![aim].name ? {} : { name: text.slice(0, 24) }) });
+                            light(el);
+                            say('Got it');
+                          }
+                          take(null);
                         }
-                        take(null);
-                      }
-                    : undefined
-                }
-              />
-            ) : (
-              <Wait />
-            )}
-          </div>
-        </Card>
-        <Card pad={false} className="pane">
-          <div className="top between" style={{ height: 52, padding: '0 18px' }}>
-            <b className="b">What do you want from this page?</b>
-            <span className="m s">{r?.rows ? many(r.rows.length, 'row') : r ? `${found} of ${r.picked.length} found` : ''}</span>
-          </div>
-          <div className="in">
-            {!f ? (
-              <div className="blk">
+                      : undefined
+                  }
+                />
+              ) : (
                 <Wait />
-              </div>
+              )}
+            </div>
+          </div>
+        </div>
+        <div className="panel pane">
+          <Head
+            path={back(d)}
+            title="Pick your own"
+            soft="details"
+            most="md"
+            under={
+              <p className="m s" style={{ marginTop: 10 }}>
+                {r?.rows ? many(r.rows.length, 'row') : r ? `${found} of ${r.picked.length} found` : 'What do you want from this page?'}
+              </p>
+            }
+            acts={
+              <>
+                <Menu
+                  label="Saved sets"
+                  i={Save}
+                  list={[
+                    ...(s?.templates ?? []).map((t: any) => ({
+                      name: t.name,
+                      about: t.fields
+                        .map((x: F) => x.name)
+                        .slice(0, 4)
+                        .join(', '),
+                      do: () => set(t.fields),
+                    })),
+                    { name: 'Save this set', i: Plus, about: 'Use it on other pages', do: () => setSave(true) },
+                    { name: 'Start from the suggestions', i: RefreshCw, do: () => set(s.suggested.slice(0, 12)) },
+                    { name: 'Paste a JSON Schema', i: Download, about: 'If you already have one', do: () => setPaste(true) },
+                  ]}
+                >
+                  Saved sets
+                </Menu>
+                <Btn
+                  i={ListChecks}
+                  onClick={() => {
+                    sessionStorage.setItem('fields', JSON.stringify(f));
+                    go(`/bulk?fields=1`);
+                  }}
+                >
+                  Use on many links
+                </Btn>
+                <Btn
+                  kind="main"
+                  onClick={async () => {
+                    await copyText(
+                      table()
+                        .map((x: any[]) => x.join('\t'))
+                        .join('\n'),
+                    );
+                    say('Copied. Paste it into a spreadsheet');
+                  }}
+                  disabled={!r}
+                >
+                  Copy result
+                </Btn>
+              </>
+            }
+          />
+          <div>
+            {!f ? (
+              <Wait tall />
             ) : (
               <>
                 {f.map((x, i) => {
                   const p = by.get(x.name);
                   return (
-                    <div
-                      key={i}
-                      className="blk"
-                      style={{ padding: '12px 10px 12px 18px' }}
-                      onMouseEnter={() => p?.source?.el && light(p.source.el)}
-                    >
+                    <div key={i} className="blk" style={{ padding: '14px 0' }} onMouseEnter={() => p?.source?.el && light(p.source.el)}>
                       <div className="row">
                         <input
                           className="input grow"
@@ -260,7 +236,7 @@ export const PickFields = ({ id }: { id: string }) => {
                         <Btn small i={Crosshair} label="Show us where it is" onClick={() => take(i)} />
                         <Btn small i={Trash2} label="Remove" onClick={() => set((l) => l!.filter((_, j) => j !== i))} />
                       </div>
-                      <div className="row s" style={{ marginTop: 7, minHeight: 20 }}>
+                      <div className="row" style={{ marginTop: 9, minHeight: 24, paddingLeft: 18 }}>
                         {!p ? null : p.sure === 'missing' ? (
                           <span className="m">{p.problem ?? 'Not on this page'}</span>
                         ) : (
@@ -300,11 +276,11 @@ export const PickFields = ({ id }: { id: string }) => {
                   </Tick>
                 </div>
                 {!hasAi && (
-                  <p className="m s" style={{ padding: '0 18px 14px' }}>
+                  <p className="m s" style={{ padding: '0 0 14px' }}>
                     Looking with AI needs a model you connect. Everything else works without one.
                   </p>
                 )}
-                <div style={{ padding: '0 18px' }}>
+                <div>
                   <Wrong p={bad} />
                 </div>
                 {r?.rows && (
@@ -332,7 +308,7 @@ export const PickFields = ({ id }: { id: string }) => {
               </>
             )}
           </div>
-        </Card>
+        </div>
       </div>
       {saveAs && (
         <SaveSet
@@ -411,7 +387,7 @@ const PasteSchema = ({ close, use }: { close: () => void; use: (f: F[]) => void 
               id={id}
               value={t}
               onChange={(e) => set(e.target.value)}
-              style={{ minHeight: 220, fontFamily: 'Geist Mono Variable, monospace', fontSize: 13 }}
+              style={{ minHeight: 220, fontFamily: 'Geist Mono Variable, monospace', fontSize: 14 }}
               placeholder={'{ "properties": { "price": { "type": "number" } } }'}
             />
           )}
@@ -488,6 +464,7 @@ export const Pictures = ({ id }: { id: string }) => {
     <Screen
       path={back(d)}
       title="Pictures"
+      soft="of the whole page"
       acts={
         <>
           {src && (
@@ -501,7 +478,7 @@ export const Pictures = ({ id }: { id: string }) => {
         </>
       }
     >
-      <div className="wrap">
+      <div>
         {!d || !h ? (
           <Wait tall />
         ) : !h.browser && none ? (
@@ -533,7 +510,7 @@ export const Pictures = ({ id }: { id: string }) => {
                 <img
                   src={`${src}`}
                   alt={`${d.page.title} on a ${on === 'phone' ? 'phone' : 'computer'}`}
-                  style={{ width: on === 'phone' ? 390 : '100%', maxWidth: '100%', border: '1px solid var(--line)', borderRadius: 12 }}
+                  style={{ width: on === 'phone' ? 390 : '100%', maxWidth: '100%', boxShadow: 'var(--float)', borderRadius: 20 }}
                 />
               </div>
             ) : (
@@ -584,7 +561,9 @@ export const StepsScreen = ({ id }: { id: string }) => {
   return (
     <Screen
       path={back(d)}
-      title="Press buttons first"
+      title="Press buttons first,"
+      soft="then read the page"
+      label="Press buttons first"
       acts={
         <>
           <Menu
@@ -614,7 +593,7 @@ export const StepsScreen = ({ id }: { id: string }) => {
         </>
       }
     >
-      <div className="wrap mid">
+      <div style={{ maxWidth: 1040 }}>
         {!d || !h ? (
           <Wait tall />
         ) : (
@@ -765,7 +744,7 @@ export const StepsScreen = ({ id }: { id: string }) => {
                   {log.log.map((x: any, i: number) => (
                     <li key={i}>
                       <span className="n done">
-                        <Icon i={Check} s={13} />
+                        <Icon i={Check} s={16} />
                       </span>
                       <span className="between">
                         <span>{x.what}</span>
@@ -832,19 +811,19 @@ export const Behind = ({ id }: { id: string }) => {
     <Screen
       path={back(d)}
       title="Behind the page"
+      soft="the data it loads by itself"
       acts={
         <Btn kind="main" i={RefreshCw} busy={a.busy} disabled={h && !h.browser} onClick={() => a.run({ network: true })}>
           {n?.items ? 'Look again' : 'Look behind the page'}
         </Btn>
       }
-      fill={!!n?.items?.length}
     >
       {!n || !h ? (
-        <div className="wrap">
+        <div>
           <Wait tall />
         </div>
       ) : !n.items?.length ? (
-        <div className="wrap">
+        <div>
           {!h.browser ? (
             <NeedsBrowser what="Looking behind the page" />
           ) : (
@@ -859,10 +838,11 @@ export const Behind = ({ id }: { id: string }) => {
         </div>
       ) : (
         <div className="two even">
-          <Card pad={false} className="pane">
-            <div className="top" style={{ height: 52 }}>
-              <Icon i={Search} s={14} c="m" />
+          <div className="pane">
+            <div className="find">
+              <Icon i={Search} />
               <input
+                className="input"
                 value={q}
                 onChange={(e) => {
                   find(e.target.value);
@@ -870,8 +850,9 @@ export const Behind = ({ id }: { id: string }) => {
                 }}
                 placeholder="Look for a word inside"
                 aria-label="Look for a word inside"
-                style={{ flex: 1, border: 0, outline: 0, background: 'none', height: 40 }}
               />
+            </div>
+            <div style={{ padding: '14px 4px 8px' }}>
               <Tick
                 on={all}
                 set={(v) => {
@@ -915,15 +896,15 @@ export const Behind = ({ id }: { id: string }) => {
                 ))
               )}
             </div>
-          </Card>
-          <Card pad={false} className="pane">
-            <div className="top" style={{ height: 52 }}>
-              <b className="b cut grow">{x ? name(x.url) : ''}</b>
+          </div>
+          <div className="card pad pane">
+            <div className="between">
+              <h2 className="sec cut">{x ? name(x.url) : ''}</h2>
               {x && <span className="m s nw">{took(x.ms)}</span>}
             </div>
             <div className="in">
               {x && (
-                <div className="blk stack">
+                <div className="stack" style={{ marginTop: 12 }}>
                   <p className="m s" style={{ overflowWrap: 'anywhere' }}>
                     {x.method} {x.url}
                   </p>
@@ -936,7 +917,7 @@ export const Behind = ({ id }: { id: string }) => {
                 </div>
               )}
             </div>
-          </Card>
+          </div>
         </div>
       )}
     </Screen>
@@ -967,6 +948,7 @@ export const PageHistory = ({ id }: { id: string }) => {
     <Screen
       path={back(d)}
       title="History"
+      soft={d ? many(d.versions.length, 'version') : undefined}
       acts={
         many2 && (
           <Btn
@@ -982,7 +964,7 @@ export const PageHistory = ({ id }: { id: string }) => {
         )
       }
     >
-      <div className="wrap mid">
+      <div style={{ maxWidth: 1040 }}>
         {!d ? (
           <Wait tall />
         ) : (
@@ -999,7 +981,7 @@ export const PageHistory = ({ id }: { id: string }) => {
                   <div
                     key={v.id}
                     className={`tr ${many2 ? 'ticks' : ''}`}
-                    style={{ gridTemplateColumns: many2 ? '18px 1fr auto' : '1fr auto' }}
+                    style={{ gridTemplateColumns: many2 ? '22px 1fr auto' : '1fr auto' }}
                   >
                     {many2 && (
                       <Tick
@@ -1054,7 +1036,7 @@ export const PageHistory = ({ id }: { id: string }) => {
                   {h.steps.map((s: any, i: number) => (
                     <li key={i}>
                       <span className="n done">
-                        <Icon i={Check} s={13} />
+                        <Icon i={Check} s={16} />
                       </span>
                       <span style={{ paddingTop: 2 }}>{s.what}</span>
                     </li>
@@ -1080,13 +1062,3 @@ export const PageHistory = ({ id }: { id: string }) => {
     </Screen>
   );
 };
-void api;
-void get;
-void num;
-void setQuery;
-void useQuery;
-void Tabs;
-void MousePointerClick;
-void Receipt;
-void History;
-void Fav;

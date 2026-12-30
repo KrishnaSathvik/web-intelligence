@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Bell, CircleAlert, Check, Eye, Pause, Play, Plus, Trash2, Workflow } from 'lucide-react';
+import { ArrowRight, Bell, ChevronRight, CircleAlert, Check, Eye, Pause, Play, Plus, Trash2, Workflow } from 'lucide-react';
 import {
   ago,
   api,
@@ -9,8 +9,8 @@ import {
   looksLikeLink,
   many,
   money,
+  picture,
   post,
-  setQuery,
   soon,
   troubleOf,
   useData,
@@ -19,10 +19,10 @@ import {
   type Problem,
   mid,
 } from '../lib.ts';
-import { A, Btn, Card, Dot, Empty, Fav, Field, Icon, Pick, say, Seg, Sorry, sure, Tabs, Tick, Tile, useMe, Wait, Wrong } from '../ui.tsx';
-import { Screen } from '../shell.tsx';
+import { A, Btn, Card, Dot, Empty, Icon, Pick, say, Seg, Sorry, sure, Tabs, Thumb, Tile, useMe, Wait, Wrong } from '../ui.tsx';
+import { Head, Screen } from '../shell.tsx';
 import { Frame } from '../frame.tsx';
-import { PriceLine } from '../chart.tsx';
+import { Pins, Slide } from '../visuals.tsx';
 import { DiffList } from './products.tsx';
 import { FlowList } from './automations.tsx';
 
@@ -37,7 +37,7 @@ const every = (m: number) => OFTEN.find((o) => +o.id === m)?.name ?? (m === 15 ?
 export const WatchTabs = ({ on, fresh, pages }: { on: string; fresh?: number; pages?: number }) => (
   <Tabs
     list={[
-      { id: 'changes', name: 'What’s new', n: fresh || undefined },
+      { id: 'changes', name: 'What’s new', n: fresh || undefined, fresh: true },
       { id: 'pages', name: 'Pages', n: pages || undefined },
       { id: 'automations', name: 'Automations' },
       { id: 'alerts', name: 'Where we tell you' },
@@ -57,6 +57,8 @@ export const Watching = () => {
   return (
     <Screen
       title="Watching"
+      soft={tab === 'changes' && fresh ? `${many(fresh, 'change')} you haven’t seen` : 'while you’re away'}
+      most="xl"
       acts={
         edit && (
           <>
@@ -78,7 +80,7 @@ export const Watching = () => {
         )
       }
     >
-      <div className="wrap">
+      <div>
         <WatchTabs on={tab} fresh={fresh} pages={d?.watches.length} />
         {tab === 'automations' ? (
           <FlowList />
@@ -109,7 +111,7 @@ export const Watching = () => {
                   }}
                 >
                   <span className="name">
-                    <Fav host={w.host} icon={w.icon} />
+                    <Thumb image={w.image} host={w.host} icon={w.icon} />
                     <div>
                       <div className="b cut">{w.name}</div>
                       <div className="m cut">{w.host}</div>
@@ -202,6 +204,8 @@ type News = {
   seen: boolean;
   pic: ReactNode;
   notice?: boolean;
+  image?: string | null;
+  move?: { before: string; after: string } | null;
 };
 /** What changed on pages, and everything else worth telling: work that finished or failed, and what automations found. */
 const merge = (changes: any[], notices: any[]): News[] =>
@@ -217,7 +221,9 @@ const merge = (changes: any[], notices: any[]): News[] =>
         .map((x: any) => x.words)
         .join('. '),
       seen: !!c.seen,
-      pic: <Fav host={c.host} icon={c.icon} s={28} />,
+      image: c.image,
+      move: c.detail[0]?.kind === 'price' && c.detail[0].before && c.detail[0].after ? c.detail[0] : null,
+      pic: <Thumb image={c.image} host={c.host} icon={c.icon} s={72} />,
     })),
     ...notices.map((n) => ({
       id: n.id,
@@ -230,32 +236,49 @@ const merge = (changes: any[], notices: any[]): News[] =>
       pic: (
         <Tile
           i={['failed', 'service', 'limit'].includes(n.kind) ? CircleAlert : n.link?.includes('/automations/') ? Workflow : Check}
-          s={28}
+          s={72}
         />
       ),
       notice: true,
     })),
   ].sort((a, b) => b.at - a.at);
+export const Moved = ({ before, after }: { before: string; after: string }) => (
+  <span className="moved">
+    <s>{before}</s> {after}
+  </span>
+);
 const Days = ({ list }: { list: News[] }) => {
   const by = new Map<string, News[]>();
+  const top = list.find((c) => !c.seen && c.image && c.move);
   for (const c of list) {
+    if (c === top) continue;
     const k = when(c.at).split(',')[0];
     by.set(k, [...(by.get(k) ?? []), c]);
   }
   return (
-    <div className="stack" style={{ marginTop: 20, gap: 24 }}>
-      {[...by].map(([k, l]) => (
-        <section key={k}>
-          <h2 className="m s" style={{ marginBottom: 8 }}>
-            {k}
-          </h2>
-          <Card pad={false}>
-            {l.map((c, i) => (
+    <>
+      {top && (
+        <A to={top.to} className="feature">
+          <img src={picture(top.image)} alt="" />
+          <div>
+            <span className="tag">New, {mid(ago(top.at))}</span>
+            <p className="title">
+              {top.move!.after}
+              <em style={{ color: '#a5ddd2' }}>, from {top.move!.before}</em>
+            </p>
+            <p>{top.sub}</p>
+          </div>
+        </A>
+      )}
+      <div className="days">
+        {[...by].map(([k, l]) => (
+          <section key={k}>
+            <h2>{k}</h2>
+            {l.map((c) => (
               <a
                 key={c.id}
                 href={c.to}
                 className="news"
-                style={{ borderBottom: i < l.length - 1 ? '1px solid var(--line)' : 0 }}
                 onClick={(e) => {
                   if (e.metaKey || e.ctrlKey) return;
                   e.preventDefault();
@@ -267,10 +290,8 @@ const Days = ({ list }: { list: News[] }) => {
                   {c.pic}
                   {!c.seen && <i className="dot change" aria-label="New" />}
                 </span>
-                <span className="grow">
-                  <span className="b" style={{ display: 'block' }}>
-                    {c.title}
-                  </span>
+                <span>
+                  <span className="t">{c.title}</span>
                   {c.sub && (
                     <span className="m s cut" style={{ display: 'block' }}>
                       {c.sub}
@@ -282,13 +303,14 @@ const Days = ({ list }: { list: News[] }) => {
                     </span>
                   )}
                 </span>
-                <span className="m s nw">{when(c.at).split(', ').at(-1)}</span>
+                {c.move ? <Moved {...c.move} /> : <span className="only-desk" />}
+                <span className="m s nw end time">{when(c.at).split(', ').at(-1)}</span>
               </a>
             ))}
-          </Card>
-        </section>
-      ))}
-    </div>
+          </section>
+        ))}
+      </div>
+    </>
   );
 };
 
@@ -306,18 +328,14 @@ const Rule = ({ r, set, labels, kind }: { r: any; set: (r: any) => void; labels:
     (w) => (kind === 'product' || !kind ? true : !['restock'].includes(w.id)) && (w.id !== 'field' || labels.length),
   );
   return (
-    <div className="cols half" style={{ gap: 10 }} role="radiogroup" aria-label="Tell me when">
+    <div className="cols half" style={{ gap: 8 }} role="radiogroup" aria-label="Tell me when">
       {list.map((w) => (
-        <div
-          key={w.id}
-          className="card"
-          style={{ borderColor: r.when === w.id ? 'var(--acc)' : undefined, background: r.when === w.id ? 'var(--tint)' : undefined }}
-        >
+        <div key={w.id} className={`card pickone ${r.when === w.id ? 'on' : ''}`}>
           <button
             type="button"
             role="radio"
             aria-checked={r.when === w.id}
-            style={{ width: '100%', padding: '12px 16px' }}
+            style={{ width: '100%', padding: '16px 20px' }}
             onClick={() => set({ when: w.id, value: '', field: w.id === 'field' ? labels[0] : undefined })}
           >
             <span className="b">{w.name}</span>
@@ -326,7 +344,7 @@ const Rule = ({ r, set, labels, kind }: { r: any; set: (r: any) => void; labels:
             </span>
           </button>
           {r.when === w.id && ['price_below', 'word', 'field'].includes(w.id) && (
-            <div style={{ padding: '0 16px 14px' }}>
+            <div style={{ padding: '0 20px 18px' }}>
               {w.id === 'field' ? (
                 <Pick
                   label="Which detail"
@@ -370,10 +388,11 @@ export const WatchNew = () => {
     <Screen
       path={[['Watching', '/watching']]}
       title="Watch a page"
+      soft="and hear when it changes"
       acts={
         <Btn
           kind="main"
-          i={Bell}
+          after={ArrowRight}
           disabled={!n}
           onClick={async () => {
             fail(null);
@@ -395,7 +414,7 @@ export const WatchNew = () => {
         </Btn>
       }
     >
-      <div className="wrap read">
+      <div style={{ maxWidth: 860 }}>
         <div className="stack wide">
           <section>
             <h2 className="sec" style={{ marginBottom: 10 }}>
@@ -406,13 +425,13 @@ export const WatchNew = () => {
                 <Wait rows={2} />
               ) : (
                 <Card pad={false}>
-                  <div className="row" style={{ padding: '14px 18px' }}>
-                    <Fav host={p.page.host} icon={p.page.icon} s={28} />
+                  <div className="row" style={{ padding: '16px 20px 16px 16px', gap: 16 }}>
+                    <Thumb image={p.data?.image} host={p.page.host} icon={p.page.icon} s={64} />
                     <div className="grow">
                       <div className="b cut">{p.page.title}</div>
                       <div className="m s cut">{p.page.host}</div>
                     </div>
-                    {price && <span className="b">{money(price.amount, price.currency)}</span>}
+                    {price && <span className="moved">{money(price.amount, price.currency)}</span>}
                     <Btn small onClick={() => go('/watching/new')}>
                       Change
                     </Btn>
@@ -510,7 +529,13 @@ export const WatchOne = ({ id }: { id: string }) => {
         ['Pages', '/watching?tab=pages'],
       ]}
       title={w.name}
-      icon={<Fav host={w.host} icon={w.icon} s={20} />}
+      as="loose"
+      most="md"
+      under={
+        <p className="m" style={{ marginTop: 10 }}>
+          {w.host}
+        </p>
+      }
       acts={
         edit && (
           <>
@@ -553,9 +578,9 @@ export const WatchOne = ({ id }: { id: string }) => {
         )
       }
     >
-      <div className="wrap">
+      <div>
         <div className="cols c2">
-          <div className="stack" style={{ gap: 20 }}>
+          <div className="stack">
             {w.problem && (
               <Card>
                 <span className="status">
@@ -568,8 +593,8 @@ export const WatchOne = ({ id }: { id: string }) => {
             )}
             {w.prices.length > 1 && (
               <Card title="Price">
-                <PriceLine
-                  list={w.prices}
+                <Pins
+                  list={w.prices.map((y: any) => ({ ...y, image: w.image }))}
                   currency={w.prices[0].currency}
                   below={w.rule.when === 'price_below' ? Number(w.rule.value.replace(/[^\d.]/g, '')) : undefined}
                 />
@@ -577,20 +602,21 @@ export const WatchOne = ({ id }: { id: string }) => {
             )}
             <Card title="What changed" pad={false} className="padhead">
               {!w.changes.length ? (
-                <p className="m" style={{ padding: '0 20px 20px' }}>
+                <p className="m" style={{ padding: '0 28px 28px' }}>
                   Nothing yet. We last looked {mid(ago(w.last_at))}.
                 </p>
               ) : (
                 w.changes.map((c: any) => (
                   <A key={c.id} to={`/watching/changes/${c.id}`} className="kv">
                     <span className="m">{when(c.at)}</span>
-                    <span className="v b">{c.title}</span>
+                    <span className="v">{c.title}</span>
+                    <Icon i={ChevronRight} c="m" />
                   </A>
                 ))
               )}
             </Card>
           </div>
-          <div className="stack" style={{ gap: 20 }}>
+          <div className="stack">
             <Card
               title="Watching for"
               right={
@@ -648,7 +674,7 @@ export const WatchOne = ({ id }: { id: string }) => {
                 ))}
               </div>
             </Card>
-            <Btn kind="line" to={`/pages/${w.page_id}`}>
+            <Btn kind="main" after={ArrowRight} to={`/pages/${w.page_id}`}>
               Open the page
             </Btn>
           </div>
@@ -659,7 +685,6 @@ export const WatchOne = ({ id }: { id: string }) => {
 };
 export const ChangeScreen = ({ id }: { id: string }) => {
   const { data: c, problem } = useData(`/changes/${id}`);
-  const [side, set] = useState<'before' | 'after'>('after');
   useEffect(() => {
     if (c && !c.seen) {
       const t = setTimeout(() => fetch('/api/side').then(() => 0), 0);
@@ -680,93 +705,92 @@ export const ChangeScreen = ({ id }: { id: string }) => {
         </div>
       </Screen>
     );
-  const now = side === 'after' ? c.after : c.before;
-  const mark = side === 'after' ? c.detail.find((d: any) => d.el)?.el : null;
-  const cur = c.prices.length > 1;
+  const mark = c.detail.find((d: any) => d.el)?.el ?? null;
+  const x = c.detail[0];
+  const both = c.before?.copy && c.after?.copy;
+  const one = c.after?.copy ? c.after : c.before?.copy ? c.before : null;
+  const price = x?.kind === 'price' && x.before && x.after ? x : null;
+  const copy = (v: any) => <Frame src={`/api/copies/${v.id}`} mark={mark} base={1180} still title={v === c.before ? 'Before' : 'After'} />;
   return (
-    <Screen
-      path={[['Watching', '/watching']]}
-      title={c.title}
-      icon={<Fav host={c.host} icon={c.icon} s={20} />}
-      acts={
-        <>
-          <Btn to={`/pages/${c.page_id}`}>Open page</Btn>
-          {c.watch && (
-            <Btn i={Bell} to={`/watching/${c.watch.id}`}>
-              Alert settings
-            </Btn>
-          )}
-        </>
-      }
-      fill
-    >
-      <div className="two">
-        <Card pad={false} className="pane look">
-          <div className="top" style={{ height: 52 }}>
-            <Seg
-              label="Which copy"
-              list={[
-                { id: 'before', name: 'Before' },
-                { id: 'after', name: 'After' },
-              ]}
-              on={side}
-              set={(x) => set(x as any)}
+    <Screen as="bare" title={c.title}>
+      <div className="panel pad">
+        <Head
+          path={[['Watching', '/watching']]}
+          title={price ? `${price.way === 'down' ? 'Down' : 'Up'} to ${price.after},` : c.title}
+          soft={price ? `from ${price.before}` : undefined}
+          most={price ? 'xl' : 'lg'}
+          under={
+            <p className="m" style={{ marginTop: 14 }}>
+              {c.page}, {c.host}. We saw it {mid(when(c.at))}.
+            </p>
+          }
+          acts={
+            <>
+              {c.watch && (
+                <Btn i={Bell} to={`/watching/${c.watch.id}`}>
+                  Alert settings
+                </Btn>
+              )}
+              <Btn kind="main" after={ArrowRight} to={`/pages/${c.page_id}`}>
+                Open page
+              </Btn>
+            </>
+          }
+        />
+        {c.prices.length > 1 && (
+          <div style={{ marginTop: 12 }}>
+            <Pins
+              list={c.prices.map((y: any) => ({ ...y, image: c.image }))}
+              currency={c.prices[0].currency}
+              start={price ? c.prices.findLastIndex((y: any) => Math.abs(y.at - c.at) < 60_000 || y.at <= c.at) : undefined}
             />
-            <span className="m s nw" style={{ marginLeft: 'auto', paddingRight: 8 }}>
-              {now && when(now.at)}
-            </span>
           </div>
-          <div className="in">
-            {now?.copy ? (
-              <Frame key={side} src={`/api/copies/${now.id}`} mark={mark} />
-            ) : (
-              <Empty i={Eye} title="We don’t have a copy of how it looked" />
-            )}
-          </div>
-        </Card>
-        <Card pad={false} className="pane">
-          <div className="blk">
-            <p className="title" style={{ fontSize: 21, lineHeight: '28px' }}>
-              {c.title}
-            </p>
-            <p className="m" style={{ marginTop: 4 }}>
-              <A to={`/pages/${c.page_id}`}>{c.page}</A>, {mid(when(c.at))}
-            </p>
-          </div>
-          <div className="in">
-            <div className="narrowdiff">
-              <DiffList list={c.detail} />
+        )}
+      </div>
+      <div className="two changed">
+        <div className="stage flat">
+          {c.image && <img className="blur" src={picture(c.image)} alt="" />}
+          <div className="window">
+            <div className="in">
+              {both ? (
+                <Slide a={copy(c.before)} b={copy(c.after)} la={`Before, ${mid(when(c.before.at)).split(',')[0]}`} lb="After" />
+              ) : one ? (
+                <Frame src={`/api/copies/${one.id}`} mark={mark} />
+              ) : (
+                <Empty i={Eye} title="We don’t have a copy of how it looked" />
+              )}
             </div>
-            {cur && (
-              <div className="blk" style={{ borderTop: '1px solid var(--line)' }}>
-                <h2>Price so far</h2>
-                <PriceLine list={c.prices} currency={c.prices[0].currency} w={440} h={200} />
-              </div>
-            )}
-            {c.more.length > 0 && (
-              <div className="blk" style={{ borderTop: '1px solid var(--line)' }}>
-                <h2>Earlier changes</h2>
-                {c.more.map((m: any) => (
-                  <A key={m.id} to={`/watching/changes/${m.id}`} className="between">
-                    <span className="cut">{m.title}</span>
-                    <span className="m s nw">{ago(m.at)}</span>
-                  </A>
-                ))}
-              </div>
-            )}
           </div>
+        </div>
+        <div className="panel pane">
+          <h2 className="sec" style={{ marginBottom: 12 }}>
+            Everything that changed
+          </h2>
+          <div className="narrowdiff">
+            <DiffList list={c.detail} />
+          </div>
+          {c.more.length > 0 && (
+            <div style={{ marginTop: 34 }}>
+              <h2 className="sec" style={{ marginBottom: 12 }}>
+                Earlier changes
+              </h2>
+              {c.more.map((m: any) => (
+                <A key={m.id} to={`/watching/changes/${m.id}`} className="kv">
+                  <span className="m">{ago(m.at)}</span>
+                  <span className="v">{m.title}</span>
+                  <Icon i={ChevronRight} c="m" />
+                </A>
+              ))}
+            </div>
+          )}
           {c.watch && (
-            <div className="foot m s">
+            <p className="m s" style={{ marginTop: 'auto', paddingTop: 26 }}>
               You asked us to tell you when {c.watch.tells.charAt(0).toLowerCase() + c.watch.tells.slice(1)}. We look{' '}
               {c.watch.often.charAt(0).toLowerCase() + c.watch.often.slice(1)}.
-            </div>
+            </p>
           )}
-        </Card>
+        </div>
       </div>
     </Screen>
   );
 };
-void Icon;
-void Tick;
-void Workflow;
-void Field;

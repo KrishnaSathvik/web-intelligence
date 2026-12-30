@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  ArrowRight,
   BookOpen,
   ExternalLink,
   FlaskConical,
@@ -11,8 +12,8 @@ import {
   SlidersHorizontal,
   Trash2,
 } from 'lucide-react';
-import { ago, api, changed, go, many, post, troubleOf, useData, useQuery, setQuery, type Problem, mid } from '../lib.ts';
-import { A, Btn, Card, Empty, Fav, Field, Icon, Pick, say, Seg, Sorry, Tick, Tile, useMe, Wait, Wrong } from '../ui.tsx';
+import { ago, api, changed, fresh, go, many, post, troubleOf, useData, useQuery, setQuery, type Problem, mid } from '../lib.ts';
+import { A, Btn, Card, Empty, Fav, Field, Halo, Icon, Pick, say, Seg, Sorry, Tick, Tile, useMe, Wait, Wrong } from '../ui.tsx';
 import { Screen, sideNow } from '../shell.tsx';
 import { AskForm } from './answers.tsx';
 import { Collect } from './page.tsx';
@@ -67,17 +68,18 @@ const Form = ({ start, first, text = '' }: { start?: any; first?: boolean; text?
         }
       }}
     >
-      <div className="row">
+      <div className="row find">
+        <Icon i={Search} />
         <input
           className="input grow"
-          style={{ height: 44, fontSize: 16 }}
+          style={{ height: 58, fontSize: 19 }}
           value={q}
           onChange={(e) => set(e.target.value)}
           placeholder="What are you looking for?"
           aria-label="What are you looking for?"
           autoFocus={first}
         />
-        <Btn kind="main" type="submit" busy={busy}>
+        <Btn kind="main" type="submit" after={ArrowRight} busy={busy}>
           Search
         </Btn>
       </div>
@@ -197,7 +199,7 @@ export const SearchHome = () => {
           ...s.map((x) => ({
             key: x.id,
             to: `/searches/${x.id}`,
-            i: Search,
+            i: Globe,
             name: x.query,
             at: x.at,
             sub: `${many(x.n, 'result')} from ${SOURCES.find((y) => y.id === (x.filters.source ?? 'web'))?.name.toLowerCase() ?? 'the web'}`,
@@ -205,17 +207,16 @@ export const SearchHome = () => {
         ].sort((x, y) => y.at - x.at)
       : null;
   return (
-    <Screen title="Search">
-      <div className="wrap mid">
+    <Screen title="What do you want" soft="to know?" label="Search" most="xl">
+      <div style={{ maxWidth: 1040 }}>
         {me.user?.role !== 'viewer' && (
-          <div style={{ marginBottom: 34 }}>
-            <div className="between" style={{ flexWrap: 'wrap', marginBottom: 14 }}>
-              <h2 className="title">What do you want to know?</h2>
+          <div style={{ marginBottom: 48 }}>
+            <div style={{ marginBottom: 14 }}>
               <Seg
                 label="What you want back"
                 list={[
                   { id: 'answer', name: 'A written answer', i: MessageCircle },
-                  { id: 'pages', name: 'A list of pages', i: Search },
+                  { id: 'pages', name: 'A list of pages', i: Globe },
                 ]}
                 on={kind}
                 set={(x) => setQuery({ for: x === 'pages' ? 'pages' : null })}
@@ -233,17 +234,25 @@ export const SearchHome = () => {
         ) : !all ? (
           <Wait tall />
         ) : !all.length ? (
-          <p className="m">We find pages, read them, and show you which page each part of the answer came from.</p>
+          <div className="card pad row wrap" style={{ gap: 28 }}>
+            <Halo i={MessageCircle} />
+            <div style={{ flex: '1 1 300px' }}>
+              <h2 className="title">Ask once. We read all of it.</h2>
+              <p className="m" style={{ marginTop: 10, maxWidth: 440 }}>
+                We find pages, read them, and show you which page each part of the answer came from.
+              </p>
+            </div>
+          </div>
         ) : (
           <>
-            <h2 className="sec" style={{ marginBottom: 6 }}>
+            <h2 className="title" style={{ marginBottom: 10 }}>
               Earlier
             </h2>
             <div className="table">
               {all.map((x) => (
                 <A key={x.key} to={x.to} className="tr">
                   <span className="name">
-                    <Tile i={x.i} />
+                    <Tile i={x.i} s={52} />
                     <div>
                       <div className="b cut">{x.name}</div>
                       <div className="m cut">{x.sub}</div>
@@ -334,6 +343,7 @@ export const Results = ({ id }: { id: string }) => {
                 try {
                   const r = await post('/answers', { question: d.query, mode: 'quick', source: d.filters.source ?? 'web' });
                   changed();
+                  fresh.id = r.id;
                   go(`/answers/${r.id}`);
                 } catch (e) {
                   say(troubleOf(e).title, 'bad');
@@ -346,7 +356,7 @@ export const Results = ({ id }: { id: string }) => {
         )
       }
     >
-      <div className="wrap mid">
+      <div style={{ maxWidth: 1040 }}>
         {!d ? (
           <Wait tall />
         ) : (
@@ -383,7 +393,7 @@ export const Results = ({ id }: { id: string }) => {
                     <article
                       key={i}
                       className="row"
-                      style={{ alignItems: 'flex-start', gap: 14, padding: '18px 0', borderBottom: '1px solid var(--line)' }}
+                      style={{ alignItems: 'flex-start', gap: 16, padding: '22px 0', borderTop: '1px solid var(--line)' }}
                     >
                       {edit && (
                         <span style={{ paddingTop: 2 }}>
@@ -402,20 +412,20 @@ export const Results = ({ id }: { id: string }) => {
                         </span>
                       )}
                       <div className="grow">
-                        <div className="row s m" style={{ gap: 8, marginBottom: 3 }}>
-                          <Fav host={h.host} s={16} />
+                        <div className="row s m" style={{ gap: 9, marginBottom: 8 }}>
+                          <Fav host={h.host} s={24} />
                           <span className="cut">{h.host}</span>
                           {h.date && (
                             <span className="nw">{h.date.length >= 10 ? ago(+new Date(`${h.date.slice(0, 10)}T12:00:00`)) : h.date}</span>
                           )}
                           {h.also?.length > 0 && <span className="nw">Found {h.also.length + 1} times</span>}
                         </div>
-                        <h3 style={{ fontSize: 16, lineHeight: '24px' }}>
-                          <button type="button" className="b" onClick={() => void one(h).catch((e) => say(troubleOf(e).title, 'bad'))}>
+                        <h3 style={{ fontSize: 22, lineHeight: 1.2, letterSpacing: '-.035em' }}>
+                          <button type="button" onClick={() => void one(h).catch((e) => say(troubleOf(e).title, 'bad'))}>
                             {h.title}
                           </button>
                         </h3>
-                        <p className="m" style={{ marginTop: 3, overflowWrap: 'anywhere' }}>
+                        <p className="m" style={{ marginTop: 6, overflowWrap: 'anywhere' }}>
                           {h.text.slice(0, 320)}
                         </p>
                       </div>
@@ -434,8 +444,15 @@ export const Results = ({ id }: { id: string }) => {
             )}
             {sel.size > 0 && (
               <div
-                className="card row"
-                style={{ position: 'sticky', bottom: 16, padding: '10px 12px 10px 18px', marginTop: 18, boxShadow: 'var(--float)' }}
+                className="card row stickybar"
+                style={{
+                  position: 'sticky',
+                  bottom: 16,
+                  padding: '10px 12px 10px 22px',
+                  marginTop: 18,
+                  boxShadow: 'var(--float)',
+                  zIndex: 20,
+                }}
               >
                 <b className="b grow">{many(sel.size, 'result')} selected</b>
                 <Btn i={FolderPlus} busy={busy} onClick={() => readAll('collect')}>
@@ -461,4 +478,3 @@ export const Results = ({ id }: { id: string }) => {
     </Screen>
   );
 };
-void Icon;

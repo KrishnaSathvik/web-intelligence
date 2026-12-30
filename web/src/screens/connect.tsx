@@ -5,7 +5,6 @@ import {
   BookOpen,
   Bot,
   Copy,
-  History,
   KeyRound,
   Mail,
   MessageSquare,
@@ -72,8 +71,13 @@ const TABS = [
 const Frame_ = ({ on, acts, children }: { on: string; acts?: ReactNode; children: ReactNode }) => {
   const me = useMe();
   return (
-    <Screen title="Connect apps" acts={me.user?.role === 'owner' && acts}>
-      <div className="wrap mid">
+    <Screen
+      title="Connect apps"
+      soft={on === 'keys' ? 'of your own' : on === 'docs' ? 'with a few lines' : 'and let them read for you'}
+      most="xl"
+      acts={me.user?.role === 'owner' && acts}
+    >
+      <div>
         <Tabs list={TABS} on={on} set={(t) => go(t === 'assistants' ? '/connect' : `/connect/${t}`)} />
         <div style={{ paddingTop: 22 }}>
           {me.user?.role !== 'owner' && on !== 'docs' ? (
@@ -162,12 +166,12 @@ export const Assistants = () => {
   return (
     <Frame_ on="assistants">
       <h2 className="title">Let your AI assistant read the web for you</h2>
-      <p className="m" style={{ margin: '4px 0 22px', maxWidth: 620 }}>
+      <p className="m" style={{ margin: '10px 0 26px', maxWidth: 640 }}>
         Connect it once. Then ask it things like “read this page” or “what changed on their pricing page?”, and it uses this app to find
         out.
       </p>
       <Seg label="Which assistant" list={Object.entries(conf).map(([id, x]) => ({ id, name: x.name }))} on={app} set={set} />
-      <div className="cols c2" style={{ marginTop: 18, alignItems: 'start' }}>
+      <div className="cols c2" style={{ marginTop: 18, alignItems: 'start', gap: 12 }}>
         <div className="stack">
           {!key && (
             <Card>
@@ -231,7 +235,7 @@ export const Assistants = () => {
             </Card>
           )}
         </div>
-        <Card title="How">
+        <Card title="How it goes">
           <ol className="steps">
             {c.how.map((h, i) => (
               <li key={h}>
@@ -449,26 +453,24 @@ export const Services = () => {
   if (!d)
     return (
       <SettingsFrame on="services">
-        <Wait tall />
+        <Card>
+          <Wait tall />
+        </Card>
       </SettingsFrame>
     );
   const Part = ({ kind, title, about }: { kind: 'ai' | 'search'; title: string; about: string }) => {
     const l = d.list.filter((x: any) => x.kind === kind);
     return (
-      <section style={{ marginBottom: 34 }}>
+      <section className="card pad">
         <h2 className="sec">{title}</h2>
-        <p className="m" style={{ marginBottom: 14, maxWidth: 620 }}>
+        <p className="m" style={{ margin: '8px 0 18px', maxWidth: 620 }}>
           {about}
         </p>
         {l.length > 0 && (
-          <Card pad={false} style={{ marginBottom: 14 }}>
+          <div style={{ marginBottom: 18 }}>
             {l.map((p: any, i: number) => (
-              <div
-                key={p.id}
-                className="row"
-                style={{ padding: '14px 18px', borderBottom: i < l.length - 1 ? '1px solid var(--line)' : 0, gap: 14 }}
-              >
-                <Tile i={kind === 'ai' ? Sparkles : Search} s={32} />
+              <div key={p.id} className="row" style={{ padding: '14px 0', borderTop: '1px solid var(--line)', gap: 14, flexWrap: 'wrap' }}>
+                <Tile i={kind === 'ai' ? Sparkles : Search} s={48} />
                 <div className="grow">
                   <div className="b">
                     {p.name}
@@ -535,12 +537,12 @@ export const Services = () => {
                 )}
               </div>
             ))}
-          </Card>
+          </div>
         )}
         {own && (
-          <div className="cols c4" style={{ gap: 12 }}>
+          <div className="cols half" style={{ gap: 8 }}>
             {Object.entries<any>(kind === 'ai' ? d.ai : d.search).map(([k, x]) => (
-              <button key={k} type="button" className="card" style={{ padding: '14px 16px' }} onClick={() => set({ kind, brand: k })}>
+              <button key={k} type="button" className="card" style={{ padding: '18px 20px' }} onClick={() => set({ kind, brand: k })}>
                 <span className="row">
                   <b className="b grow">{x.name}</b>
                   <Icon i={Plus} c="m" />
@@ -695,8 +697,8 @@ const AlertsFrame = ({ children }: { children: ReactNode }) => {
   const me = useMe();
   const { data: w } = useData('/watching');
   return (
-    <Screen title="Watching">
-      <div className="wrap">
+    <Screen title="Watching" soft="and where we tell you" most="xl">
+      <div>
         <WatchTabs
           on="alerts"
           fresh={me.user && w ? w.changes.filter((c: any) => !c.seen).length + w.news.filter((c: any) => !c.seen).length : 0}
@@ -733,19 +735,15 @@ export const Alerts = () => {
     );
   return (
     <AlertsFrame>
-      <h2 className="sec">Where should we tell you?</h2>
-      <p className="m" style={{ marginBottom: 14 }}>
+      <h2 className="title">Where should we tell you?</h2>
+      <p className="m" style={{ margin: '10px 0 20px' }}>
         You always see it in the app, under What’s new. Add other places here.
       </p>
       {d.list.length > 0 && (
-        <Card pad={false} style={{ marginBottom: 14 }}>
+        <div style={{ marginBottom: 26 }}>
           {d.list.map((h: any, i: number) => (
-            <div
-              key={h.id}
-              className="row"
-              style={{ padding: '14px 18px', gap: 14, borderBottom: i < d.list.length - 1 ? '1px solid var(--line)' : 0 }}
-            >
-              <Tile i={CH[h.kind]} s={32} />
+            <div key={h.id} className="row" style={{ padding: '16px 0', gap: 14, borderTop: '1px solid var(--line)', flexWrap: 'wrap' }}>
+              <Tile i={CH[h.kind]} s={48} />
               <div className="grow">
                 <div className="b">{h.name}</div>
                 <div className="m s">
@@ -795,11 +793,11 @@ export const Alerts = () => {
               />
             </div>
           ))}
-        </Card>
+        </div>
       )}
       <div className="cols c3" style={{ gap: 12 }}>
         {Object.entries<any>(d.kinds).map(([k, x]) => (
-          <button key={k} type="button" className="card" style={{ padding: '14px 16px' }} onClick={() => set(k)}>
+          <button key={k} type="button" className="card" style={{ padding: '18px 20px' }} onClick={() => set(k)}>
             <span className="row">
               <Icon i={CH[k]} c="m" />
               <b className="b grow">{x.name}</b>
@@ -1087,11 +1085,11 @@ export const Docs = () => {
       {!d || !a ? (
         <Wait tall />
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: '200px minmax(0,1fr)', gap: 32 }} className="docs">
+        <div style={{ display: 'grid', gridTemplateColumns: '230px minmax(0,1fr)', gap: 40 }} className="docs">
           <nav aria-label="What you can ask for">
             {groups.map(([g, x]) => (
               <div key={g} style={{ marginBottom: 14 }}>
-                <p className="m s" style={{ padding: '4px 10px' }}>
+                <p className="m s" style={{ padding: '4px 14px' }}>
                   {g}
                 </p>
                 <div className="nav">
@@ -1166,7 +1164,7 @@ export const Docs = () => {
                   aria-label="What to send"
                   value={t}
                   onChange={(e) => set(e.target.value)}
-                  style={{ fontFamily: 'Geist Mono Variable, monospace', fontSize: 13, minHeight: 110 }}
+                  style={{ fontFamily: 'Geist Mono Variable, monospace', fontSize: 14, minHeight: 130 }}
                   spellCheck={false}
                 />
                 <div style={{ margin: '10px 0' }}>

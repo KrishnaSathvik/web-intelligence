@@ -3,22 +3,31 @@ import { post, troubleOf, useData, go, type Problem } from '../lib.ts';
 import { A, Btn, Field, Sorry, useMe, Wait, Wrong } from '../ui.tsx';
 import { Mark } from '../shell.tsx';
 
+/** A few pages in the background, so it's clear what this is for. */
+const Behind = () => (
+  <div className="behind" aria-hidden>
+    {['clay', 'fern', 'bright', 'ostra', 'palma', 'arco'].map((k) => (
+      <img key={k} src={`/front/s-${k}.webp`} alt="" />
+    ))}
+  </div>
+);
 const Gate = ({ title, about, children }: { title: string; about?: string; children: ReactNode }) => {
   const me = useMe();
   return (
     <main className="gate">
-      <div className="card">
-        <div className="brandrow" style={{ padding: 0, marginBottom: 22 }}>
+      <Behind />
+      <div className="panel">
+        <div className="brand">
           <Mark />
           {me.app}
         </div>
-        <h1 className="title">{title}</h1>
+        <h1 className="md">{title}</h1>
         {about && (
-          <p className="m" style={{ marginTop: 4 }}>
+          <p className="m" style={{ marginTop: 10 }}>
             {about}
           </p>
         )}
-        <div style={{ marginTop: 20 }}>{children}</div>
+        <div style={{ marginTop: 26 }}>{children}</div>
       </div>
     </main>
   );
@@ -134,17 +143,22 @@ export const Join = ({ t }: { t: string }) => {
   if (problem)
     return (
       <main className="gate">
-        <Sorry p={problem}>
-          <Btn kind="line" to="/">
-            Go to the app
-          </Btn>
-        </Sorry>
+        <Behind />
+        <div className="panel">
+          <Sorry p={problem}>
+            <Btn kind="line" to="/">
+              Go to the app
+            </Btn>
+          </Sorry>
+        </div>
       </main>
     );
   if (!d)
     return (
       <main className="gate">
-        <Wait rows={3} />
+        <div className="panel">
+          <Wait rows={3} />
+        </div>
       </main>
     );
   return (

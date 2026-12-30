@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Ellipsis, FileText, MessageCircle, Pencil, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
 import { ago, api, changed, go, looksLikeLink, many, post, setQuery, troubleOf, useData, useQuery, type Problem, mid } from '../lib.ts';
-import { A, Bit, Btn, Card, Dialog, Empty, Fav, Field, Icon, Menu, say, Sorry, sure, Tabs, useMe, Wait, Wrong } from '../ui.tsx';
+import { A, Bit, Btn, Dialog, Empty, Fav, Field, Icon, Menu, say, Sorry, sure, Tabs, Thumb, useMe, Wait, Wrong } from '../ui.tsx';
 import { Screen } from '../shell.tsx';
 import { AskForm } from './answers.tsx';
 
@@ -22,17 +22,32 @@ export const Collection = ({ id, ask }: { id: string; ask?: boolean }) => {
   if (!d)
     return (
       <Screen title="Opening…">
-        <div className="wrap">
-          <Wait tall />
-        </div>
+        <Wait tall />
       </Screen>
     );
   const groups = new Map<string, any[]>();
   for (const p of d.passages) groups.set(p.page_id, [...(groups.get(p.page_id) ?? []), p]);
   return (
     <Screen
-      title={d.name}
-      icon={<span className="sq" style={{ background: d.color }} />}
+      path={[['Collections', '/pages?type=collections']]}
+      title={
+        <>
+          <span
+            className="sq"
+            style={{
+              background: d.color,
+              display: 'inline-block',
+              width: '.42em',
+              height: '.42em',
+              borderRadius: '.13em',
+              marginRight: '.22em',
+            }}
+          />
+          {d.name}
+        </>
+      }
+      soft={many(d.pages.length, 'page')}
+      label={d.name}
       acts={
         edit && (
           <>
@@ -73,7 +88,7 @@ export const Collection = ({ id, ask }: { id: string; ask?: boolean }) => {
         )
       }
     >
-      <div className="wrap">
+      <div>
         <Tabs
           list={[
             { id: 'pages', name: 'Pages' },
@@ -81,11 +96,11 @@ export const Collection = ({ id, ask }: { id: string; ask?: boolean }) => {
           ]}
           on={ask ? 'ask' : 'pages'}
           set={(t) => go(`/collections/${id}${t === 'ask' ? '/ask' : ''}`)}
-          right={`${many(d.pages.length, 'page')}${d.refreshed ? `, all read ${mid(ago(d.refreshed))}` : ''}`}
+          right={d.refreshed ? `All read ${mid(ago(d.refreshed))}` : ''}
         />
         {ask ? (
-          <div style={{ maxWidth: 700, margin: '32px auto 0' }}>
-            <h2 className="title" style={{ marginBottom: 16 }}>
+          <div style={{ maxWidth: 820, margin: '44px auto 0' }}>
+            <h2 className="md" style={{ marginBottom: 20 }}>
               Ask about {d.name.charAt(0).toLowerCase() + d.name.slice(1)}
             </h2>
             {!d.pages.length ? (
@@ -130,19 +145,16 @@ export const Collection = ({ id, ask }: { id: string; ask?: boolean }) => {
         ) : (
           <>
             <form
-              className="row"
-              style={{ position: 'relative', margin: '18px 0 8px' }}
+              className="row find"
+              style={{ margin: '18px 0 8px' }}
               onSubmit={(e) => {
                 e.preventDefault();
                 setQuery({ q: w.trim() || null });
               }}
             >
-              <span style={{ position: 'absolute', left: 12 }}>
-                <Icon i={Search} c="m" />
-              </span>
+              <Icon i={Search} />
               <input
                 className="input grow"
-                style={{ paddingLeft: 36 }}
                 value={w}
                 onChange={(e) => {
                   set(e.target.value);
@@ -170,7 +182,7 @@ export const Collection = ({ id, ask }: { id: string; ask?: boolean }) => {
                   {[...groups].map(([pid, l]) => (
                     <A key={pid} to={`/pages/${pid}?tab=text`} className="card pad">
                       <div className="row" style={{ marginBottom: 8 }}>
-                        <Fav host={l[0].host} icon={l[0].icon} s={20} />
+                        <Fav host={l[0].host} icon={l[0].icon} s={28} />
                         <b className="b cut">{l[0].title}</b>
                       </div>
                       {l.slice(0, 3).map((p: any, i: number) => (
@@ -193,7 +205,7 @@ export const Collection = ({ id, ask }: { id: string; ask?: boolean }) => {
                     onClick={() => go(`/pages/${p.id}`)}
                   >
                     <span className="name">
-                      <Fav host={p.host} icon={p.icon} />
+                      <Thumb image={p.image} host={p.url.startsWith('file:') ? undefined : p.host} icon={p.icon} />
                       <div>
                         <A to={`/pages/${p.id}`} className="b">
                           <span className="cut" style={{ display: 'block' }}>
@@ -203,7 +215,7 @@ export const Collection = ({ id, ask }: { id: string; ask?: boolean }) => {
                         <div className="m cut">{p.url.startsWith('file:') ? 'Your file' : p.host}</div>
                       </div>
                     </span>
-                    <span className="under cut">{p.inside}</span>
+                    <span className="under cut m">{p.inside}</span>
                     <span className="under cut">
                       {p.state === 'failed' ? (
                         <span className="status">
@@ -290,9 +302,9 @@ const AddPages = ({ id, have, close }: { id: string; have: Set<string>; close: (
             <p className="b" style={{ marginBottom: 6 }}>
               Or choose from your pages
             </p>
-            <div style={{ maxHeight: 220, overflow: 'auto', border: '1px solid var(--line)', borderRadius: 8 }}>
+            <div style={{ maxHeight: 260, overflow: 'auto', background: 'var(--tint)', borderRadius: 22, padding: 6 }}>
               {rest.map((p: any) => (
-                <label key={p.id} className="row tick" style={{ width: '100%', padding: '8px 12px' }}>
+                <label key={p.id} className="row tick" style={{ width: '100%', padding: '9px 12px', gap: 14 }}>
                   <input
                     type="checkbox"
                     checked={sel.has(p.id)}
@@ -306,7 +318,7 @@ const AddPages = ({ id, have, close }: { id: string; have: Set<string>; close: (
                     }
                   />
                   <span className="box">✓</span>
-                  <Fav host={p.host} icon={p.icon} s={18} />
+                  <Fav host={p.host} icon={p.icon} s={28} />
                   <span className="cut">{p.title}</span>
                 </label>
               ))}
@@ -350,9 +362,9 @@ const Rename = ({ d, close }: { d: any; close: () => void }) => {
               aria-label={`Color ${x}`}
               onClick={() => color(x)}
               style={{
-                width: 26,
-                height: 26,
-                borderRadius: 8,
+                width: 36,
+                height: 36,
+                borderRadius: '50%',
                 background: x,
                 outline: c === x ? '2px solid var(--ring)' : 0,
                 outlineOffset: 2,
@@ -370,4 +382,3 @@ const Rename = ({ d, close }: { d: any; close: () => void }) => {
     </Dialog>
   );
 };
-void Card;

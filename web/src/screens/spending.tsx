@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Bell, Download, FileText, Layers, MessageCircle, Search } from 'lucide-react';
+import { Bell, Download, FileText, Gauge, Globe, Layers, MessageCircle } from 'lucide-react';
 import { api, changed, go, many, num, setQuery, troubleOf, useData, useQuery, when, type Problem } from '../lib.ts';
 import { Bar, Btn, Card, Dialog, Empty, Field, Icon, say, Sorry, Switch, Tile, useMe, Wait, Wrong } from '../ui.tsx';
 import { Screen } from '../shell.tsx';
 import { DayBars } from '../chart.tsx';
+import { Gauge as Ticks } from '../visuals.tsx';
 
 const KIND: Record<string, { name: string; i: any; one: string; more?: string }> = {
   site: { name: 'Whole sites', i: Layers, one: 'page' },
   page: { name: 'Single pages', i: FileText, one: 'page' },
   watch: { name: 'Watching', i: Bell, one: 'look' },
-  search: { name: 'Searches', i: Search, one: 'search', more: 'searches' },
+  search: { name: 'Searches', i: Globe, one: 'search', more: 'searches' },
   answer: { name: 'Answers', i: MessageCircle, one: 'page or answer', more: 'pages and answers' },
   file: { name: 'Files', i: FileText, one: 'file' },
 };
@@ -21,78 +22,62 @@ export const Spending = () => {
   const me = useMe();
   const own = me.user?.role === 'owner';
   const q = useQuery();
+  const capped = !!d && d.limitOn && d.limit < d.monthly;
   return (
     <Screen
-      title="Spending"
+      as="loose"
+      label="Spending"
+      about="Spending"
+      title={d ? (d.left ? `${num(d.left)} left` : capped ? 'You’re at your limit,' : 'None left') : 'Spending'}
+      soft={
+        d
+          ? d.left
+            ? capped
+              ? 'before your limit'
+              : `until ${day(d.resets)}`
+            : capped
+              ? 'so everything is paused'
+              : `until ${day(d.resets)}`
+          : undefined
+      }
+      most="xl"
       acts={
         <>
           <Btn i={Download} href="/api/spending/export" save>
             Export
           </Btn>
+          {own && (
+            <Btn kind="main" i={Gauge} to="/spending?limit=1">
+              {d?.limitOn === false ? 'Set a limit' : 'Change limit'}
+            </Btn>
+          )}
         </>
+      }
+      under={
+        d && (
+          <div style={{ marginTop: 30, maxWidth: 900 }}>
+            <Ticks share={d.cap ? d.left / d.cap : 0} label="Credits left" />
+            <div className="between m" style={{ marginTop: 12 }}>
+              <span>
+                {many(d.used, 'credit')} used in {month(d.month)}
+              </span>
+              <span>{capped ? `Your limit, ${num(d.limit)}` : num(d.monthly)}</span>
+            </div>
+          </div>
+        )
       }
     >
       {problem ? (
-        <Sorry p={problem} retry={reload} />
+        <Card>
+          <Sorry p={problem} retry={reload} />
+        </Card>
       ) : !d ? (
-        <div className="wrap">
+        <Card>
           <Wait tall />
-        </div>
+        </Card>
       ) : (
-        <div className="wrap">
-          <div className="cols c2">
-            <Card>
-              <p className="m">{month(d.month)} so far</p>
-              <div className="between" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
-                <p className="big">
-                  {num(d.used)} <small>{d.used === 1 ? 'credit' : 'credits'} used</small>
-                </p>
-                <p className="lead">
-                  {d.left
-                    ? `${num(d.left)} left ${d.limitOn && d.limit < d.monthly ? 'before your limit' : `until ${day(d.resets)}`}`
-                    : d.limitOn && d.limit < d.monthly
-                      ? 'You’re at your limit'
-                      : 'None left'}
-                </p>
-              </div>
-              <div className="meter">
-                <i style={{ width: `${Math.min(100, (d.used / d.monthly) * 100)}%`, background: d.left ? undefined : 'var(--bad)' }} />
-                {d.limitOn && d.limit < d.monthly && <b style={{ left: `${(d.limit / d.monthly) * 100}%` }} />}
-              </div>
-              <div className="s" style={{ position: 'relative', height: 20 }}>
-                <span className="m">0</span>
-                {d.limitOn && d.limit < d.monthly && (
-                  <span
-                    className="nw"
-                    style={{
-                      position: 'absolute',
-                      left: `${Math.min(82, Math.max(16, (d.limit / d.monthly) * 100))}%`,
-                      transform: 'translateX(-50%)',
-                    }}
-                  >
-                    Your limit, {num(d.limit)}
-                  </span>
-                )}
-                <span className="m" style={{ position: 'absolute', right: 0 }}>
-                  {num(d.monthly)}
-                </span>
-              </div>
-            </Card>
-            <Card>
-              <h2 className="sec">{d.limitOn ? `Stop at ${many(d.limit, 'credit')} a month` : 'No limit of your own'}</h2>
-              <p className="m" style={{ margin: '8px 0 16px' }}>
-                {d.limitOn
-                  ? `Everything pauses when you get there, and we’ll tell you at ${num(Math.floor(d.cap * 0.8))}.`
-                  : `Everything pauses when the ${num(d.monthly)} free credits run out.`}
-              </p>
-              {own ? (
-                <Btn kind="line" to="/spending?limit=1">
-                  {d.limitOn ? 'Change limit' : 'Set a limit'}
-                </Btn>
-              ) : (
-                <p className="m s">Only the owner can change this.</p>
-              )}
-            </Card>
+        <div>
+          <div className="cols half">
             <Card title="Each day">
               {d.used ? (
                 <DayBars days={d.days} today={d.today} month={d.month} />
@@ -141,48 +126,61 @@ export const Spending = () => {
               )}
             </Card>
           </div>
-          <div className="sechead" style={{ marginTop: 28, justifyContent: 'flex-start' }}>
-            <h2 className="sec">Latest</h2>
-            <span className="m">Failed pages, samples and saved copies are free.</span>
-          </div>
-          {!d.recent.length ? (
-            <Empty
-              i={FileText}
-              title="Nothing yet"
-              action={
-                <Btn kind="main" to="/">
-                  Read a page
-                </Btn>
-              }
-            >
-              Everything that uses credits is listed here.
-            </Empty>
-          ) : (
-            <div className="table slim">
-              <div className="tr th" style={{ gridTemplateColumns: C }}>
-                <span>Name</span>
-                <span>What we did</span>
-                <span>When</span>
-                <span className="end">Credits</span>
-              </div>
-              {d.recent.map((u: any) => (
-                <div
-                  key={u.id}
-                  className={`tr ${u.page_id ? 'go' : ''}`}
-                  style={{ gridTemplateColumns: C }}
-                  onClick={() => u.page_id && go(`/pages/${u.page_id}`)}
-                >
-                  <span className="row">
-                    <Tile i={KIND[u.kind]?.i ?? FileText} s={22} />
-                    <span className="b cut">{u.name || 'Deleted'}</span>
-                  </span>
-                  <span className="under">{u.what}</span>
-                  <span className="m under nw">{when(u.at)}</span>
-                  <span className={`end ${u.credits ? '' : 'm'}`}>{u.credits || 'Free'}</span>
-                </div>
-              ))}
+          <Card className="between wraps" style={{ marginTop: 12 }}>
+            <div>
+              <h2 className="sec">{d.limitOn ? `Stop at ${many(d.limit, 'credit')} a month` : 'No limit of your own'}</h2>
+              <p className="m" style={{ marginTop: 6 }}>
+                {d.limitOn
+                  ? `Everything pauses when you get there, and we’ll tell you at ${num(Math.floor(d.cap * 0.8))}.`
+                  : `Everything pauses when the ${num(d.monthly)} free credits run out.`}
+                {own ? '' : ' Only the owner can change this.'}
+              </p>
             </div>
-          )}
+          </Card>
+          <Card style={{ marginTop: 12 }}>
+            <div className="sechead" style={{ flexWrap: 'wrap', gap: '4px 16px' }}>
+              <h2 className="title">Latest</h2>
+              <span className="m">Failed pages, samples and saved copies are free.</span>
+            </div>
+            {!d.recent.length ? (
+              <Empty
+                i={FileText}
+                title="Nothing yet"
+                action={
+                  <Btn kind="main" to="/">
+                    Read a page
+                  </Btn>
+                }
+              >
+                Everything that uses credits is listed here.
+              </Empty>
+            ) : (
+              <div className="table slim">
+                <div className="tr th" style={{ gridTemplateColumns: C }}>
+                  <span>Name</span>
+                  <span>What we did</span>
+                  <span>When</span>
+                  <span className="end">Credits</span>
+                </div>
+                {d.recent.map((u: any) => (
+                  <div
+                    key={u.id}
+                    className={`tr ${u.page_id ? 'go' : ''}`}
+                    style={{ gridTemplateColumns: C }}
+                    onClick={() => u.page_id && go(`/pages/${u.page_id}`)}
+                  >
+                    <span className="row">
+                      <Tile i={KIND[u.kind]?.i ?? FileText} s={36} />
+                      <span className="b cut">{u.name || 'Deleted'}</span>
+                    </span>
+                    <span className="under m">{u.what}</span>
+                    <span className="m under nw">{when(u.at)}</span>
+                    <span className={`end ${u.credits ? '' : 'm'}`}>{u.credits || 'Free'}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
         </div>
       )}
       {own && d && q.get('limit') && <Limit used={d.used} close={() => setQuery({ limit: null })} />}

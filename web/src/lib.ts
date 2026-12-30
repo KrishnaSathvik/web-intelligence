@@ -102,8 +102,12 @@ export const go = (to: string, o: { replace?: boolean } = {}) => {
   if (to === location.pathname + location.search) return;
   history[o.replace ? 'replaceState' : 'pushState'](null, '', to);
   window.dispatchEvent(new PopStateEvent('popstate'));
-  if (!o.replace) document.getElementById('main')?.scrollTo?.(0, 0);
+  if (!o.replace) document.documentElement.scrollTo?.({ top: 0, behavior: 'instant' });
 };
+/** What someone read or asked a moment ago, so its screen can show it arriving. Once. */
+export const fresh = { id: '' };
+export const calm = () => typeof matchMedia !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const phone = () => typeof window !== 'undefined' && window.innerWidth <= 760;
 export const useQuery = () => {
   usePath();
   return new URLSearchParams(location.search);
@@ -205,4 +209,28 @@ export const money = (n: number, currency = 'USD') => {
   } catch {
     return `${n} ${currency}`;
   }
+};
+/** The one figure an answer hangs on, when it plainly has one. Two prices in the same sentence is a comparison, not a headline. */
+export const bigOf = (t: string): { n: string; unit: string } | null => {
+  const s = /^.*?[.!?](?=\s|$)/s.exec(t.trim())?.[0] ?? t.trim();
+  const yes = /^(Yes|No)\b/.exec(s);
+  if (yes) return { n: yes[1], unit: '' };
+  const l = [...s.matchAll(/(?:[$€£¥]\s?\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s?(?:%|kr|EUR|USD|GBP)(?!\w))/g)];
+  if (new Set(l.map((x) => x[0])).size !== 1) return null;
+  const unit = /^\s?(?:(a|per|an|each)\s(month|year|person|week|day|night|hour|seat|user)|\/(month|mo|year|yr))/.exec(
+    s.slice(l[0].index! + l[0][0].length),
+  );
+  return {
+    n: l[0][0].replace(/\s/g, ''),
+    unit: unit
+      ? unit[2]
+        ? `${unit[1]} ${unit[2]}`
+        : `a ${unit[3].replace('mo', 'month').replace('monthnth', 'month').replace('yr', 'year')}`
+      : '',
+  };
+};
+/** Reads “$1,950 a month” as 1950. Anything that isn’t mostly a number is null. */
+export const amountOf = (t: string) => {
+  const m = /^[^\d-]{0,4}(\d[\d,]*(?:\.\d+)?)/.exec(String(t ?? '').trim());
+  return m && /[$€£¥]|^\d/.test(t.trim()) ? Number(m[1].replace(/,/g, '')) : null;
 };

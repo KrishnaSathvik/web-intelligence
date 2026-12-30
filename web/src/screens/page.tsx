@@ -1,12 +1,10 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   AlignLeft,
   Bell,
-  Braces,
   Building2,
   Calendar,
   Camera,
-  ChevronDown,
   CircleSlash,
   Clock,
   Copy,
@@ -26,7 +24,6 @@ import {
   ListChecks,
   Lock,
   MapPin,
-  Maximize2,
   MousePointerClick,
   PackageCheck,
   Palette,
@@ -35,18 +32,18 @@ import {
   RefreshCw,
   Ruler,
   Star,
-  Table2,
   Tag,
   Trash2,
   Truck,
   Type,
   User,
-  Utensils,
 } from 'lucide-react';
 import {
   ago,
+  calm,
   changed,
   copyText,
+  fresh,
   go,
   host,
   many,
@@ -73,7 +70,6 @@ import {
   Dialog,
   Empty,
   Fav,
-  Field,
   Icon,
   Menu,
   Pick,
@@ -83,12 +79,15 @@ import {
   Sorry,
   sure,
   Tabs,
+  Thumb,
   Tick,
+  Tile,
   useMe,
   Wait,
 } from '../ui.tsx';
-import { NewCollection, Screen } from '../shell.tsx';
-import { Frame } from '../frame.tsx';
+import { Head, NewCollection, Screen } from '../shell.tsx';
+import { Frame, type Spot } from '../frame.tsx';
+import { Thread } from '../visuals.tsx';
 
 const ICONS: [RegExp, any][] = [
   [/^(name|title)$/, Type],
@@ -135,7 +134,7 @@ const SWATCH: Record<string, string> = {
   silver: '#C5C8CC',
   gold: '#C9A24B',
   purple: '#7A5AA6',
-  teal: '#0B7A75',
+  teal: '#0C6F70',
 };
 const Colors = ({ v }: { v: string }) => (
   <>
@@ -155,14 +154,14 @@ const Colors = ({ v }: { v: string }) => (
 );
 export const Details = ({ d, on, pick }: { d: any[]; on?: string | null; pick?: (x: any) => void }) => (
   <div>
-    {d.map((x) => (
+    {d.map((x, i) => (
       <div
         key={x.key}
         role={pick ? 'button' : undefined}
         tabIndex={pick ? 0 : undefined}
         aria-pressed={pick ? on === x.key : undefined}
         className={`kv ${on === x.key ? 'on' : ''}`}
-        style={{ cursor: pick ? 'pointer' : undefined }}
+        style={{ cursor: pick ? 'pointer' : undefined, '--n': i } as CSSProperties}
         onClick={() => pick?.(x)}
         onKeyDown={(e) => {
           if (pick && (e.key === 'Enter' || e.key === ' ')) {
@@ -222,7 +221,7 @@ export const Rows = ({ r, on, pick, max = 300 }: { r: any; on?: string | null; p
                           src={picture(x.image)}
                           alt=""
                           loading="lazy"
-                          style={{ width: 27, height: 27, borderRadius: 6, objectFit: 'cover' }}
+                          style={{ width: 44, height: 44, borderRadius: 12, objectFit: 'cover' }}
                           onError={(e) => (e.currentTarget.style.visibility = 'hidden')}
                         />
                       )}
@@ -263,7 +262,7 @@ const Grid = ({ t, max = 200 }: { t: any; max?: number }) => (
       </tbody>
     </table>
     {t.rows.length > max && (
-      <p className="m s" style={{ padding: '10px 18px' }}>
+      <p className="m s" style={{ padding: '12px 0' }}>
         Showing {max} of {num(t.rows.length)} rows. Export to get all of them.
       </p>
     )}
@@ -299,7 +298,7 @@ const CodeTab = ({ id, url, plain }: { id: string; url: string; plain: any }) =>
   const file = url.startsWith('file:');
   const s = samples({ url: me.url, body: { url } }) as any;
   return (
-    <div className="blk stack" style={{ paddingTop: 18 }}>
+    <div className="stack" style={{ paddingTop: 14 }}>
       {file ? (
         <p className="m">This is what your own app would get for a file like this.</p>
       ) : (
@@ -341,19 +340,33 @@ export const PageList = () => {
   const [col, setCol] = useState(false);
   const me = useMe();
   const edit = me.user?.role !== 'viewer';
-  const COLS = `${edit ? '18px ' : ''}minmax(0, 2.35fr) minmax(0, 1fr) minmax(0, 1.55fr) 120px`;
+  const COLS = `${edit ? '22px ' : ''}minmax(0, 2.3fr) minmax(0, .9fr) minmax(0, 1.35fr) 104px`;
   const all = useMemo(() => [...sel], [sel]);
-  const tabs = [
+  const big = ['sites', 'collections', 'brands'].includes(type) ? type : '';
+  const kinds = [
     { id: '', name: 'All' },
     { id: 'products', name: 'Products' },
     { id: 'files', name: 'Files' },
-    { id: 'sites', name: 'Sites and lists' },
-    { id: 'brands', name: 'Brands' },
     { id: 'trouble', name: 'Couldn’t read' },
   ];
+  const [add, setAdd] = useState(false);
+  const turn = (x: string) => {
+    pick(new Set());
+    setQuery({ type: x || null });
+  };
   return (
     <Screen
-      title="Pages"
+      title={big === 'collections' ? 'Collections' : big === 'brands' ? 'Brands' : big === 'sites' ? 'Sites and lists' : 'Pages'}
+      soft={
+        big === 'collections'
+          ? 'kept together'
+          : big === 'brands'
+            ? 'and what they’re made of'
+            : big === 'sites'
+              ? 'read in one go'
+              : 'you’ve read'
+      }
+      most="xl"
       acts={
         edit && (
           <Menu
@@ -365,6 +378,7 @@ export const PageList = () => {
               { name: 'Many links', i: ListChecks, to: '/bulk', about: 'The same details from each' },
               { name: 'A whole site', i: Layers, to: '/?do=site', about: 'See its pages first' },
               { name: 'A brand', i: Palette, to: '/?do=brand', about: 'Logo, colors and fonts' },
+              { name: 'A collection', i: FolderPlus, do: () => setAdd(true), about: 'Pages about the same thing' },
             ]}
           >
             New
@@ -372,18 +386,37 @@ export const PageList = () => {
         )
       }
     >
-      <div className="wrap">
-        <Tabs
-          list={tabs}
-          on={type}
-          set={(x) => {
-            pick(new Set());
-            setQuery({ type: x || null });
-          }}
-          right={d && !['sites', 'brands'].includes(type) ? many(d.total, 'page') : ''}
-        />
+      {add && <NewCollection close={() => setAdd(false)} />}
+      <Tabs
+        list={[
+          { id: '', name: 'Pages' },
+          { id: 'sites', name: 'Sites and lists' },
+          { id: 'collections', name: 'Collections' },
+          { id: 'brands', name: 'Brands' },
+        ]}
+        on={big}
+        set={turn}
+        right={d && !big ? many(d.total, 'page') : ''}
+      />
+      {!big && (
+        <div
+          className="row"
+          style={{ gap: 6, margin: '14px 0 6px', overflowX: 'auto', scrollbarWidth: 'none' }}
+          role="group"
+          aria-label="Show"
+        >
+          {kinds.map((k) => (
+            <button key={k.id} type="button" className="chip" aria-pressed={type === k.id} onClick={() => turn(k.id)}>
+              {k.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <div>
         {type === 'sites' ? (
           <Jobs />
+        ) : type === 'collections' ? (
+          <Sets add={edit ? () => setAdd(true) : undefined} />
         ) : type === 'brands' ? (
           <Kits />
         ) : problem ? (
@@ -458,7 +491,7 @@ export const PageList = () => {
                     </span>
                   )}
                   <span className="name">
-                    <Fav host={p.host} icon={p.icon} />
+                    <Thumb image={p.image} host={p.url.startsWith('file:') ? undefined : p.host} icon={p.icon} />
                     <div>
                       <A to={`/pages/${p.id}`} className="b cut">
                         <span className="cut" style={{ display: 'block' }}>
@@ -471,7 +504,7 @@ export const PageList = () => {
                       </div>
                     </div>
                   </span>
-                  <span className="under cut">{p.inside}</span>
+                  <span className="under cut m">{p.inside}</span>
                   <span className="under cut">
                     {p.state === 'failed' ? (
                       <span className="status">
@@ -498,8 +531,8 @@ export const PageList = () => {
         )}
         {sel.size > 0 && (
           <div
-            className="card row"
-            style={{ position: 'sticky', bottom: 16, padding: '10px 12px 10px 18px', marginTop: 18, boxShadow: 'var(--float)' }}
+            className="card row stickybar"
+            style={{ position: 'sticky', bottom: 16, padding: '10px 12px 10px 22px', marginTop: 18, boxShadow: 'var(--float)', zIndex: 20 }}
           >
             <b className="b grow">{many(sel.size, 'page')} selected</b>
             <Btn i={FolderPlus} onClick={() => setCol(true)}>
@@ -560,30 +593,32 @@ const Jobs = () => {
     </Empty>
   ) : (
     <div className="table" style={{ marginTop: 6 }}>
-      <div className="tr th" style={{ gridTemplateColumns: '2.35fr 1fr 1.55fr 120px' }}>
+      <div className="tr th" style={{ gridTemplateColumns: 'minmax(0,2.3fr) minmax(0,.9fr) minmax(0,1.35fr) 104px' }}>
         <span>Name</span>
         <span>What’s inside</span>
         <span>Needs a look</span>
         <span className="end">Started</span>
       </div>
       {d.map((j) => (
-        <A key={j.id} to={`/jobs/${j.id}`} className="tr">
-          <span style={{ display: 'contents' }}>
-            <span className="name">
-              {j.type === 'site' ? (
-                <Fav host={j.title} />
-              ) : (
-                <span className="tile" style={{ width: 24, height: 24, borderRadius: 7 }}>
-                  <Icon i={ListChecks} s={14} />
-                </span>
-              )}
-              <div>
-                <div className="b cut">{j.title}</div>
-                <div className="m">{j.type === 'site' ? 'Whole site' : 'Many links'}</div>
-              </div>
-            </span>
+        <a
+          key={j.id}
+          href={`/jobs/${j.id}`}
+          className="tr"
+          style={{ gridTemplateColumns: 'minmax(0,2.3fr) minmax(0,.9fr) minmax(0,1.35fr) 104px' }}
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey) return;
+            e.preventDefault();
+            go(`/jobs/${j.id}`);
+          }}
+        >
+          <span className="name">
+            {j.type === 'site' ? <Fav host={j.title} s={52} /> : <Tile i={ListChecks} s={52} />}
+            <div>
+              <div className="b cut">{j.title}</div>
+              <div className="m">{j.type === 'site' ? 'Whole site' : 'Many links'}</div>
+            </div>
           </span>
-          <span className="under">{many(j.done - j.failed, 'page')}</span>
+          <span className="under m">{many(j.done - j.failed, 'page')}</span>
           <span className="under">
             {j.state === 'paused' ? (
               `Paused at ${j.done} of ${j.total}`
@@ -599,6 +634,46 @@ const Jobs = () => {
             )}
           </span>
           <span className="m end time nw">{ago(j.created)}</span>
+        </a>
+      ))}
+    </div>
+  );
+};
+/** Every collection, with a look at what's in it. */
+const Sets = ({ add }: { add?: () => void }) => {
+  const { data: d } = useData<any[]>('/collections');
+  return !d ? (
+    <Wait tall />
+  ) : !d.length ? (
+    <Empty
+      i={Folder}
+      title="No collections yet"
+      action={
+        add && (
+          <Btn kind="main" i={Plus} onClick={add}>
+            New collection
+          </Btn>
+        )
+      }
+    >
+      Keep pages about the same thing together, then compare them, ask about them or watch them all.
+    </Empty>
+  ) : (
+    <div className="cols c3" style={{ marginTop: 22, gap: 12 }}>
+      {d.map((c) => (
+        <A key={c.id} to={`/collections/${c.id}`} className="card collection">
+          <span className="stackpics">
+            {c.faces.length ? (
+              c.faces.map((f: any, i: number) => <Thumb key={i} image={f.image} host={f.host} icon={f.icon} s={150} />)
+            ) : (
+              <i style={{ background: c.color, opacity: 0.35 }} />
+            )}
+          </span>
+          <span className="t">
+            <span className="sq" style={{ background: c.color }} />
+            <span className="cut">{c.name}</span>
+            <em>{many(c.n, 'page')}</em>
+          </span>
         </A>
       ))}
     </div>
@@ -622,23 +697,20 @@ const Kits = () => {
     </Empty>
   ) : (
     <>
-      <div className="cols c3" style={{ marginTop: 20 }}>
+      <div className="cols c3" style={{ marginTop: 22, gap: 12 }}>
         {d.map((k) => (
-          <A key={k.id} to={`/brands/${k.id}`} className="card pad">
-            <div className="row">
-              <Fav host={k.host} icon={k.icon} s={28} />
-              <div className="grow">
-                <div className="b cut">{k.name}</div>
-                <div className="m s cut">{k.host}</div>
-              </div>
-            </div>
-            <div className="row" style={{ gap: 0, marginTop: 16, borderRadius: 8, overflow: 'hidden', border: '1px solid var(--line)' }}>
+          <A key={k.id} to={`/brands/${k.id}`} className="card collection">
+            <span className="stackpics">
               {k.colors.map((c: string) => (
-                <i key={c} style={{ background: c, height: 36, flex: 1 }} />
+                <i key={c} style={{ background: c, boxShadow: 'inset 0 0 0 1px rgba(128,128,128,.2)' }} />
               ))}
-            </div>
-            <p className="m s" style={{ marginTop: 10 }}>
-              {k.fonts.join(', ')}
+            </span>
+            <span className="t">
+              <Fav host={k.host} icon={k.icon} s={30} />
+              <span className="cut">{k.name}</span>
+            </span>
+            <p className="m s cut" style={{ padding: '6px 12px 0' }}>
+              {k.fonts.length ? k.fonts.join(', ') : k.host}
             </p>
           </A>
         ))}
@@ -669,7 +741,7 @@ export const Collect = ({ pages, close, job }: { pages?: string[]; job?: string;
       {!s ? (
         <Wait rows={3} />
       ) : (
-        <div className="nav">
+        <div className="picklist">
           {s.collections.map((c: any) => (
             <button key={c.id} type="button" onClick={() => void put(c.id)}>
               <span className="sq" style={{ background: c.color }} />
@@ -847,6 +919,16 @@ export const Page = ({ id }: { id: string }) => {
   const [more, setMore] = useState(false);
   const [other, setOther] = useState(false);
   const [busy, wait] = useState(false);
+  const [spot, see] = useState<Spot>(null);
+  const [isNew] = useState(() => fresh.id === id && !calm());
+  useEffect(() => {
+    if (fresh.id === id) fresh.id = '';
+  }, [id]);
+  const price = d?.data?.details?.find((y: any) => y.key === 'price' && y.source?.el);
+  useEffect(() => {
+    // The line between a detail and its place is the point of this screen, so it opens with one drawn.
+    if (price) mark((o) => o ?? { key: price.key, el: price.source.el });
+  }, [d?.version?.id]); // eslint-disable-line
   const me = useMe();
   const edit = me.user?.role !== 'viewer';
   if (problem && !d)
@@ -861,12 +943,13 @@ export const Page = ({ id }: { id: string }) => {
     );
   if (!d)
     return (
-      <Screen path={[['Pages', '/pages']]} title="Opening…">
+      <Screen as="bare" title="Opening…">
         <div className="two">
-          <Card pad={false} />
-          <Card>
+          <div className="stage" />
+          <div className="panel pane">
+            <Head path={[['Pages', '/pages']]} title="Opening…" most="md" />
             <Wait rows={9} />
-          </Card>
+          </div>
         </div>
       </Screen>
     );
@@ -968,74 +1051,81 @@ export const Page = ({ id }: { id: string }) => {
         ))}
     </>
   );
-  const head = {
-    path: [['Pages', '/pages']] as [string, string][],
-    title: p.title,
-    icon: <Fav host={p.host} icon={p.icon} s={20} />,
-    acts,
-  };
   if (!x)
     return (
-      <Screen {...head} acts={undefined}>
+      <Screen path={[['Pages', '/pages']]} title={p.title} about={<span className="cut">{p.host}</span>}>
         <Refused p={p} again={again} />
       </Screen>
     );
   const extra = x.records && x.details.length ? x.records : null;
   const pics = x.images.filter((i: any) => !/logo|icon|avatar|sprite/i.test(i.url)).slice(0, more ? 40 : 4);
+  const face = x.image && !isFile ? picture(x.image) : '';
   return (
-    <Screen {...head} fill>
-      <div className="two">
-        <Card pad={false} className={`pane look ${tab !== 'data' ? 'hide' : ''}`}>
-          <div className="top">
-            <Icon i={file ? FileText : Lock} s={14} c="m" />
-            <span className="cut grow">
-              {file ? (
-                x.file?.name
-              ) : (
-                <>
-                  {host(p.url)}
-                  <span className="m">{pathOf(p.url)}</span>
-                </>
-              )}
-            </span>
-            <span className="m s nw">{v ? `From ${mid(ago(d.version.at))}` : `Read ${mid(ago(p.read_at))}`}</span>
-            {!file && edit && <Btn small i={RefreshCw} label="Read it again" busy={busy} onClick={() => again()} />}
-            {!file && <Btn small i={Maximize2} label="Open the real page" href={p.url} />}
-          </div>
-          {p.state === 'failed' && (
-            <div className="top" style={{ height: 'auto', padding: '10px 16px' }}>
-              <span className="status">
-                <i className="dot bad" />
-                <span>{p.words?.title} when we last tried. This is the copy from before.</span>
+    <Screen as="bare" title={p.title}>
+      <div className={`two ${rows || tab === 'code' ? 'even' : ''} ${isNew ? 'fresh' : ''}`}>
+        <div className={`stage ${tab !== 'data' ? 'hide' : ''}`}>
+          {face && <img className="blur" src={face} alt="" onError={(e) => (e.currentTarget.style.display = 'none')} />}
+          <div className="window">
+            <div className="addr">
+              <Icon i={file ? FileText : Lock} s={16} c="m" />
+              <span className="cut grow">
+                {file ? (
+                  x.file?.name
+                ) : (
+                  <>
+                    {host(p.url)}
+                    <span className="m">{pathOf(p.url)}</span>
+                  </>
+                )}
               </span>
+              {!file && edit && <Btn small i={RefreshCw} label="Read it again" busy={busy} onClick={() => again()} />}
+              {!file && <Btn small i={ExternalLink} label="Open the real page" href={p.url} />}
             </div>
-          )}
-          <div className="in">
-            {d.version.copy ? (
-              <Frame src={`/api/copies/${d.version.id}`} mark={on?.el} />
-            ) : isFile ? (
-              <Sheets id={id} data={x} mark={on?.el} />
-            ) : (
-              <Empty i={CircleSlash} title="There’s no copy of how it looked" />
-            )}
+            <div className={`in ${d.version.copy ? '' : 'app'}`}>
+              {d.version.copy ? (
+                <Frame src={`/api/copies/${d.version.id}`} mark={on?.el} onSpot={see} />
+              ) : isFile ? (
+                <Sheets id={id} data={x} mark={on?.el} />
+              ) : (
+                <Empty i={CircleSlash} title="There’s no copy of how it looked" />
+              )}
+              {isNew && <i className="scan" />}
+            </div>
           </div>
-        </Card>
-        <Card pad={false} className="pane">
+        </div>
+        <div className="panel pane">
+          <Head
+            path={[['Pages', '/pages']]}
+            title={p.title}
+            most="md"
+            acts={acts}
+            under={
+              <p className="m s" style={{ marginTop: 10 }}>
+                {file ? 'Your file' : p.host}, {v ? `from ${mid(ago(d.version.at))}` : `read ${mid(ago(p.read_at))}`}
+              </p>
+            }
+          />
+          {p.state === 'failed' && (
+            <p className="status" style={{ marginBottom: 16 }}>
+              <i className="dot bad" />
+              <span>{p.words?.title} when we last tried. This is the copy from before.</span>
+            </p>
+          )}
           <Tabs
             list={[
-              { id: 'data', name: 'Data', i: Table2 },
-              { id: 'text', name: 'Text', i: AlignLeft },
-              { id: 'code', name: 'Code', i: Braces },
+              { id: 'data', name: 'Data' },
+              { id: 'text', name: 'Text' },
+              { id: 'code', name: 'Code' },
             ]}
             on={tab}
             set={(t) => setQuery({ tab: t === 'data' ? null : t })}
             right={tab === 'data' ? x.inside : tab === 'text' ? many(x.words, 'word') : ''}
           />
-          <div className="in">
+          <div>
             {tab === 'code' ? (
               <CodeTab id={id} url={p.url} plain={d.plain} />
             ) : tab === 'text' ? (
-              <div className="blk">
+              <div style={{ paddingTop: 14 }}>
                 <Reading text={x.text || 'There are no words on this page.'} />
               </div>
             ) : (
@@ -1050,7 +1140,7 @@ export const Page = ({ id }: { id: string }) => {
                   </A>
                 )}
                 {x.notes.map((n: string) => (
-                  <div key={n} className="blk m s" style={{ padding: '10px 18px' }}>
+                  <div key={n} className="m s" style={{ padding: '10px 0' }}>
                     {n}
                   </div>
                 ))}
@@ -1087,7 +1177,7 @@ export const Page = ({ id }: { id: string }) => {
                     <div className="between">
                       <h2>Photos</h2>
                       {x.images.length > 4 && (
-                        <button type="button" className="m s" style={{ marginBottom: 10 }} onClick={() => setMore(!more)}>
+                        <button type="button" className="btn small" style={{ marginBottom: 10 }} onClick={() => setMore(!more)}>
                           {more ? 'Show fewer' : `See all ${x.images.length}`}
                         </button>
                       )}
@@ -1123,17 +1213,21 @@ export const Page = ({ id }: { id: string }) => {
                           <div
                             key={i}
                             className="row"
-                            style={{ minHeight: 40, borderBottom: i < Math.min(5, extra.rows.length - 1) ? '1px solid var(--line)' : 0 }}
+                            style={{
+                              minHeight: 60,
+                              gap: 14,
+                              borderBottom: i < Math.min(5, extra.rows.length - 1) ? '1px solid var(--line)' : 0,
+                            }}
                           >
                             {r.image && (
-                              <img src={picture(r.image)} alt="" style={{ width: 27, height: 27, borderRadius: 6, objectFit: 'cover' }} />
+                              <img src={picture(r.image)} alt="" style={{ width: 44, height: 44, borderRadius: 12, objectFit: 'cover' }} />
                             )}
                             <span className="grow cut">{Object.values(r.values)[0] as string}</span>
-                            <span style={{ width: 90 }}>{price ? r.values[price.key] : ''}</span>
+                            <span className="nw">{price ? r.values[price.key] : ''}</span>
                             {r.link && edit && (
                               <button
                                 type="button"
-                                className="m nw"
+                                className="btn small"
                                 onClick={async () => {
                                   try {
                                     const g = await post('/read', { url: r.link });
@@ -1157,8 +1251,8 @@ export const Page = ({ id }: { id: string }) => {
                   .filter((t: any) => t.rows.length)
                   .slice(0, 8)
                   .map((t: any, i: number) => (
-                    <div key={i} className="blk" style={{ paddingLeft: 0, paddingRight: 0 }}>
-                      <h2 style={{ padding: '0 18px' }}>{t.title || 'Table'}</h2>
+                    <div key={i} className="blk">
+                      <h2>{t.title || 'Table'}</h2>
                       <Grid t={t} />
                     </div>
                   ))}
@@ -1189,7 +1283,7 @@ export const Page = ({ id }: { id: string }) => {
                   </div>
                 )}
                 {!!d.collections.length && (
-                  <div className="blk row wrap" style={{ padding: '16px 18px' }}>
+                  <div className="blk row wrap">
                     {d.collections.map((c: any) => (
                       <A key={c.id} to={`/collections/${c.id}`} className="chip">
                         <span className="sq" style={{ background: c.color, margin: 0 }} />
@@ -1201,16 +1295,11 @@ export const Page = ({ id }: { id: string }) => {
               </>
             )}
           </div>
-        </Card>
+        </div>
+        {tab === 'data' && <Thread spot={spot} on={on?.key ?? ''} />}
       </div>
       {col && <Collect pages={[id]} close={() => setCol(false)} />}
       {other && <CompareFile page={p} version={d.version.id} close={() => setOther(false)} />}
     </Screen>
   );
 };
-void Folder;
-void Utensils;
-void Field;
-void Pick;
-void ChevronDown;
-void get;

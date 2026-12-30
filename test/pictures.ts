@@ -11,30 +11,6 @@ const FULL = process.env.FULL ?? 'http://localhost:4310',
   SERVER = process.env.SERVER ?? 'http://localhost:4312',
   OUT = process.env.OUT ?? 'pictures';
 const id = JSON.parse(fs.readFileSync(process.env.IDS!, 'utf8'));
-const PHONE = new Set([
-  'Home',
-  'Page, data',
-  'Page with many rows',
-  'Pages',
-  'Finished site',
-  'Results',
-  'Answer',
-  'Brand',
-  'Watching, what’s new',
-  'What changed',
-  'Price drop',
-  'Price history',
-  'Watch a page',
-  'Collection',
-  'Spending',
-  'Settings',
-  'Your own apps',
-  'Search',
-  'Site map',
-  'Connect an assistant',
-  'History',
-  'Site said no',
-]);
 const b = await chromium.launch({ executablePath: process.env.BROWSER_PATH, headless: true });
 const problems: string[] = [];
 const slug = (s: string) =>
@@ -70,10 +46,12 @@ const hide = (p: Page) =>
     const w = document.createTreeWalker(document.body, 4);
     while (w.nextNode()) if (/wk_[\\w-]{20,}/.test(w.currentNode.data)) w.currentNode.data = w.currentNode.data.replace(/wk_[\\w-]{20,}/g, 'wk_demo_your_key_is_here');
   })()`);
-let n = 0;
-const order = new Map<string, string>();
+// GitHub runs the four sets at the same time: ONLY=light-computer, dark-phone and so on. Without it, all four run one after another.
+const ONLY = process.env.ONLY ?? '';
+const wanted = (theme: string, phone: boolean) => !ONLY || ONLY === `${theme}-${phone ? 'phone' : 'computer'}`;
 for (const theme of ['light', 'dark'] as const)
   for (const phone of [false, true]) {
+    if (!wanted(theme, phone)) continue;
     const c = await b.newContext({
       viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
       deviceScaleFactor: phone ? 2 : 1.5,
@@ -90,8 +68,7 @@ for (const theme of ['light', 'dark'] as const)
       if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) problems.push(`${now}: ${m.text().slice(0, 300)}`);
     });
     const shoot = async (name: string, group: string) => {
-      if (!order.has(name)) order.set(name, String(++n).padStart(2, '0'));
-      const file = `${phone ? 'phone-' : ''}${order.get(name)}-${slug(name)}-${theme}.webp`;
+      const file = `${phone ? 'phone-' : ''}${slug(name)}-${theme}.webp`;
       const img = await loadImage(await p.screenshot({ animations: 'disabled' }));
       const k = createCanvas(img.width, img.height);
       k.getContext('2d').drawImage(img, 0, 0);
@@ -103,6 +80,14 @@ for (const theme of ['light', 'dark'] as const)
         `[...document.querySelectorAll('button,.btn,h1,h2')].filter(e=>e.offsetParent&&!e.classList.contains('cut')&&e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).overflow!=='visible').map(e=>e.textContent.slice(0,40)).slice(0,3).join(' | ')`,
       );
       if (cut) problems.push(`${file}: cut off: ${cut}`);
+      // The whole screen from top to bottom, for checking what's below the fold.
+      const tall = (await p.evaluate('document.documentElement.scrollHeight')) as number;
+      if (theme === 'light' && tall > (phone ? 900 : 960) && tall < 9000) {
+        const l = await loadImage(await p.screenshot({ animations: 'disabled', fullPage: true, scale: 'css' }));
+        const q = createCanvas(l.width, l.height);
+        q.getContext('2d').drawImage(l, 0, 0);
+        fs.writeFileSync(path.join(OUT, `long-${file}`), await q.encode('webp', 80));
+      }
     };
     const visit = async (name: string, at: string, group: string, base = FULL, then?: (p: Page) => Promise<unknown>) => {
       now = name;
@@ -157,7 +142,12 @@ for (const theme of ['light', 'dark'] as const)
       await quiet(p);
       await shoot(now, 'Watching');
     }
-    for (const [name, at, group] of routes(id)) if (!phone || PHONE.has(name)) await visit(name, at, group);
+    await visit('Try one link, read', '/try', 'Start', FULL, async (x) => {
+      await x.getByRole('button', { name: 'A lamp' }).click();
+      await x.getByText('Painted steel').last().waitFor();
+      await x.waitForTimeout(900);
+    });
+    for (const [name, at, group] of routes(id)) await visit(name, at, group);
     if (!phone) {
       await visit('Pages that fill in later', `/pages/${id.plants}`, 'One page');
       await visit('Start with a site', '/?do=site&text=ostrahome.example', 'Whole sites');
@@ -245,7 +235,7 @@ for (const theme of ['light', 'dark'] as const)
         await visit(name, at, group, EMPTY);
       await visit('New key', '/connect/keys?new=1', 'Connect apps', EMPTY);
       await visit('Make it yours', '/', 'Start', SERVER);
-    } else await visit('Menu', '/', 'Start', FULL, (x) => x.getByRole('button', { name: 'More' }).click());
+    } else await visit('Menu', '/', 'Start', FULL, (x) => x.getByRole('button', { name: 'More', exact: true }).click());
     await reset();
     await c.close();
   }
@@ -259,6 +249,7 @@ const cookie = set.headers.getSetCookie()[0]?.split(';')[0] ?? '';
 if (!cookie) problems.push(`People: ${set.status} ${await set.text()}`);
 else
   for (const theme of ['light', 'dark'] as const) {
+    if (!wanted(theme, false)) continue;
     const c = await b.newContext({
       viewport: { width: 1440, height: 900 },
       deviceScaleFactor: 1.5,
@@ -274,7 +265,7 @@ else
     await p.getByRole('button', { name: 'Invite someone' }).click();
     await p.getByLabel('Who is it for?').fill('Sam');
     await p.waitForTimeout(300);
-    const file = `${String(theme === 'light' ? ++n : n).padStart(2, '0')}-inviting-someone-${theme}.webp`;
+    const file = `inviting-someone-${theme}.webp`;
     const img = await loadImage(await p.screenshot({ animations: 'disabled' }));
     const k = createCanvas(img.width, img.height);
     k.getContext('2d').drawImage(img, 0, 0);
@@ -284,7 +275,9 @@ else
   }
 await b.close();
 const steps = JSON.parse(fs.readFileSync(new URL('./journeys.json', import.meta.url), 'utf8')) as { name: string; steps: string[] }[];
-for (const j of steps) for (const s of j.steps) if (!list.some((x) => x.name === s)) problems.push(`no picture for “${s}” in “${j.name}”`);
-fs.writeFileSync(path.join(OUT, 'list.json'), JSON.stringify(list, null, 1));
-fs.writeFileSync(path.join(OUT, 'problems.txt'), problems.join('\n'));
+if (!ONLY.endsWith('phone'))
+  for (const j of steps)
+    for (const s of j.steps) if (!list.some((x) => x.name === s)) problems.push(`no picture for “${s}” in “${j.name}”`);
+fs.writeFileSync(path.join(OUT, `list${ONLY && `-${ONLY}`}.json`), JSON.stringify(list, null, 1));
+fs.writeFileSync(path.join(OUT, `problems${ONLY && `-${ONLY}`}.txt`), problems.join('\n'));
 console.log(`${list.length} pictures\n${problems.join('\n')}`);

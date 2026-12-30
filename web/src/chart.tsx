@@ -1,6 +1,6 @@
-// Two small charts, drawn by hand: a price over time, and credits by day. Grey, with teal only on the one in focus.
+// Credits by day, drawn by hand. Quiet bars, with color only on the one in focus.
 import { useState } from 'react';
-import { date, money, num } from './lib.ts';
+import { date, num } from './lib.ts';
 
 const steps = (max: number, n = 3) => {
   const raw = max / n;
@@ -10,101 +10,6 @@ const steps = (max: number, n = 3) => {
 };
 /** On a phone a chart is drawn smaller, so its words stay readable. */
 const small = () => typeof window !== 'undefined' && window.innerWidth <= 760;
-export const PriceLine = ({
-  list,
-  currency = 'USD',
-  until = Date.now(),
-  below,
-  w = small() ? 360 : 700,
-  h = small() ? 210 : 240,
-}: {
-  list: { at: number; amount: number }[];
-  currency?: string;
-  until?: number;
-  below?: number;
-  w?: number;
-  h?: number;
-}) => {
-  const [on, set] = useState<number | null>(null);
-  if (!list.length) return null;
-  const L = 54,
-    R = 16,
-    T = 16,
-    B = 28;
-  const all = [...list.map((p) => p.amount), ...(below ? [below] : [])];
-  let lo = Math.min(...all),
-    hi = Math.max(...all);
-  const pad = Math.max((hi - lo) * 0.25, hi * 0.06, 1);
-  lo = Math.max(0, lo - pad);
-  hi += pad;
-  const t0 = list[0].at,
-    t1 = Math.max(until, list.at(-1)!.at + 3_600_000);
-  const x = (t: number) => L + ((t - t0) / Math.max(1, t1 - t0)) * (w - L - R),
-    y = (a: number) => T + (1 - (a - lo) / (hi - lo)) * (h - T - B);
-  const d =
-    list.map((p, i) => `${i ? `H${x(p.at).toFixed(1)}V${y(p.amount).toFixed(1)}` : `M${x(p.at)} ${y(p.amount)}`}`).join('') + `H${x(t1)}`;
-  const span = hi - lo;
-  const s = steps(span, 3)[1] || span;
-  const ticks: number[] = [];
-  for (let v = Math.ceil(lo / s) * s; v <= hi; v += s) ticks.push(v);
-  const i = on ?? list.length - 1;
-  const p = list[i];
-  const days = Math.max(1, (t1 - t0) / 86_400_000);
-  const xs =
-    days < 2
-      ? [t0, t1]
-      : Array.from(
-          { length: Math.min(small() ? 3 : 5, Math.ceil(days) + 1) },
-          (_, k, n = Math.min(small() ? 3 : 5, Math.ceil(days) + 1)) => t0 + ((t1 - t0) * k) / (n - 1),
-        );
-  const right = x(p.at) > w * 0.72;
-  return (
-    <svg
-      className="chart"
-      viewBox={`0 0 ${w} ${h}`}
-      role="img"
-      aria-label={`Price from ${money(list[0].amount, currency)} to ${money(list.at(-1)!.amount, currency)}`}
-      onMouseLeave={() => set(null)}
-      onMouseMove={(e) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        const t = t0 + ((((e.clientX - r.left) / r.width) * w - L) / (w - L - R)) * (t1 - t0);
-        let k = 0;
-        list.forEach((q, n) => {
-          if (q.at <= t) k = n;
-        });
-        set(k);
-      }}
-    >
-      {ticks.map((v) => (
-        <g key={v}>
-          <line x1={L} x2={w - R} y1={y(v)} y2={y(v)} />
-          <text x={L - 10} y={y(v) + 4} textAnchor="end">
-            {money(v, currency)}
-          </text>
-        </g>
-      ))}
-      {below && (
-        <g>
-          <line x1={L} x2={w - R} y1={y(below)} y2={y(below)} strokeDasharray="4 4" style={{ stroke: 'var(--acc)' }} />
-          <text x={w - R} y={y(below) - 7} textAnchor="end" style={{ fill: 'var(--acc)' }}>
-            Tell me below {money(below, currency)}
-          </text>
-        </g>
-      )}
-      <path d={d} fill="none" stroke="var(--bar)" strokeWidth={2} strokeLinejoin="round" />
-      {list.map((q, n) => n !== i && <circle key={n} cx={x(q.at)} cy={y(q.amount)} r={3} fill="var(--bar)" />)}
-      <circle cx={x(p.at)} cy={y(p.amount)} r={5} fill="var(--acc)" stroke="var(--pan)" strokeWidth={2} />
-      <text className="strong" x={x(p.at) + (right ? -8 : 8)} y={y(p.amount) - 12} textAnchor={right ? 'end' : 'start'}>
-        {money(p.amount, currency)} on {date(p.at)}
-      </text>
-      {xs.map((t, k) => (
-        <text key={k} x={x(t)} y={h - 6} textAnchor={k === 0 ? 'start' : k === xs.length - 1 ? 'end' : 'middle'}>
-          {k === xs.length - 1 ? 'Today' : date(t)}
-        </text>
-      ))}
-    </svg>
-  );
-};
 export const DayBars = ({ days, today, month }: { days: number[]; today: number; month: number }) => {
   const [on, set] = useState<number | null>(null);
   const w = small() ? 330 : 640,
@@ -152,8 +57,9 @@ export const DayBars = ({ days, today, month }: { days: number[]; today: number;
               y={y(v)}
               width={sl * 0.6}
               height={Math.max(2, h - B - y(v))}
-              rx={2.5}
-              fill={k === i ? 'var(--acc)' : 'var(--bar)'}
+              rx={Math.min(6, sl * 0.3)}
+              fill={k === i ? 'var(--coral)' : 'var(--ink)'}
+              opacity={k === i ? 1 : 0.32}
             />
           )}
         </g>

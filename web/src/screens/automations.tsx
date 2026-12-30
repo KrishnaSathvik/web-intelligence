@@ -93,7 +93,7 @@ export const FlowList = () => {
     </Empty>
   ) : (
     <div className="table" style={{ marginTop: 6 }}>
-      <div className="tr th" style={{ gridTemplateColumns: '2.4fr 1fr 1.3fr 150px' }}>
+      <div className="tr th" style={{ gridTemplateColumns: 'minmax(0,2.4fr) minmax(0,1fr) minmax(0,1.3fr) 150px' }}>
         <span>Name</span>
         <span>Runs</span>
         <span>Last time</span>
@@ -111,13 +111,13 @@ export const FlowList = () => {
           }}
         >
           <span className="name">
-            <Tile i={Workflow} />
+            <Tile i={Workflow} s={52} />
             <div>
               <div className="b cut">{f.name}</div>
               <div className="m cut">{brief(f.body)}</div>
             </div>
           </span>
-          <span className="under">{EVERY.find((x) => +x.id === f.body.every)?.name.replace('Only when I press Run', 'By hand')}</span>
+          <span className="under m">{EVERY.find((x) => +x.id === f.body.every)?.name.replace('Only when I press Run', 'By hand')}</span>
           <span className="under">
             {!f.last ? (
               <span className="m">Not yet</span>
@@ -175,7 +175,7 @@ const Step = ({ s, set, cols, fields }: { s: any; set: (x: any) => void; cols: a
     );
   if (s.do === 'site')
     return (
-      <div className="cols half" style={{ gap: 12 }}>
+      <div className="cols half" style={{ gap: 10 }}>
         <Field label="Site">
           {(i) => (
             <input id={i} className="input" value={s.url ?? ''} placeholder="example.com" onChange={(e) => set({ url: e.target.value })} />
@@ -203,7 +203,7 @@ const Step = ({ s, set, cols, fields }: { s: any; set: (x: any) => void; cols: a
     );
   if (s.do === 'search')
     return (
-      <div className="cols half" style={{ gap: 12 }}>
+      <div className="cols half" style={{ gap: 10 }}>
         <Field label="Search for">
           {(i) => <input id={i} className="input" value={s.query ?? ''} onChange={(e) => set({ query: e.target.value })} />}
         </Field>
@@ -339,7 +339,7 @@ export const FlowEdit = ({ id }: { id?: string }) => {
   if (!f)
     return (
       <Screen title="Opening…">
-        <div className="wrap mid">
+        <div>
           <Wait tall />
         </div>
       </Screen>
@@ -396,6 +396,7 @@ export const FlowEdit = ({ id }: { id?: string }) => {
         ['Automations', '/watching?tab=automations'],
       ]}
       title={id ? (d?.name ?? '') : 'New automation'}
+      soft={id ? undefined : 'that runs by itself'}
       acts={
         edit && (
           <>
@@ -449,7 +450,7 @@ export const FlowEdit = ({ id }: { id?: string }) => {
         )
       }
     >
-      <div className="wrap mid">
+      <div>
         {id && (
           <Tabs
             list={[
@@ -510,7 +511,9 @@ export const FlowEdit = ({ id }: { id?: string }) => {
           <div style={{ paddingTop: id ? 22 : 8 }}>
             {!id && (
               <div className="row wrap" style={{ marginBottom: 20, gap: 8 }}>
-                <span className="m">Start from</span>
+                <span className="m" style={{ marginRight: 6 }}>
+                  Start from
+                </span>
                 {Object.entries(START).map(([k, x]) => (
                   <button
                     key={k}
@@ -556,9 +559,9 @@ export const FlowEdit = ({ id }: { id?: string }) => {
                       <li key={i}>
                         <div className="flowcard">
                           <header>
-                            <Tile i={t.i} s={28} />
+                            <Tile i={t.i} s={44} />
                             <span className="grow">
-                              <b className="b">{t.name}</b>
+                              <span style={{ fontSize: 20, letterSpacing: '-.035em' }}>{t.name}</span>
                               <span className="m s" style={{ display: 'block' }}>
                                 {t.about}
                               </span>
@@ -706,7 +709,7 @@ export const RunScreen = ({ id, run }: { id: string; run: string }) => {
   if (!r)
     return (
       <Screen title="Opening…">
-        <div className="wrap mid">
+        <div>
           <Wait tall />
         </div>
       </Screen>
@@ -719,7 +722,24 @@ export const RunScreen = ({ id, run }: { id: string; run: string }) => {
         ['Automations', '/watching?tab=automations'],
         [r.title, `/automations/${id}?tab=runs`],
       ]}
-      title={when(r.created)}
+      title={
+        r.state === 'running'
+          ? 'Running…'
+          : r.state === 'failed'
+            ? 'It didn’t finish'
+            : rows.length
+              ? many(rows.length, 'result')
+              : 'Nothing to report this time'
+      }
+      label={when(r.created)}
+      under={
+        <p className="m" style={{ marginTop: 14 }}>
+          {when(r.created)}.{' '}
+          {r.input.trial ? 'A try. Nothing was saved or sent.' : r.input.by === 'schedule' ? 'It ran by itself.' : 'You ran it.'}{' '}
+          {r.finished ? `Took ${took(r.finished - r.created)}, ` : ''}
+          {many(r.credits, 'credit')}.
+        </p>
+      }
       acts={
         rows.length > 0 && (
           <Menu
@@ -735,30 +755,16 @@ export const RunScreen = ({ id, run }: { id: string; run: string }) => {
         )
       }
     >
-      <div className="wrap mid">
-        <p className="title">
-          {r.state === 'running'
-            ? 'Running…'
-            : r.state === 'failed'
-              ? 'It didn’t finish'
-              : rows.length
-                ? many(rows.length, 'result')
-                : 'Nothing to report this time'}
-        </p>
-        <p className="m" style={{ margin: '4px 0 24px' }}>
-          {r.input.trial ? 'A try. Nothing was saved or sent.' : r.input.by === 'schedule' ? 'It ran by itself.' : 'You ran it.'}{' '}
-          {r.finished ? `Took ${took(r.finished - r.created)}, ` : ''}
-          {many(r.credits, 'credit')}.
-        </p>
+      <div>
         <div className="cols c2" style={{ alignItems: 'start' }}>
           <Card title="Results" pad={false} className="padhead">
             {r.result.summary && (
-              <p className="prompt" style={{ padding: '0 20px 16px' }}>
+              <p className="prompt" style={{ padding: '0 28px 16px' }}>
                 {r.result.summary}
               </p>
             )}
             {!rows.length ? (
-              <p className="m" style={{ padding: '0 20px 20px' }}>
+              <p className="m" style={{ padding: '0 28px 28px' }}>
                 {r.state === 'failed' ? 'It stopped before there was anything to show.' : 'No rows were left at the end.'}
               </p>
             ) : (
@@ -784,11 +790,11 @@ export const RunScreen = ({ id, run }: { id: string; run: string }) => {
                 <li key={i}>
                   <span className={`n ${s.state}`}>
                     {s.state === 'working' ? (
-                      <span className="spin" style={{ width: 12, height: 12 }} />
+                      <span className="spin" />
                     ) : (
                       <Icon
                         i={s.state === 'failed' ? CircleAlert : s.state === 'skipped' ? CircleSlash : (STEP[s.do]?.i ?? CheckCheck)}
-                        s={13}
+                        s={16}
                       />
                     )}
                   </span>

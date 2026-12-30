@@ -1,45 +1,81 @@
-// The frame around every screen: what's on the left, the path on top, and the bar at the bottom on a phone.
-import { useEffect, useState, type ReactNode } from 'react';
+// The frame around every screen: the menu, everything behind More, and the headline each screen opens with.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Bell,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleHelp,
-  Command,
   FileText,
+  Folder,
+  Gauge,
+  Globe,
   House,
-  Menu as MenuIcon,
+  LayoutGrid,
   MessageCircle,
+  Moon,
+  Palette,
   Plug,
   Plus,
   Search,
   Settings,
-  Wallet,
-  X,
-  Globe,
-  Layers,
-  Palette,
+  Sun,
   Workflow,
-  Folder,
 } from 'lucide-react';
 import { changed, get, go, many, num, post, troubleOf, useData, usePath, type Problem } from './lib.ts';
-import { A, Bar, Bit, Btn, Dialog, Fav, Field, Icon, Tile, useMe, Wrong } from './ui.tsx';
+import { A, Bit, Btn, Dialog, Fav, Field, Icon, Thumb, Tile, useMe } from './ui.tsx';
 
+/** Nine small dots, one of them the thing you were looking for. */
 export const Mark = ({ s = 24 }: { s?: number }) => (
-  <svg width={s} height={s} viewBox="0 0 22 22" aria-hidden style={{ flex: 'none' }}>
-    <rect width="22" height="22" rx="6" fill="var(--ink)" />
-    {[
-      [7, 7],
-      [11, 7],
-      [15, 7],
-      [7, 11],
-      [11, 11],
-      [7, 15],
-    ].map(([x, y]) => (
-      <circle key={`${x}${y}`} cx={x} cy={y} r="1.6" fill={x === 11 && y === 11 ? 'var(--acc)' : 'var(--bg)'} />
-    ))}
+  <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden style={{ flex: 'none' }}>
+    {[4, 12, 20].flatMap((x) =>
+      [4, 12, 20].map((y) => (
+        <circle
+          key={`${x}${y}`}
+          cx={x}
+          cy={y}
+          r={x === 12 && y === 12 ? 4.4 : 2}
+          fill={x === 12 && y === 12 ? 'var(--coral)' : 'currentColor'}
+        />
+      )),
+    )}
   </svg>
 );
+/** How much is left this month, as a small ring. */
+export const Left = ({ share, s = 26 }: { share: number; s?: number }) => (
+  <svg width={s} height={s} viewBox="0 0 26 26" aria-hidden>
+    {Array.from({ length: 24 }, (_, i) => {
+      const a = (i / 24) * Math.PI * 2 - Math.PI / 2;
+      const on = i / 24 < share;
+      return (
+        <line
+          key={i}
+          x1={13 + Math.cos(a) * 7.6}
+          y1={13 + Math.sin(a) * 7.6}
+          x2={13 + Math.cos(a) * 12}
+          y2={13 + Math.sin(a) * 12}
+          stroke={on ? 'var(--ink)' : 'var(--soft)'}
+          strokeWidth={on ? 1.8 : 1.2}
+          strokeLinecap="round"
+        />
+      );
+    })}
+  </svg>
+);
+export const dark = () => {
+  const t = document.documentElement.dataset.theme;
+  return t ? t === 'dark' : typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
+};
+export const setLook = (t: 'light' | 'dark' | 'system') => {
+  if (t === 'system') {
+    delete document.documentElement.dataset.theme;
+    localStorage.removeItem('theme');
+  } else {
+    document.documentElement.dataset.theme = t;
+    localStorage.setItem('theme', t);
+  }
+  window.dispatchEvent(new Event('theme'));
+};
 export type Side = {
   collections: { id: string; name: string; color: string; n: number }[];
   credits: { used: number; cap: number; left: number; monthly: number; limitOn: boolean; limit: number; resets: number };
@@ -116,6 +152,14 @@ export const NewCollection = ({ close, then }: { close: () => void; then?: (id: 
   );
 };
 
+const initials = (n: string) =>
+  n
+    .split(/\s+/)
+    .map((x) => x[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+
 export const Shell = ({ children, find, setFind }: { children: ReactNode; find: boolean; setFind: (v: boolean) => void }) => {
   const me = useMe();
   const path = usePath();
@@ -125,211 +169,264 @@ export const Shell = ({ children, find, setFind }: { children: ReactNode; find: 
   const d = data ?? side;
   const [open, setOpen] = useState(false);
   const [add, setAdd] = useState(false);
+  const [night, setNight] = useState(dark);
+  const more = useRef<HTMLButtonElement>(null);
   useEffect(() => setOpen(false), [path]);
-  const link = (id: string, to: string, i: any, name: string, n?: ReactNode) => (
-    <A to={to} key={id} {...({ 'aria-current': on === id ? 'page' : undefined } as any)}>
-      <Icon i={i} />
-      <span className="cut">{name}</span>
-      {n}
-    </A>
-  );
-  void link;
-  const Item = ({ id, to, i, name, n }: { id: string; to: string; i?: any; name: ReactNode; n?: ReactNode }) => (
-    <a
-      href={to}
-      aria-current={on === id ? 'page' : undefined}
-      onClick={(e) => {
-        if (e.metaKey || e.ctrlKey) return;
-        e.preventDefault();
-        setOpen(false);
-        go(to);
-      }}
-    >
-      {i ? <Icon i={i} /> : null}
-      {typeof name === 'string' ? <span className="cut">{name}</span> : name}
-      {n}
-    </a>
-  );
-  const c = d?.counts;
-  const count = (x?: number) => (x ? <em>{num(x)}</em> : null);
+  useEffect(() => {
+    if (!open) return;
+    setNight(dark());
+    const k = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      more.current?.focus();
+    };
+    document.addEventListener('keydown', k);
+    return () => document.removeEventListener('keydown', k);
+  }, [open]);
+  const to = (href: string) => ({
+    href,
+    onClick: (e: React.MouseEvent) => {
+      if (e.metaKey || e.ctrlKey) return;
+      e.preventDefault();
+      setOpen(false);
+      go(href);
+    },
+  });
+  const here = (id: string) => ({ 'aria-current': on === id ? ('page' as const) : undefined });
   const cr = d?.credits;
   const canEdit = me.user?.role !== 'viewer';
+  const top = (id: string, href: string, i: any, name: string, extra?: ReactNode) => (
+    <a {...to(href)} {...here(id)}>
+      <Icon i={i} s={20} />
+      {name}
+      {extra}
+    </a>
+  );
+  const row = (id: string, href: string, i: any, name: string, n?: ReactNode) => (
+    <a {...to(href)} {...here(id)}>
+      <Icon i={i} s={20} />
+      {name}
+      {n ? <em>{n}</em> : null}
+    </a>
+  );
+  const elsewhere = !['home', 'pages', 'search', 'watching', ''].includes(on);
   return (
     <div className="app">
-      <nav className={`side ${open ? 'open' : ''}`} aria-label="Main">
-        <div className="brandrow">
+      <header className="topbar">
+        <a className="brand" {...to('/')} aria-label={`${me.app}, home`}>
           <Mark />
           <span className="cut">{me.app}</span>
-          <button
-            type="button"
-            className="only-phone btn only"
-            style={{ marginLeft: 'auto' }}
-            aria-label="Close menu"
-            onClick={() => setOpen(false)}
-          >
-            <Icon i={X} s={20} />
+        </a>
+        <div className="topright">
+          <button type="button" className="round" aria-label="Find anything" title="Find anything" onClick={() => setFind(true)}>
+            <Icon i={Search} s={20} />
           </button>
+          <a
+            className="left"
+            {...to('/spending')}
+            {...here('spending')}
+            aria-label={cr ? `Spending, ${num(cr.left)} credits left` : 'Spending'}
+          >
+            <Left share={cr ? cr.left / cr.cap : 0} />
+            <span>{cr ? `${num(cr.left)} left` : 'Spending'}</span>
+          </a>
+          <a className="round only-desk" {...to('/settings')} {...here('settings')} aria-label="Settings" title="Settings">
+            {initials(me.user?.name ?? '?')}
+          </a>
         </div>
+      </header>
+      <nav className="navpill" aria-label="Main">
+        {top('home', '/', House, 'Home')}
+        {top('pages', '/pages', FileText, 'Pages')}
+        {top('search', '/search', Globe, 'Search')}
+        {top(
+          'watching',
+          '/watching',
+          Bell,
+          'Watching',
+          d?.changes ? (
+            <>
+              <i className="new" />
+              <span className="sr">, {many(d.changes, 'new change')}</span>
+            </>
+          ) : null,
+        )}
         <button
           type="button"
-          className="find"
-          onClick={() => {
-            setOpen(false);
-            setFind(true);
-          }}
+          ref={more}
+          aria-expanded={open}
+          aria-controls="more"
+          aria-current={elsewhere && !open ? 'true' : undefined}
+          onClick={() => setOpen(!open)}
         >
-          <Icon i={Search} />
-          Find anything
-          <kbd className="row" style={{ gap: 3 }}>
-            <Icon i={Command} s={11} />K
-          </kbd>
+          <Icon i={LayoutGrid} s={20} />
+          More
+          <Icon i={ChevronDown} s={16} c="v" />
         </button>
-        <div className="nav">
-          <Item id="home" to="/" i={House} name="Home" />
-          <Item id="pages" to="/pages" i={FileText} name="Pages" n={count(c?.pages)} />
-          <Item id="search" to="/search" i={Search} name="Search" n={count((c?.searches ?? 0) + (c?.answers ?? 0))} />
-          <Item
-            id="watching"
-            to="/watching"
-            i={Bell}
-            name="Watching"
-            n={
-              d?.changes ? (
-                <em className="new" aria-label={many(d.changes, 'new change')}>
-                  {d.changes}
-                </em>
-              ) : (
-                count(c?.watching)
-              )
-            }
-          />
-        </div>
-        <h2>
-          <span>Collections</span>
-          {canEdit && (
-            <button type="button" aria-label="New collection" onClick={() => setAdd(true)}>
-              <Icon i={Plus} />
-            </button>
-          )}
-        </h2>
-        {d && !d.collections.length && <p className="hint">Group pages here once you have a few.</p>}
-        <div className="nav">
-          {d?.collections.map((x) => (
-            <Item
-              key={x.id}
-              id={x.id}
-              to={`/collections/${x.id}`}
-              name={
-                <>
+      </nav>
+      {open && (
+        <>
+          <div className="scrim" onPointerDown={() => setOpen(false)} />
+          <nav className="morepanel" id="more" aria-label="More">
+            <section>
+              <h2>Collections</h2>
+              {d && !d.collections.length && (
+                <p className="m s" style={{ padding: '4px 12px 12px' }}>
+                  Keep pages about the same thing together.
+                </p>
+              )}
+              {d?.collections.slice(0, 5).map((x) => (
+                <a key={x.id} {...to(`/collections/${x.id}`)} {...here(x.id)}>
                   <span className="sq" style={{ background: x.color }} />
                   <span className="cut">{x.name}</span>
-                </>
-              }
-              n={count(x.n)}
-            />
-          ))}
-        </div>
-        <div className="low">
-          <div className="nav">
-            <Item id="connect" to="/connect" i={Plug} name="Connect apps" />
-            <Item id="help" to="/help" i={CircleHelp} name="Help" />
-          </div>
-          <a
-            className="spend"
-            href="/spending"
-            aria-current={on === 'spending' ? 'page' : undefined}
-            onClick={(e) => {
-              e.preventDefault();
-              setOpen(false);
-              go('/spending');
-            }}
-          >
-            <span className="row">
-              <Icon i={Wallet} c="m" />
-              Spending
-              <span className="m s" style={{ marginLeft: 'auto', fontWeight: 400 }}>
-                {cr ? `${num(cr.left)} left` : ''}
-              </span>
-            </span>
-            <Bar share={cr ? cr.left / cr.cap : 0} label="Credits left" />
-          </a>
-          <div className="person">
-            <span className="face" aria-hidden>
-              {(me.user?.name ?? '?')
-                .split(/\s+/)
-                .map((x) => x[0])
-                .slice(0, 2)
-                .join('')
-                .toUpperCase()}
-            </span>
-            <span className="cut grow">{me.user?.name}</span>
-            <Btn i={Settings} label="Settings" to="/settings" />
-          </div>
-        </div>
-      </nav>
+                  {x.n ? <em>{num(x.n)}</em> : null}
+                </a>
+              ))}
+              {(d?.collections.length ?? 0) > 5 && row('all', '/pages?type=collections', Folder, 'All collections', d!.collections.length)}
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    setAdd(true);
+                  }}
+                >
+                  <Icon i={Plus} s={20} />
+                  New collection
+                </button>
+              )}
+            </section>
+            <section>
+              <h2>Tools</h2>
+              {row('brands', '/pages?type=brands', Palette, 'Brands')}
+              {row('automations', '/watching?tab=automations', Workflow, 'Automations')}
+              {row('connect', '/connect', Plug, 'Connect apps')}
+            </section>
+            <section>
+              <h2>Yours</h2>
+              {row('spending', '/spending', Gauge, 'Spending', cr ? `${num(cr.left)} left` : null)}
+              {row('settings', '/settings', Settings, 'Settings')}
+              {row('help', '/help', CircleHelp, 'Help')}
+              <button
+                type="button"
+                onClick={() => {
+                  setLook(night ? 'light' : 'dark');
+                  setNight(!night);
+                }}
+              >
+                <Icon i={night ? Sun : Moon} s={20} />
+                {night ? 'Light screen' : 'Dark screen'}
+              </button>
+            </section>
+          </nav>
+        </>
+      )}
       <div className="main">{children}</div>
-      <nav className="tabbar only-phone" aria-label="Main on phone">
-        <Item id="home" to="/" i={House} name="Home" />
-        <Item id="pages" to="/pages" i={FileText} name="Pages" />
-        <Item id="search" to="/search" i={Search} name="Search" />
-        <Item id="watching" to="/watching" i={Bell} name="Watching" />
-        <button type="button" onClick={() => setOpen(true)}>
-          <Icon i={MenuIcon} />
-          More
-        </button>
-      </nav>
       {find && <Finder close={() => setFind(false)} />}
       {add && <NewCollection close={() => setAdd(false)} />}
     </div>
   );
 };
-/** The top line and the part that scrolls. */
+export const useTitle = (t: string) => {
+  const me = useMe();
+  useEffect(() => {
+    document.title = t && t !== 'Home' ? `${t} · ${me.app}` : me.app;
+  }, [t, me.app]);
+};
+/** The bigger the news, the shorter it should be: long headlines step down so they never fill the screen. */
+const sizeOf = (t: string, most: 'xl' | 'lg' | 'md') => {
+  const s = t.length > 90 ? 'title' : t.length > 40 ? 'md' : t.length > 22 ? 'lg' : 'xl';
+  const order = ['title', 'md', 'lg', 'xl'];
+  return order[Math.min(order.indexOf(s), order.indexOf(most))];
+};
+export const Head = ({
+  path = [],
+  title,
+  soft,
+  icon,
+  acts,
+  about,
+  most = 'lg',
+  under,
+}: {
+  path?: [string, string][];
+  title: ReactNode;
+  /** The quieter second half of the headline. */
+  soft?: ReactNode;
+  icon?: ReactNode;
+  acts?: ReactNode;
+  /** One line above the headline, when there is no way back to show. */
+  about?: ReactNode;
+  most?: 'xl' | 'lg' | 'md';
+  under?: ReactNode;
+}) => {
+  const words = (typeof title === 'string' ? title : '') + (typeof soft === 'string' ? soft : '');
+  return (
+    <header className="head">
+      <div className="t">
+        {(path.length > 0 || about || icon) && (
+          <div className="crumb">
+            {path
+              .map(([n, to], i) => (
+                <A key={to} to={to} label={i === path.length - 1 ? `Back to ${n}` : undefined}>
+                  {i === path.length - 1 && <Icon i={ChevronLeft} s={17} />}
+                  {n}
+                </A>
+              ))
+              .flatMap((x, i) => (i ? [<Icon key={`s${i}`} i={ChevronRight} s={14} />, x] : [x]))}
+            {icon}
+            {about}
+          </div>
+        )}
+        <h1 className={sizeOf(words || 'something here', most)}>
+          {title}
+          {soft && (
+            <>
+              {' '}
+              <em>{soft}</em>
+            </>
+          )}
+        </h1>
+        {under}
+      </div>
+      {acts && <div className="acts">{acts}</div>}
+    </header>
+  );
+};
+/** Every screen: its headline, what you can do, and what it holds.
+ *  Plain screens are one white panel. Loose ones let each card stand on the color. Bare ones bring their own headline. */
 export const Screen = ({
   path = [],
   title,
+  soft,
   icon,
+  about,
   acts,
   children,
-  fill,
+  under,
+  most,
+  as = 'plain',
   label,
 }: {
   path?: [string, string][];
   title: ReactNode;
+  soft?: ReactNode;
   icon?: ReactNode;
+  about?: ReactNode;
   acts?: ReactNode;
   children?: ReactNode;
-  fill?: boolean;
+  under?: ReactNode;
+  most?: 'xl' | 'lg' | 'md';
+  as?: 'plain' | 'loose' | 'bare';
   label?: string;
 }) => {
-  const me = useMe();
-  const t = label ?? (typeof title === 'string' ? title : '');
-  useEffect(() => {
-    document.title = t && t !== 'Home' ? `${t} · ${me.app}` : me.app;
-  }, [t, me.app]);
+  useTitle(label ?? (typeof title === 'string' ? title : ''));
+  const head = <Head {...{ path, title, soft, icon, about, acts, most, under }} />;
   return (
-    <>
-      <header className="head">
-        <div className="crumb">
-          {path.length > 0 && (
-            <span className="back only-phone">
-              <Btn i={ChevronLeft} label={`Back to ${path.at(-1)![0]}`} to={path.at(-1)![1]} />
-            </span>
-          )}
-          {path.map(([n, to]) => (
-            <span key={to} className="row" style={{ gap: 8 }}>
-              <A to={to}>{n}</A>
-              <Icon i={ChevronRight} s={14} />
-            </span>
-          ))}
-          {icon}
-          <h1 className="here cut">{title}</h1>
-        </div>
-        {acts && <div className="acts">{acts}</div>}
-      </header>
-      <main className="body" id="main" tabIndex={-1} data-fill={fill || undefined}>
-        {children}
-      </main>
-    </>
+    <main className={`body ${as}`} id="main" tabIndex={-1}>
+      {as === 'loose' ? <div className="headpanel">{head}</div> : as === 'plain' ? head : null}
+      {as === 'plain' ? <div className="wrap">{children}</div> : children}
+    </main>
   );
 };
 
@@ -368,7 +465,7 @@ const Finder = ({ close }: { close: () => void }) => {
           {
             key: 'read',
             to: `/?read=${encodeURIComponent(q.trim())}`,
-            pic: <Tile i={Globe} />,
+            pic: <Tile i={Globe} s={42} />,
             name: `Read ${q.trim()}`,
             sub: 'A new page',
           },
@@ -377,14 +474,20 @@ const Finder = ({ close }: { close: () => void }) => {
     ...(d?.pages ?? []).map((p: any) => ({
       key: p.id,
       to: `/pages/${p.id}`,
-      pic: <Fav host={p.host} icon={p.icon} />,
+      pic: <Thumb image={p.image} host={p.host} icon={p.icon} s={42} />,
       name: p.title,
       sub: p.host,
     })),
     ...(d?.others ?? []).map((o: any) => ({
       key: o.id,
       to: TYPES[o.type].to(o.id),
-      pic: o.color ? <span className="sq" style={{ background: o.color, margin: '0 7px' }} /> : <Tile i={TYPES[o.type].i} />,
+      pic: o.color ? (
+        <span className="tile" style={{ width: 42, height: 42, borderRadius: 11 }}>
+          <span className="sq" style={{ background: o.color }} />
+        </span>
+      ) : (
+        <Tile i={TYPES[o.type].i} s={42} />
+      ),
       name: o.title,
       sub: TYPES[o.type].name,
     })),
@@ -394,7 +497,7 @@ const Finder = ({ close }: { close: () => void }) => {
       .map((p: any, i: number) => ({
         key: `t${i}`,
         to: `/pages/${p.page_id}?tab=text`,
-        pic: <Fav host={p.host} icon={p.icon} />,
+        pic: <Fav host={p.host} icon={p.icon} s={42} />,
         name: p.title,
         sub: <Bit t={p.bit} />,
       })),
@@ -403,7 +506,7 @@ const Finder = ({ close }: { close: () => void }) => {
           {
             key: 'all',
             to: `/find?q=${encodeURIComponent(q.trim())}`,
-            pic: <Tile i={Search} />,
+            pic: <Tile i={Search} s={42} />,
             name: `See everything about “${q.trim()}”`,
             sub: 'In your pages',
           },
@@ -427,7 +530,7 @@ const Finder = ({ close }: { close: () => void }) => {
   return (
     <div className="veil" onPointerDown={(e) => e.target === e.currentTarget && close()}>
       <div className="dialog wide" role="dialog" aria-modal aria-label="Find anything" style={{ padding: 0, overflow: 'hidden' }}>
-        <div className="row" style={{ padding: '0 18px', borderBottom: '1px solid var(--line)' }}>
+        <div className="row" style={{ padding: '0 24px', borderBottom: '1px solid var(--line)' }}>
           <Icon i={Search} c="m" />
           <input
             autoFocus
@@ -435,7 +538,7 @@ const Finder = ({ close }: { close: () => void }) => {
             onChange={(e) => set(e.target.value)}
             placeholder="Find pages, answers, collections"
             aria-label="Find anything"
-            style={{ flex: 1, height: 54, border: 0, outline: 0, background: 'none', fontSize: 16 }}
+            style={{ flex: 1, minWidth: 0, height: 68, border: 0, outline: 0, background: 'none', fontSize: 21, letterSpacing: '-.03em' }}
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') {
                 e.preventDefault();
@@ -449,7 +552,7 @@ const Finder = ({ close }: { close: () => void }) => {
             }}
           />
         </div>
-        <div role="listbox" aria-label="Results" style={{ maxHeight: 420, overflow: 'auto', padding: 8 }}>
+        <div role="listbox" aria-label="Results" style={{ maxHeight: 'min(520px, 60svh)', overflow: 'auto', padding: 10 }}>
           {d && !rows.length && (
             <p className="m" style={{ padding: 14 }}>
               Nothing saved yet. Read a page and it’ll show up here.
@@ -469,7 +572,7 @@ const Finder = ({ close }: { close: () => void }) => {
               onMouseMove={() => move(i)}
               onClick={() => open(i)}
               className="row"
-              style={{ width: '100%', gap: 12, padding: '9px 10px', borderRadius: 8, background: i === at ? 'var(--on)' : undefined }}
+              style={{ width: '100%', gap: 14, padding: '9px 12px', borderRadius: 18, background: i === at ? 'var(--on)' : undefined }}
             >
               {r.pic}
               <span className="grow">
@@ -487,4 +590,3 @@ const Finder = ({ close }: { close: () => void }) => {
     </div>
   );
 };
-export { Layers };

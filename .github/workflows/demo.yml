@@ -1,8 +1,7 @@
 # Opens the design demo in a real browser and takes pictures of it. Every website and price in it is made up.
 name: Demo pictures
 on:
-  push:
-    branches: ['claude/project-thread-k8k4m8']
+  workflow_dispatch:
 permissions:
   contents: write
 concurrency:

@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { CloudOff, FileQuestion } from 'lucide-react';
 import './app.css';
 import { get, troubleOf, usePath, type Problem } from './lib.ts';
-import { Btn, Empty, MeContext, Notes, Sorry, Sure, type Me } from './ui.tsx';
+import { Btn, Empty, MeContext, Notes, Sure, type Me } from './ui.tsx';
 import { Screen, Shell } from './shell.tsx';
 import { FindAll, Home, Try } from './screens/home.tsx';
 import { Page, PageList } from './screens/page.tsx';
@@ -124,29 +124,30 @@ export const App = () => {
   }, [me]);
   if (!me)
     return bad ? (
-      <main className="gate" style={{ background: 'var(--bg)' }}>
-        <Empty
-          i={CloudOff}
-          title="The app isn’t answering"
-          action={
-            <Btn kind="main" onClick={load}>
-              Try again
-            </Btn>
-          }
-        >
-          It may have been closed. Start it again, then come back to this page.
-        </Empty>
+      <main className="gate">
+        <div className="panel" style={{ maxWidth: 560 }}>
+          <Empty
+            i={CloudOff}
+            title="The app isn’t answering"
+            action={
+              <Btn kind="main" onClick={load}>
+                Try again
+              </Btn>
+            }
+          >
+            It may have been closed. Start it again, then come back to this page.
+          </Empty>
+        </div>
       </main>
     ) : null;
   const join = /^\/join\/([\w-]+)$/.exec(path);
-  void Sorry;
   return (
     <MeContext.Provider value={me}>
       {join ? (
         <Join t={join[1]} />
       ) : me.setup ? (
         <Setup />
-      ) : path === '/try' ? (
+      ) : path === '/try' || (path === '/' && !me.user && me.visitors) ? (
         <Try />
       ) : !me.user || path === '/sign-in' ? (
         <SignIn />

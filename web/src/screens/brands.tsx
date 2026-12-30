@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { ArrowRight, Check, Copy, Download, Palette, RefreshCw, Trash2, Ellipsis, Scale } from 'lucide-react';
-import { ago, api, changed, copyText, go, picture, post, setQuery, troubleOf, useData, useQuery, type Problem, mid } from '../lib.ts';
-import { A, Btn, Card, Code, Empty, Fav, Field, Icon, Menu, Pick, say, Sorry, sure, Tabs, useMe, Wait, Wrong } from '../ui.tsx';
+import { type CSSProperties } from 'react';
+import { Copy, Download, Palette, RefreshCw, Trash2, Ellipsis, Scale } from 'lucide-react';
+import { ago, api, changed, copyText, go, picture, post, setQuery, useData, useQuery, mid } from '../lib.ts';
+import { A, Btn, Card, Code, Empty, Fav, Field, Menu, Pick, say, Sorry, sure, Tabs, useMe, Wait } from '../ui.tsx';
 import { Screen } from '../shell.tsx';
 
 const Swatch = ({ c, sub }: { c: any; sub?: string }) => (
@@ -40,7 +40,7 @@ const light = (h: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   return r * 0.299 + g * 0.587 + b * 0.114 > 160;
 };
-const Head = ({ k, tab, children }: { k: any; tab: string; children: any }) => {
+const Around = ({ k, tab, children }: { k: any; tab: string; children: any }) => {
   const me = useMe();
   const edit = me.user?.role !== 'viewer';
   return (
@@ -49,8 +49,20 @@ const Head = ({ k, tab, children }: { k: any; tab: string; children: any }) => {
         ['Pages', '/pages'],
         ['Brands', '/pages?type=brands'],
       ]}
+      as="loose"
       title={k.name}
-      icon={<Fav host={k.host} icon={k.brand.icon} s={20} />}
+      soft={tab === 'design' ? 'sizes and spacing' : tab === 'export' ? 'for developers' : undefined}
+      icon={<Fav host={k.host} icon={k.brand.icon} s={24} />}
+      most="xl"
+      under={
+        <div>
+          {tab === 'brand' && (k.brand.tagline || k.brand.description) && (
+            <p className="lead m" style={{ marginTop: 16, maxWidth: 640 }}>
+              {k.brand.tagline || k.brand.description}
+            </p>
+          )}
+        </div>
+      }
       acts={
         <>
           {edit && (
@@ -90,22 +102,50 @@ const Head = ({ k, tab, children }: { k: any; tab: string; children: any }) => {
         </>
       }
     >
-      <div className="wrap">
-        <Tabs
-          list={[
-            { id: 'brand', name: 'Overview' },
-            { id: 'design', name: 'Sizes and spacing' },
-            { id: 'export', name: 'For developers' },
-          ]}
-          on={tab}
-          set={(t) => go(`/brands/${k.id}${t === 'brand' ? '' : `/${t}`}`)}
-          right={`Read ${mid(ago(k.at))}`}
-        />
-        <div style={{ paddingTop: 22 }}>{children}</div>
+      <div>
+        <div className="panel" style={{ padding: 12, marginBottom: 12, borderRadius: 34 }}>
+          <Tabs
+            list={[
+              { id: 'brand', name: 'Overview' },
+              { id: 'design', name: 'Sizes and spacing' },
+              { id: 'export', name: 'For developers' },
+            ]}
+            on={tab}
+            set={(t) => go(`/brands/${k.id}${t === 'brand' ? '' : `/${t}`}`)}
+            right={`Read ${mid(ago(k.at))}`}
+          />
+        </div>
+        {children}
       </div>
     </Screen>
   );
 };
+const onTop = (h: string) => (light(h) ? '#0a1a1c' : '#fff');
+/** Their colors, as wide as they matter. Press one to copy it. */
+const Palette_ = ({ list }: { list: any[] }) => (
+  <div className="palette" aria-label="Colors" role="group">
+    {list.slice(0, 7).map((c, i) => (
+      <button
+        key={c.hex}
+        type="button"
+        title="Copy"
+        style={{ background: c.hex, color: onTop(c.hex), '--f': [3, 2.2, 1.7, 1.3, 1, 1, 1][i] } as CSSProperties}
+        onClick={async () => {
+          await copyText(c.hex);
+          say(`${c.hex} copied`);
+        }}
+      >
+        <span>
+          {c.name}
+          <small>
+            {c.hex}
+            {c.role ? `, ${c.role.charAt(0).toLowerCase()}${c.role.slice(1)}` : ''}
+          </small>
+        </span>
+      </button>
+    ))}
+  </div>
+);
 export const BrandScreen = ({ id, tab = 'brand' }: { id: string; tab?: string }) => {
   const { data: k, problem } = useData(`/brands/${id}`);
   if (problem)
@@ -117,56 +157,57 @@ export const BrandScreen = ({ id, tab = 'brand' }: { id: string; tab?: string })
   if (!k)
     return (
       <Screen title="Opening…">
-        <div className="wrap">
-          <Wait tall />
-        </div>
+        <Wait tall />
       </Screen>
     );
   const b = k.brand;
   if (tab === 'design')
     return (
-      <Head k={k} tab={tab}>
+      <Around k={k} tab={tab}>
         <Design k={k} />
-      </Head>
+      </Around>
     );
   if (tab === 'export')
     return (
-      <Head k={k} tab={tab}>
+      <Around k={k} tab={tab}>
         <Export k={k} />
-      </Head>
+      </Around>
     );
   return (
-    <Head k={k} tab={tab}>
-      <div className="cols c2">
-        <div className="stack" style={{ gap: 20 }}>
-          <Card>
-            <p className="title">{b.name}</p>
-            {b.tagline && (
-              <p className="lead" style={{ marginTop: 4 }}>
-                {b.tagline}
-              </p>
-            )}
-            {b.description && (
-              <p className="m" style={{ marginTop: 8 }}>
-                {b.description}
-              </p>
-            )}
-          </Card>
+    <Around k={k} tab={tab}>
+      <Palette_ list={b.colors} />
+      <div className="cols c2" style={{ marginTop: 12 }}>
+        <div className="stack">
           {b.logos.length > 0 && (
             <Card title="Logo">
               <div className="cols c3">
-                {b.logos.slice(0, 5).map((l: any, i: number) => (
+                {b.logos.slice(0, 6).map((l: any, i: number) => (
                   <Logo key={i} l={l} />
                 ))}
               </div>
             </Card>
           )}
-          <Card title="Colors">
-            <div className="colors">
-              {b.colors.map((c: any) => (
-                <Swatch key={c.hex} c={c} />
-              ))}
-            </div>
+          <Card title="Fonts">
+            {b.fonts.length ? (
+              b.fonts.map((f: any, i: number) => (
+                <div key={f.family} style={{ padding: i ? '22px 0 0' : 0 }}>
+                  <p
+                    className="cut"
+                    style={{
+                      fontFamily: `"${f.family}", sans-serif`,
+                      fontSize: i ? 34 : 'clamp(40px, 5vw, 76px)',
+                      lineHeight: 1.08,
+                      letterSpacing: '-.04em',
+                    }}
+                  >
+                    {f.family}
+                  </p>
+                  <p className="m">{f.uses}</p>
+                </div>
+              ))
+            ) : (
+              <p className="m">They use whatever font your device has.</p>
+            )}
           </Card>
           {b.images.length > 0 && (
             <Card title="Pictures they use">
@@ -184,19 +225,7 @@ export const BrandScreen = ({ id, tab = 'brand' }: { id: string; tab?: string })
             </Card>
           )}
         </div>
-        <div className="stack" style={{ gap: 20 }}>
-          <Card title="Fonts">
-            {b.fonts.length ? (
-              b.fonts.map((f: any) => (
-                <div key={f.family} style={{ padding: '6px 0 12px' }}>
-                  <p style={{ fontFamily: `"${f.family}", sans-serif`, fontSize: 26, lineHeight: '34px' }}>{f.family}</p>
-                  <p className="m s">{f.uses}</p>
-                </div>
-              ))
-            ) : (
-              <p className="m">They use whatever font your device has.</p>
-            )}
-          </Card>
+        <div className="stack">
           {b.voice.length > 0 && (
             <Card title="How they write">
               {b.voice.map((v: any) => (
@@ -250,14 +279,14 @@ export const BrandScreen = ({ id, tab = 'brand' }: { id: string; tab?: string })
           {b.missing.length > 0 && <p className="m">We couldn’t find {b.missing.join(', ').replace(/, ([^,]*)$/, ' or $1')}.</p>}
         </div>
       </div>
-    </Head>
+    </Around>
   );
 };
 const Design = ({ k }: { k: any }) => {
   const d = k.design;
   return (
-    <div className="stack" style={{ gap: 20 }}>
-      <p className="m" style={{ maxWidth: 640 }}>
+    <div className="stack" style={{ gap: 12 }}>
+      <p className="panel" style={{ padding: '18px 28px', borderRadius: 26 }}>
         Worked out from the site’s own style files. Use it to understand their system or stay close to your own brand, not to copy someone
         else’s.
       </p>
@@ -311,7 +340,9 @@ const Design = ({ k }: { k: any }) => {
               <span className="m s" style={{ width: 44 }}>
                 {s}px
               </span>
-              <i style={{ height: 10, width: Math.min(s * 2, 300), background: 'var(--bar)', borderRadius: 2 }} />
+              <i
+                style={{ height: 10, width: Math.min(s * 2, 300), background: 'linear-gradient(90deg,#0c6f70,#57b7ad)', borderRadius: 99 }}
+              />
             </div>
           ))}
           {d.spaceBase > 0 && (
@@ -344,7 +375,7 @@ const Design = ({ k }: { k: any }) => {
         <Card title="Pieces">
           <div className="cols c3">
             {d.parts.slice(0, 9).map((p: any) => (
-              <div key={p.name} style={{ border: '1px solid var(--line)', borderRadius: 10, overflow: 'hidden' }}>
+              <div key={p.name} style={{ background: 'var(--tint)', borderRadius: 22, overflow: 'hidden' }}>
                 <div
                   style={{
                     display: 'grid',
@@ -460,19 +491,15 @@ const Export = ({ k }: { k: any }) => {
   const as = q.get('as') ?? 'design-md';
   const { data: t } = useData(`/brands/${k.id}/export?as=${as}`);
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 300px) minmax(0, 1fr)', gap: 20 }} className="exp">
-      <div className="stack tight">
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 300px) minmax(0, 1fr)', gap: 12 }} className="exp">
+      <div className="stack" style={{ gap: 8 }}>
         {k.formats.map((f: any) => (
           <button
             key={f.id}
             type="button"
             className="card pad"
             aria-pressed={f.id === as}
-            style={{
-              padding: '12px 14px',
-              borderColor: f.id === as ? 'var(--acc)' : undefined,
-              background: f.id === as ? 'var(--tint)' : undefined,
-            }}
+            style={{ padding: '16px 20px' }}
             onClick={() => setQuery({ as: f.id })}
           >
             <span className="b">{f.name}</span>
@@ -541,7 +568,7 @@ export const BrandCompare = () => {
             <i
               key={c.hex}
               title={`${c.name}, ${c.hex}`}
-              style={{ width: 34, height: 34, borderRadius: 8, background: c.hex, border: '1px solid rgba(128,128,128,.3)' }}
+              style={{ width: 44, height: 44, borderRadius: '50%', background: c.hex, border: '1px solid rgba(128,128,128,.3)' }}
             />
           ))}
         </div>
@@ -592,9 +619,11 @@ export const BrandCompare = () => {
         ['Pages', '/pages'],
         ['Brands', '/pages?type=brands'],
       ]}
-      title="Compare two brands"
+      title="Two brands"
+      soft="side by side"
+      label="Compare two brands"
     >
-      <div className="wrap mid">
+      <div style={{ maxWidth: 1080 }}>
         {!l ? (
           <Wait tall />
         ) : l.length < 2 ? (
@@ -618,7 +647,7 @@ export const BrandCompare = () => {
             {!A_ || !B_ ? (
               <Wait tall />
             ) : (
-              <Card pad={false}>
+              <div>
                 <div className="diff">
                   <div>
                     <span />
@@ -643,7 +672,7 @@ export const BrandCompare = () => {
                     </div>
                   ))}
                 </div>
-              </Card>
+              </div>
             )}
           </>
         )}
@@ -651,5 +680,3 @@ export const BrandCompare = () => {
     </Screen>
   );
 };
-void Check;
-void Icon;

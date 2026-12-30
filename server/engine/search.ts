@@ -168,7 +168,7 @@ export const runSearch = async (q: string, f: Filters, p: SearchProvider | null)
       u.searchParams.set('q', `${q} ${ops}`.trim());
       u.searchParams.set('format', 'json');
       if (f.language) u.searchParams.set('language', f.language);
-      if (f.when && f.when !== 'week') u.searchParams.set('time_range', f.when);
+      if (f.when) u.searchParams.set('time_range', f.when === 'week' ? 'month' : f.when);
       const r = await call(u.href, { headers: { accept: 'application/json' } });
       hits = (r.results ?? [])
         .slice(0, n)

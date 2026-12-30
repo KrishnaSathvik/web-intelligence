@@ -27,6 +27,32 @@ describe('text for people and for answers', () => {
       'It is [330](https://e.example/wiki/Metre_(unit) "Metre (unit)") tall.[^12] See [a [b] c](x) (yes).\n\n[^12]: ["Report (PDF)"](https://a.example/c.pdf). Retrieved 2026.\n\nNext.';
     expect(plainOf(m).replace(/\s+/g, ' ').trim()).toBe('It is 330 tall. See a [b] c (yes). Next.');
   });
+  it('reads a list of quotes as quotes, with who said each and its tags', async () => {
+    const { parse, number } = await import('../server/engine/dom.ts');
+    const { findRecords } = await import('../server/engine/records.ts');
+    const { mainText } = await import('../server/engine/read.ts');
+    const one = (t: string, by: string, tags: string[]) =>
+      `<div class="quote"><span class="text">${t}</span> <span>by <small class="author" itemprop="author">${by}</small> <a href="/p">(about)</a></span><div class="tags">Tags: ${tags.map((x) => `<a class="tag" href="/t/${x}">${x}</a>`).join(' ')}</div></div>`;
+    const html = `<html><head><title>Quotes</title></head><body><h1><a href="/">Quotes</a></h1><div class="row">${[
+      one('Slow is smooth, and smooth is fast, as my teacher used to say.', 'Ada Moss', ['work', 'calm']),
+      one('You only ever need to paint the next plank, never the whole fence.', 'Jon Reed', ['work']),
+      one('Nobody remembers the meeting, but everybody remembers the soup.', 'Ada Moss', ['food', 'people', 'life']),
+      one('If the map is wrong, thank the person who tells you so early.', 'Lee Park', ['maps', 'people']),
+    ].join('')}</div></body></html>`;
+    const d = parse(html);
+    number(d);
+    const r = findRecords(d, 'https://q.example/')!.records;
+    expect(r.columns.map((c) => c.label)).toEqual(['Text', 'By', 'Tags']);
+    expect(r.rows.length).toBe(4);
+    expect(r.rows[2].values).toMatchObject({ by: 'Ada Moss', tags: 'food, people, life' });
+    expect((await mainText(html, 'https://q.example/')).text).toMatch(/Jon Reed/);
+  });
+  it('puts the part that says it outright first', async () => {
+    const { outright } = await import('../server/answers.ts');
+    const f = outright('How tall is the mast?');
+    expect(f('The mast is 48 metres (157 ft) tall, seen from the quay.')).toBe(true);
+    expect(f('It was the tallest mast until 1929.')).toBe(false);
+  });
 });
 describe('one page', () => {
   it('reads a product and says where each part is', async () => {

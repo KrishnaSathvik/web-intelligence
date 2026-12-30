@@ -82,10 +82,13 @@ export const mainText = async (html: string, url: string): Promise<{ text: strin
     author = '',
     published = '',
     by = 'defuddle';
+  // On a list of things by different people, the writer belongs to each thing. The readers would take them all out as if the page had one.
+  const many = bodyDoc.querySelectorAll('.author,[itemprop=author],[rel=author]').length > 2;
+  if (many) html = html.replace(/(\sclass=["'][^"']*)\bauthor\b/gi, '$1who').replace(/\s(itemprop|rel)=["']author["']/gi, '');
   try {
     const r = await Defuddle(parse(html), url, { separateMarkdown: true, useAsync: false });
     text = tidy(r.contentMarkdown ?? '');
-    author = squash(r.author);
+    author = many ? '' : squash(r.author);
     published = squash(r.published);
   } catch {
     /* fall through */
@@ -105,7 +108,7 @@ export const mainText = async (html: string, url: string): Promise<{ text: strin
         text = t;
         by = 'readability';
       }
-      author ||= squash(r?.byline);
+      if (!many) author ||= squash(r?.byline);
       published ||= squash(r?.publishedTime);
     } catch {
       /* fall through */

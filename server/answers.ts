@@ -200,13 +200,14 @@ const work = async (id: string, o: Ask, max: number) => {
         ...s,
         n: i + 1,
       }));
+      const says = outright(o.question);
       for (const s of sources)
         if (s.page_id && s.state === 'read')
           s.bits = pages
             .findPassages(o.question, { count: 60 })
             .filter((x) => x.page_id === s.page_id)
-            // Sentences first. A big table rarely says it in words.
-            .sort((a, b) => Number(/^\s*\|/.test(a.text)) - Number(/^\s*\|/.test(b.text)))
+            // The part that says it outright goes first, then sentences, then big tables, which rarely say it in words.
+            .sort((a, b) => Number(says(b.text)) - Number(says(a.text)) || Number(/^\s*\|/.test(a.text)) - Number(/^\s*\|/.test(b.text)))
             .slice(0, 3)
             .map((x) => ({ text: x.text.slice(0, 700), heading: x.heading, place: x.place }));
       save();
@@ -299,6 +300,12 @@ const work = async (id: string, o: Ask, max: number) => {
   } finally {
     stops.delete(id);
   }
+};
+/** For “how tall is it”, the part with a number right by the word “tall”. */
+export const outright = (q: string) => {
+  const w = /\bhow (tall|high|big|long|far|old|fast|heavy|deep|wide|large|hot|cold)\b/i.exec(q)?.[1];
+  const re = w && new RegExp(String.raw`\d[^.\n]{0,40}\b${w}\b`, 'i');
+  return (t: string) => !!re && re.test(t);
 };
 export const answer = (id: string) => {
   const a = one('SELECT * FROM answers WHERE id=?', id);

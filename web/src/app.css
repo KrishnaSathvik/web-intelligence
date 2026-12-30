@@ -95,6 +95,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: 84px;
+  scroll-padding-bottom: 24px;
   background: var(--under);
 }
 body {
@@ -3572,6 +3573,10 @@ mark {
   }
 }
 @media (max-width: 760px) {
+  /* The bar at the bottom covers what's behind it, so anything jumped to stops above it. */
+  html {
+    scroll-padding-bottom: 100px;
+  }
   .hero.day .fan,
   .hero.day .fancap {
     display: none;

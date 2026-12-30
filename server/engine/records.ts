@@ -34,7 +34,8 @@ const NAMES: [RegExp, string, Column['type']?][] = [
   [/note|desc|summary|excerpt|blurb|teaser|sub/i, 'Description'],
   [/feature|include|benefit|perk/i, 'Includes', 'list'],
   [/people|seat|user/i, 'People'],
-  [/categor|genre|tag|type|kind/i, 'Type'],
+  [/\b(tags?|keywords|topics)\b/i, 'Tags'],
+  [/categor|genre|type|kind/i, 'Type'],
   [/badge|label|save|discount/i, 'Label'],
   [/size/i, 'Size'],
   [/colou?r/i, 'Colors'],
@@ -67,6 +68,17 @@ const leaves = (item: El, base: string): Leaf[] => {
       if (t.length) push(p, { el: e, text: t.join('\n'), type: 'list', head: false, hint: hint || 'feature' });
       return;
     }
+    // A handful of tags is one thing about the item, not one column for each tag.
+    if (/^(tags?|tag-?list|keywords|topics)$/i.test(classes(e)[0] ?? '') && e.children.length) {
+      const t = [...e.querySelectorAll('a,li,span,b')]
+        .filter((c) => !c.children.length)
+        .map((c) => textOf(c))
+        .filter(Boolean);
+      if (t.length) {
+        push(p, { el: e, text: [...new Set(t)].join(', '), type: 'text', head: false, hint: 'tags' });
+        return;
+      }
+    }
     const star =
       /star|rating/i.test(hint) &&
       classes(e)
@@ -82,6 +94,11 @@ const leaves = (item: El, base: string): Leaf[] => {
     const inline =
       own && kids.length && kids.every((c) => /^(B|STRONG|EM|I|SPAN|SUP|SUB|SMALL|A|TIME)$/.test(c.tagName)) && textOf(e).length < 400;
     const full = textOf(e);
+    const by = own && /^by\b/i.test(own) && e.querySelector('[itemprop=author],[rel=author],.author,.byline');
+    if (by && full.length < 90) {
+      push(p, { el: by, text: textOf(by), type: 'text', head: false, hint: 'author' });
+      return;
+    }
     if (own && (!kids.length || inline)) {
       const whole = e.getAttribute('title');
       const text = /…$|\.\.\.$/.test(full) && whole && whole.length > full.length ? squash(whole) : full;
@@ -108,7 +125,7 @@ const leaves = (item: El, base: string): Leaf[] => {
     if (!out.length && textOf(item)) push('@self', { el: item, text: textOf(item), type: 'text', head: true, hint: '', link: l });
   } else for (const c of item.children) go(c, '', false);
   const own = ownText(item);
-  if (own.length > 1)
+  if (own.length > 1 && out[0]?.path !== '@self')
     push('@own', { el: item, text: own, type: isPriceOnly(own) ? 'price' : 'text', head: !out.some((l) => l.head), hint: '' });
   return out;
 };
@@ -160,7 +177,7 @@ export const findRecords = (d: Doc, url: string): { records: Records; share: num
     if (avg < 6 || avg > 1600) continue;
     const ls = sample.map((e) => leaves(e, url));
     const fields = ls.reduce((a, l) => a + new Set(l.map((x) => x.path)).size, 0) / ls.length;
-    if (fields < 2) continue;
+    if (fields < 2 || ls.filter((l) => l.length < 2).length > ls.length * 0.4) continue;
     const priced = ls.filter((l) => l.some((x) => x.type === 'price')).length / ls.length;
     const named = ls.filter((l) => l.some((x) => x.head || x.link)).length / ls.length;
     const share = Math.min(1, (avg * els.length) / total);
@@ -168,8 +185,17 @@ export const findRecords = (d: Doc, url: string): { records: Records; share: num
     const many = ls.reduce((a, l) => a + l.filter((x) => x.type === 'price').length, 0) / ls.length;
     const heads =
       ls.reduce((a, l) => a + l.filter((x) => /^H[1-6]$/.test(x.el.tagName) || !!x.el.closest('h1,h2,h3,h4,h5,h6')).length, 0) / ls.length;
+    // Things of one kind hold the same parts. A mix of different parts isn't a list of things.
+    const paths = ls.map((l) => new Set(l.map((x) => x.path.replace(/#\d+$/, ''))));
+    const kinds = new Set(paths.flatMap((x) => [...x]));
+    const alike = [...kinds].reduce((a, k) => a + paths.filter((x) => x.has(k)).length / paths.length, 0) / (kinds.size || 1);
     const score =
-      (Math.min(els.length, 60) ** 0.65 * Math.min(fields, 7) ** 1.1 * (1 + priced * 0.9) * (0.5 + named) * (0.25 + share)) /
+      ((0.35 + alike) *
+        Math.min(els.length, 60) ** 0.65 *
+        Math.min(fields, 7) ** 1.1 *
+        (1 + priced * 0.9) *
+        (0.5 + named) *
+        (0.25 + share)) /
       (many > 3 ? many / 2 : 1) /
       (heads > 1.5 ? heads ** 1.5 : 1);
     if (!best || score > best.score) best = { els, ls, score, share };
@@ -205,7 +231,10 @@ export const findRecords = (d: Doc, url: string): { records: Records; share: num
         (l.reduce((x, y) => x + y.text.length, 0) / l.length > 120 ? 2 : 0);
       return v(b) - v(a);
     })[0]?.[0];
-  if (nameCol) add(nameCol, 'Name', 'text');
+  // A long sentence that nothing marks as a name is what the thing says, not what it's called.
+  const n0 = nameCol ? paths.get(nameCol)! : [];
+  const says = n0.length && !n0[0].head && !/title|name/i.test(n0[0].hint) && n0.reduce((x, y) => x + y.text.length, 0) / n0.length > 60;
+  if (nameCol) add(nameCol, says ? 'Text' : 'Name', 'text');
   for (const [path, l] of keep) {
     if (path === nameCol) continue;
     const f = l[0];

@@ -60,14 +60,13 @@ import {
   Wrong,
 } from '../ui.tsx';
 import { Screen } from '../shell.tsx';
+import { SettingsFrame } from './settings.tsx';
+import { WatchTabs } from './watching.tsx';
 import { LANGS, samples } from './page.tsx';
 
 const TABS = [
   { id: 'assistants', name: 'AI assistants', i: Bot },
-  { id: 'keys', name: 'Keys', i: KeyRound },
-  { id: 'services', name: 'Your services', i: Sparkles },
-  { id: 'alerts', name: 'Alerts', i: Bell },
-  { id: 'requests', name: 'History', i: History },
+  { id: 'keys', name: 'Your own apps', i: KeyRound },
   { id: 'docs', name: 'Guide for developers', i: BookOpen },
 ];
 const Frame_ = ({ on, acts, children }: { on: string; acts?: ReactNode; children: ReactNode }) => {
@@ -77,7 +76,7 @@ const Frame_ = ({ on, acts, children }: { on: string; acts?: ReactNode; children
       <div className="wrap mid">
         <Tabs list={TABS} on={on} set={(t) => go(t === 'assistants' ? '/connect' : `/connect/${t}`)} />
         <div style={{ paddingTop: 22 }}>
-          {me.user?.role !== 'owner' && !['services', 'docs'].includes(on) ? (
+          {me.user?.role !== 'owner' && on !== 'docs' ? (
             <Empty i={KeyRound} title="Only the owner can see this">
               Ask them if you need a key.
             </Empty>
@@ -92,7 +91,10 @@ const Frame_ = ({ on, acts, children }: { on: string; acts?: ReactNode; children
 
 export const Assistants = () => {
   const me = useMe();
-  const { data: k } = useData(me.user?.role === 'owner' ? '/keys' : null);
+  const [mine, setMine] = useState('');
+  const { data: k } = useData(me.user?.role === 'owner' ? '/keys' : null, () => (mine ? 3000 : false));
+  const [have, show] = useState(false);
+  const works = mine && (k?.keys ?? []).find((x: any) => x.id === mine)?.last_used;
   const [app, set] = useState('claude-code');
   const [key, made] = useState('');
   const url = `${me.url}/mcp`;
@@ -172,7 +174,7 @@ export const Assistants = () => {
               <div className="between">
                 <div>
                   <p className="b">First, make a key for it</p>
-                  <p className="m">So you can see what it does and switch it off any time.</p>
+                  <p className="m">So you can see what it does and switch it off any time. Then we show you what to paste.</p>
                 </div>
                 <Btn
                   kind="main"
@@ -185,6 +187,7 @@ export const Assistants = () => {
                       limit: 500,
                     });
                     made(r.key);
+                    setMine(r.id);
                     changed();
                     say('Key made, and added below');
                   }}
@@ -194,19 +197,39 @@ export const Assistants = () => {
               </div>
             </Card>
           )}
+          {!key && !have && (
+            <p>
+              <button type="button" className="link" onClick={() => show(true)}>
+                I already have a key
+              </button>
+            </p>
+          )}
+          {(key || have) && <Code title={c.title} text={c.text} />}
+          {have && !key && <p className="m s">Put your own key where it says YOUR_KEY.</p>}
+          {(key || have) && app === 'claude-desktop' && <p className="m s">Change the folder to where this app lives on your computer.</p>}
           {key && (
             <Card>
-              <p className="b">Your key is in the text below</p>
-              <p className="m">
-                We only show it this once. It can use up to 500 credits a month.{' '}
-                <A to="/connect/keys" className="link">
-                  Change that
-                </A>
-              </p>
+              {works ? (
+                <>
+                  <p className="b">It’s connected</p>
+                  <p className="m">
+                    It just used this app for the first time.{' '}
+                    <A to="/connect/keys" className="link">
+                      See what it asked for
+                    </A>
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="b">Your key is in the text above</p>
+                  <p className="m">
+                    We only show it this once. It can use up to 500 credits a month, and you can change that under Your own apps. This page
+                    tells you when it works.
+                  </p>
+                </>
+              )}
             </Card>
           )}
-          <Code title={c.title} text={c.text} />
-          {app === 'claude-desktop' && <p className="m s">Change the folder to where this app lives on your computer.</p>}
         </div>
         <Card title="How">
           <ol className="steps">
@@ -222,10 +245,10 @@ export const Assistants = () => {
           )}
         </Card>
       </div>
-      {(k?.keys ?? []).some((x: any) => x.last_used) && (
+      {!key && (k?.keys ?? []).some((x: any) => x.last_used) && (
         <p className="m" style={{ marginTop: 22 }}>
           Last used {mid(ago(Math.max(...k.keys.map((x: any) => x.last_used ?? 0))))}.{' '}
-          <A to="/connect/requests" className="link">
+          <A to="/connect/keys" className="link">
             See what it asked for
           </A>
         </p>
@@ -406,6 +429,7 @@ export const Keys = () => {
           </div>
         </Dialog>
       )}
+      {!!d?.keys.length && <Asked />}
     </Frame_>
   );
 };
@@ -418,15 +442,15 @@ export const Services = () => {
   const [add, set] = useState<{ kind: 'ai' | 'search'; brand: string } | null>(null);
   if (problem)
     return (
-      <Frame_ on="services">
+      <SettingsFrame on="services">
         <Sorry p={problem} />
-      </Frame_>
+      </SettingsFrame>
     );
   if (!d)
     return (
-      <Frame_ on="services">
+      <SettingsFrame on="services">
         <Wait tall />
-      </Frame_>
+      </SettingsFrame>
     );
   const Part = ({ kind, title, about }: { kind: 'ai' | 'search'; title: string; about: string }) => {
     const l = d.list.filter((x: any) => x.kind === kind);
@@ -532,11 +556,11 @@ export const Services = () => {
     );
   };
   return (
-    <Frame_ on="services">
+    <SettingsFrame on="services">
       <Part
         kind="ai"
         title="AI models"
-        about="Writes answers, finds details that rules can’t, and sums things up. You pay the company behind it directly, with your own key. Everything else works without one."
+        about="Writes answers, finds details we can’t find by ourselves, and sums things up. You pay the company behind it directly, with your own key. Everything else works without one."
       />
       <Part
         kind="search"
@@ -545,7 +569,7 @@ export const Services = () => {
       />
       <p className="m s">Keys are locked away on this computer and never shown again. They only go to the service they belong to.</p>
       {add && <AddService o={add} brand={(add.kind === 'ai' ? d.ai : d.search)[add.brand]} close={() => set(null)} />}
-    </Frame_>
+    </SettingsFrame>
   );
 };
 const AddService = ({ o, brand, close }: { o: { kind: 'ai' | 'search'; brand: string }; brand: any; close: () => void }) => {
@@ -658,27 +682,46 @@ const AddService = ({ o, brand, close }: { o: { kind: 'ai' | 'search'; brand: st
 };
 
 const CH: Record<string, any> = { webhook: Webhook, slack: MessageSquare, discord: MessageSquare, telegram: Send, email: Mail };
+const AlertsFrame = ({ children }: { children: ReactNode }) => {
+  const me = useMe();
+  return (
+    <Screen title="Watching">
+      <div className="wrap">
+        <WatchTabs on="alerts" />
+        <div style={{ paddingTop: 22 }}>
+          {me.user?.role === 'owner' ? (
+            children
+          ) : (
+            <Empty i={Bell} title="Only the owner can change this">
+              You always see what’s new in the app.
+            </Empty>
+          )}
+        </div>
+      </div>
+    </Screen>
+  );
+};
 export const Alerts = () => {
   const { data: d, problem } = useData('/channels');
   const [add, set] = useState<string | null>(null);
   const [secret, show] = useState('');
   if (problem)
     return (
-      <Frame_ on="alerts">
+      <AlertsFrame>
         <Sorry p={problem} />
-      </Frame_>
+      </AlertsFrame>
     );
   if (!d)
     return (
-      <Frame_ on="alerts">
+      <AlertsFrame>
         <Wait tall />
-      </Frame_>
+      </AlertsFrame>
     );
   return (
-    <Frame_ on="alerts">
+    <AlertsFrame>
       <h2 className="sec">Where should we tell you?</h2>
       <p className="m" style={{ marginBottom: 14 }}>
-        You always see alerts in the app, under Watching. Add other places here.
+        You always see it in the app, under What’s new. Add other places here.
       </p>
       {d.list.length > 0 && (
         <Card pad={false} style={{ marginBottom: 14 }}>
@@ -826,7 +869,7 @@ export const Alerts = () => {
           </div>
         </Dialog>
       )}
-    </Frame_>
+    </AlertsFrame>
   );
 };
 const AddChannel = ({
@@ -910,15 +953,16 @@ const AddChannel = ({
   );
 };
 
-export const Requests = () => {
+/** What each key was used for, under the keys themselves. */
+const Asked = () => {
   const q = useQuery();
   const only = q.get('only') ?? '';
   const { data: d, problem } = useData<any[]>(`/requests?only=${only}`);
   const { data: one } = useData(q.get('id') ? `/requests/${q.get('id')}` : null);
   return (
-    <Frame_ on="requests">
+    <section style={{ marginTop: 34 }}>
       <div className="between" style={{ marginBottom: 10 }}>
-        <p className="m">Everything your apps and assistants asked for.</p>
+        <h2 className="sec">What they asked for</h2>
         <Seg
           label="Show"
           list={[
@@ -936,19 +980,7 @@ export const Requests = () => {
       ) : !d ? (
         <Wait tall />
       ) : !d.length ? (
-        <Empty
-          i={History}
-          title={only ? 'Nothing here' : 'Nothing yet'}
-          action={
-            !only && (
-              <Btn kind="main" to="/connect">
-                Connect an assistant
-              </Btn>
-            )
-          }
-        >
-          {only ? 'Try another filter.' : 'Once an app or assistant uses a key, each request shows up here with its answer.'}
-        </Empty>
+        <p className="m">{only ? 'Nothing here. Try another filter.' : 'Nothing yet. Each request shows up here with its answer.'}</p>
       ) : (
         <div className="table slim">
           {d.map((r) => (
@@ -1001,7 +1033,7 @@ export const Requests = () => {
           </div>
         </Dialog>
       )}
-    </Frame_>
+    </section>
   );
 };
 

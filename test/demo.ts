@@ -114,7 +114,7 @@ export const seed = async (w: World) => {
     const n = day[(d * 7) % day.length];
     for (let i = 0; i < n; i++) {
       const k = kinds[i % 9 < 5 ? 0 : i % 9 < 7 ? 1 : i % 9 < 8 ? 2 : 3];
-      spend({ kind: k[0], name: 'Earlier work', what: 'Read 1 page', credits: 1 });
+      spend({ kind: k[0], name: 'Earlier work', what: 'Read the page', credits: 1 });
     }
   }
   at(6 * DAY);
@@ -213,6 +213,8 @@ export const seed = async (w: World) => {
   const k1 = await api('POST', '/keys', { name: 'Claude Code', can: ['read', 'search', 'watch', 'save', 'answer'], sites: [], limit: 500 }),
     k2 = await api('POST', '/keys', { name: 'Stock app', can: ['read'], sites: ['ostrahome.example'], limit: 200 });
   id.key = k1.id;
+  // The pictures show the start of a key, so make it plain that these are not real.
+  run("UPDATE keys SET start='wk_demo' WHERE id IN (?,?)", k1.id, k2.id);
   const v1 = (k: string, m: string, p: string, b?: unknown) => w.call(m, `/v1${p}`, b, { authorization: `Bearer ${k}` });
   at(40 * MIN);
   await w.call(

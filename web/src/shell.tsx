@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   Bell,
+  ChevronLeft,
   ChevronRight,
   CircleHelp,
   Command,
@@ -57,23 +58,21 @@ const AREA = (p: string) =>
     ? 'home'
     : /^\/(pages|sites|jobs|bulk|brands|compare)/.test(p)
       ? 'pages'
-      : /^\/searches/.test(p)
-        ? 'searches'
+      : /^\/(search|answers)/.test(p)
+        ? 'search'
         : /^\/(watching|automations)/.test(p)
           ? 'watching'
-          : /^\/answers/.test(p)
-            ? 'answers'
-            : /^\/collections\/([^/]+)/.test(p)
-              ? p.split('/')[2]
-              : /^\/connect/.test(p)
-                ? 'connect'
-                : /^\/help/.test(p)
-                  ? 'help'
-                  : /^\/spending/.test(p)
-                    ? 'spending'
-                    : /^\/settings/.test(p)
-                      ? 'settings'
-                      : '';
+          : /^\/collections\/([^/]+)/.test(p)
+            ? p.split('/')[2]
+            : /^\/connect/.test(p)
+              ? 'connect'
+              : /^\/help/.test(p)
+                ? 'help'
+                : /^\/spending/.test(p)
+                  ? 'spending'
+                  : /^\/settings/.test(p)
+                    ? 'settings'
+                    : '';
 
 export const NewCollection = ({ close, then }: { close: () => void; then?: (id: string) => unknown }) => {
   const [name, set] = useState('');
@@ -188,7 +187,7 @@ export const Shell = ({ children, find, setFind }: { children: ReactNode; find: 
         <div className="nav">
           <Item id="home" to="/" i={House} name="Home" />
           <Item id="pages" to="/pages" i={FileText} name="Pages" n={count(c?.pages)} />
-          <Item id="searches" to="/searches" i={Search} name="Searches" n={count(c?.searches)} />
+          <Item id="search" to="/search" i={Search} name="Search" n={count((c?.searches ?? 0) + (c?.answers ?? 0))} />
           <Item
             id="watching"
             to="/watching"
@@ -204,7 +203,6 @@ export const Shell = ({ children, find, setFind }: { children: ReactNode; find: 
               )
             }
           />
-          <Item id="answers" to="/answers" i={MessageCircle} name="Answers" n={count(c?.answers)} />
         </div>
         <h2>
           <span>Collections</span>
@@ -273,8 +271,8 @@ export const Shell = ({ children, find, setFind }: { children: ReactNode; find: 
       <nav className="tabbar only-phone" aria-label="Main on phone">
         <Item id="home" to="/" i={House} name="Home" />
         <Item id="pages" to="/pages" i={FileText} name="Pages" />
+        <Item id="search" to="/search" i={Search} name="Search" />
         <Item id="watching" to="/watching" i={Bell} name="Watching" />
-        <Item id="answers" to="/answers" i={MessageCircle} name="Answers" />
         <button type="button" onClick={() => setOpen(true)}>
           <Icon i={MenuIcon} />
           More
@@ -312,6 +310,11 @@ export const Screen = ({
     <>
       <header className="head">
         <div className="crumb">
+          {path.length > 0 && (
+            <span className="back only-phone">
+              <Btn i={ChevronLeft} label={`Back to ${path.at(-1)![0]}`} to={path.at(-1)![1]} />
+            </span>
+          )}
           {path.map(([n, to]) => (
             <span key={to} className="row" style={{ gap: 8 }}>
               <A to={to}>{n}</A>

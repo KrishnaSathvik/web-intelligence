@@ -4,68 +4,6 @@ import { ago, api, changed, copyText, go, picture, post, setQuery, troubleOf, us
 import { A, Btn, Card, Code, Empty, Fav, Field, Icon, Menu, Pick, say, Sorry, sure, Tabs, useMe, Wait, Wrong } from '../ui.tsx';
 import { Screen } from '../shell.tsx';
 
-export const BrandNew = () => {
-  const q = useQuery();
-  const [v, set] = useState(q.get('url') ?? '');
-  const [bad, fail] = useState<Problem | null>(null);
-  const [busy, wait] = useState(false);
-  return (
-    <Screen
-      path={[
-        ['Pages', '/pages'],
-        ['Brands', '/pages?type=brands'],
-      ]}
-      title="Look up a brand"
-    >
-      <div className="wrap read">
-        <h2 className="title" style={{ margin: '12px 0 6px' }}>
-          Whose brand do you want to see?
-        </h2>
-        <p className="m" style={{ marginBottom: 18 }}>
-          Give us their website. We’ll find the logo, colors, fonts, contact details and how they write.
-        </p>
-        <form
-          className="row"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (!v.trim()) return;
-            wait(true);
-            fail(null);
-            try {
-              const r = await post('/brands', { url: v.trim() });
-              changed();
-              go(`/brands/${r.id}`);
-            } catch (x) {
-              fail(troubleOf(x));
-            } finally {
-              wait(false);
-            }
-          }}
-        >
-          <input
-            className="input grow"
-            value={v}
-            onChange={(e) => set(e.target.value)}
-            placeholder="example.com"
-            aria-label="Their website"
-            autoFocus
-            autoCapitalize="off"
-            spellCheck={false}
-          />
-          <Btn kind="main" type="submit" after={ArrowRight} busy={busy}>
-            Look it up
-          </Btn>
-        </form>
-        <p className="m s" style={{ marginTop: 8 }}>
-          {busy ? 'Reading the home page and a few others…' : 'Up to 3 credits. Try ostrahome.example, it’s a free sample.'}
-        </p>
-        <div style={{ marginTop: 10 }}>
-          <Wrong p={bad} />
-        </div>
-      </div>
-    </Screen>
-  );
-};
 const Swatch = ({ c, sub }: { c: any; sub?: string }) => (
   <button
     type="button"
@@ -146,8 +84,8 @@ const Head = ({ k, tab, children }: { k: any; tab: string; children: any }) => {
               },
             ]}
           />
-          <Btn kind="main" i={Download} href={`/api/brands/${k.id}/export?as=zip`} save>
-            Export all
+          <Btn kind="main" i={Download} href={`/api/brands/${k.id}/export?as=guide`} save>
+            Download guide
           </Btn>
         </>
       }
@@ -155,9 +93,9 @@ const Head = ({ k, tab, children }: { k: any; tab: string; children: any }) => {
       <div className="wrap">
         <Tabs
           list={[
-            { id: 'brand', name: 'Brand' },
-            { id: 'design', name: 'Design system' },
-            { id: 'export', name: 'Use it' },
+            { id: 'brand', name: 'Overview' },
+            { id: 'design', name: 'Sizes and spacing' },
+            { id: 'export', name: 'For developers' },
           ]}
           on={tab}
           set={(t) => go(`/brands/${k.id}${t === 'brand' ? '' : `/${t}`}`)}
@@ -220,7 +158,6 @@ export const BrandScreen = ({ id, tab = 'brand' }: { id: string; tab?: string })
                 {b.logos.slice(0, 5).map((l: any, i: number) => (
                   <Logo key={i} l={l} />
                 ))}
-                {b.logos.length < 3 && b.logos[0] && <Logo l={{ ...b.logos[0], kind: 'On a dark background' }} dark />}
               </div>
             </Card>
           )}
@@ -450,9 +387,7 @@ const Design = ({ k }: { k: any }) => {
                 Aa
               </span>
               <span className="grow">{c.where}</span>
-              <span className={c.ok ? 'm s nw' : 'warn s nw'}>
-                {c.ok ? 'Easy to read' : 'Hard to read'}, {c.ratio} to 1
-              </span>
+              <span className={c.ok ? 'm s nw' : 'warn s nw'}>{c.ok ? 'Easy to read' : 'Hard to read'}</span>
             </div>
           ))}
         </Card>
@@ -567,6 +502,9 @@ const Export = ({ k }: { k: any }) => {
               <Btn i={Download} href={`/api/brands/${k.id}/export?as=${as}&save=1`} save>
                 Save file
               </Btn>
+              <Btn i={Download} href={`/api/brands/${k.id}/export?as=zip`} save>
+                Save all of them
+              </Btn>
             </div>
           </>
         )}
@@ -664,7 +602,7 @@ export const BrandCompare = () => {
             i={Palette}
             title="You need two brands to compare"
             action={
-              <Btn kind="main" to="/brands/new">
+              <Btn kind="main" to="/?do=brand">
                 Look up a brand
               </Btn>
             }

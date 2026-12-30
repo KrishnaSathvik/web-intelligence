@@ -1,6 +1,6 @@
 // The parts every screen is built from.
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode, type CSSProperties } from 'react';
-import { Check, ChevronDown, ChevronRight, Copy, X, CircleAlert, type LucideIcon } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Copy, X, CircleAlert, FileText, type LucideIcon } from 'lucide-react';
 import { copyText, go, picture, troubleOf, type Problem } from './lib.ts';
 
 export const Icon = ({ i: I, s = 16, c }: { i: LucideIcon; s?: number; c?: string }) => (
@@ -160,6 +160,7 @@ export const Fav = ({ host = '', icon, s = 24 }: { host?: string; icon?: string 
   const [bad, set] = useState(false);
   useEffect(() => set(false), [icon]);
   const h = host.replace(/^www\./, '');
+  if (!h && !icon) return <Tile i={FileText} s={s} />;
   const bg = KNOWN[h] ?? COLORS[[...h].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % COLORS.length];
   return icon && !bad ? (
     <img className="fav" src={picture(icon)} alt="" width={s} height={s} style={{ borderRadius: s * 0.28 }} onError={() => set(true)} />
@@ -543,17 +544,17 @@ export const Sorry = ({ p, retry, children }: { p: Problem; retry?: () => unknow
     <p className="m">{p.body}</p>
     <div className="acts">
       {p.reason === 'over_limit' && (
-        <Btn kind="main" to="/spending/limits">
+        <Btn kind="main" to="/spending?limit=1">
           Change limit
         </Btn>
       )}
       {p.reason === 'needs_ai' && (
-        <Btn kind="main" to="/connect/services">
+        <Btn kind="main" to="/settings/services">
           Connect an AI model
         </Btn>
       )}
       {p.reason === 'needs_search' && (
-        <Btn kind="main" to="/connect/services">
+        <Btn kind="main" to="/settings/services">
           Connect a search service
         </Btn>
       )}
@@ -575,13 +576,13 @@ export const Wrong = ({ p }: { p: Problem | null }) =>
         {p.reason === 'over_limit' && (
           <>
             {' '}
-            <A to="/spending/limits">Change limit</A>
+            <A to="/spending?limit=1">Change limit</A>
           </>
         )}
         {(p.reason === 'needs_ai' || p.reason === 'needs_search') && (
           <>
             {' '}
-            <A to="/connect/services">Connect one</A>
+            <A to="/settings/services">Connect one</A>
           </>
         )}
       </span>

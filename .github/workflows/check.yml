@@ -37,6 +37,7 @@ jobs:
       - name: Start the app three times (with a month of use, empty, and on a server)
         run: |
           mkdir -p pictures
+          export TZ=America/Denver
           IDS=$PWD/ids.json PORT=4310 SLOW_SITES=1500 nohup npx tsx test/demo.ts > pictures/full.log 2>&1 &
           PORT=4311 nohup npx tsx test/demo.ts --empty > pictures/empty.log 2>&1 &
           PORT=4312 nohup npx tsx test/demo.ts --server > pictures/server.log 2>&1 &

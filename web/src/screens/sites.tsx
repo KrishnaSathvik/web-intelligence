@@ -43,7 +43,6 @@ import { TYPES, type F } from './tools.tsx';
 export const SiteMapScreen = () => {
   const q = useQuery();
   const url = q.get('url') ?? '';
-  const [v, set] = useState(url);
   const [d, put] = useState<any>(null);
   const [bad, fail] = useState<Problem | null>(null);
   const [busy, wait] = useState(false);
@@ -74,10 +73,8 @@ export const SiteMapScreen = () => {
     }
   };
   useEffect(() => {
-    if (url) {
-      set(url);
-      void run(url);
-    }
+    if (url) void run(url);
+    else go('/?do=site', { replace: true });
     return () => stop.current?.abort();
   }, [url]); // eslint-disable-line
   const picked = useMemo(() => (d?.pages ?? []).filter((p: any) => !off.has(p.group) && !off.has(p.url)), [d, off]);
@@ -116,30 +113,6 @@ export const SiteMapScreen = () => {
       }
     >
       <div className="wrap mid">
-        <form
-          className="row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!v.trim()) return;
-            if (v.trim() === url) void run(v.trim());
-            else setQuery({ url: v.trim() });
-          }}
-          style={{ marginBottom: 22 }}
-        >
-          <input
-            className="input grow"
-            value={v}
-            onChange={(e) => set(e.target.value)}
-            placeholder="example.com"
-            aria-label="The site’s address"
-            autoFocus={!url}
-            autoCapitalize="off"
-            spellCheck={false}
-          />
-          <Btn kind={d || busy ? 'line' : 'main'} type="submit" busy={busy}>
-            See its pages
-          </Btn>
-        </form>
         {bad ? (
           <Sorry p={bad} retry={() => run(url)} />
         ) : busy ? (
@@ -149,11 +122,7 @@ export const SiteMapScreen = () => {
             </p>
             <Wait tall rows={5} />
           </Card>
-        ) : !d ? (
-          <Empty i={Layers} title="See a site’s pages before you read them">
-            We look at the site’s own list of pages and follow its links. Then you choose which parts to read. Looking takes 1 credit.
-          </Empty>
-        ) : !d.total ? (
+        ) : !d ? null : !d.total ? (
           <Empty
             i={Layers}
             title="We only found this one page"
@@ -172,7 +141,7 @@ export const SiteMapScreen = () => {
                 <b className="b">{many(d.total, 'page')}</b>{' '}
                 <span className="m">
                   in {many(d.groups.length, 'part')}
-                  {d.cut ? '. There are more, but we stopped counting' : ''}
+                  {d.cut ? '. There are more, but we stopped counting' : ''}. Untick what you don’t need.
                 </span>
               </p>
               <Btn i={Settings2} onClick={() => setAdv(!adv)}>
@@ -462,7 +431,7 @@ export const Job = ({ id }: { id: string }) => {
           {j.why === 'over_limit' && j.state === 'paused' && (
             <p className="row" style={{ marginTop: 14 }}>
               <i className="dot bad" /> You’ve reached your credit limit. Raise it and this carries on by itself.{' '}
-              <A to="/spending/limits" className="link">
+              <A to="/spending?limit=1" className="link">
                 Change limit
               </A>
             </p>

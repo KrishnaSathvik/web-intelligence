@@ -54,7 +54,7 @@ const ok = (id: string, used: { tokens?: number; ms: number }) =>
     id,
   );
 const bad = (r: any, why: string) => {
-  if (r.state === 'on') notify({ kind: 'service', title: `${r.name} stopped working`, body: why, link: '/connect/services' });
+  if (r.state === 'on') notify({ kind: 'service', title: `${r.name} stopped working`, body: why, link: '/settings/services' });
   patch('providers', r.id, { last_error: why, state: 'trouble' });
 };
 /** Tries each connected service in the order the person set, and moves to the next when one fails. */

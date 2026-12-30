@@ -19,19 +19,7 @@ import { Screen, sideNow } from '../shell.tsx';
 import { Frame } from '../frame.tsx';
 import { SOURCES } from './search.tsx';
 
-export const AskForm = ({
-  q = '',
-  source = '',
-  collection,
-  auto,
-  big,
-}: {
-  q?: string;
-  source?: string;
-  collection?: string;
-  auto?: boolean;
-  big?: boolean;
-}) => {
+export const AskForm = ({ q = '', source = '', collection }: { q?: string; source?: string; collection?: string }) => {
   const [v, set] = useState(q);
   const [mode, how] = useState('quick');
   const { data: s } = useData(collection ? null : '/sources');
@@ -65,7 +53,6 @@ export const AskForm = ({
       wait(false);
     }
   };
-  void auto;
   return (
     <form
       onSubmit={(e) => {
@@ -93,7 +80,7 @@ export const AskForm = ({
             fontSize: 16,
             lineHeight: '26px',
             padding: '16px 18px',
-            minHeight: big ? 96 : 76,
+            minHeight: 76,
             resize: 'none',
           }}
         />
@@ -128,7 +115,7 @@ export const AskForm = ({
       {ai === false && (
         <p className="m" style={{ marginTop: 12, maxWidth: 640 }}>
           Without an AI model we can’t write the answer, so you’ll get the parts of each page that come closest.{' '}
-          <A to="/connect/services" className="link">
+          <A to="/settings/services" className="link">
             Connect a model
           </A>
         </p>
@@ -136,82 +123,6 @@ export const AskForm = ({
     </form>
   );
 };
-export const AskNew = () => {
-  const q = useQuery();
-  return (
-    <Screen path={[['Answers', '/answers']]} title="Ask a question">
-      <div className="wrap read">
-        <h2 className="title" style={{ margin: '12px 0 16px' }}>
-          What do you want to know?
-        </h2>
-        <AskForm q={q.get('q') ?? ''} source={q.get('source') ?? ''} big />
-        <p className="m" style={{ marginTop: 18 }}>
-          We find pages, read them, and show you which page each part came from.
-        </p>
-      </div>
-    </Screen>
-  );
-};
-export const Answers = () => {
-  const { data: d, problem, reload } = useData<any[]>('/answers', (l) => (l.some((a) => a.state === 'running') ? 1500 : false));
-  const me = useMe();
-  return (
-    <Screen
-      title="Answers"
-      acts={
-        me.user?.role !== 'viewer' && (
-          <Btn kind="main" i={MessageCircle} to="/answers/new">
-            Ask a question
-          </Btn>
-        )
-      }
-    >
-      <div className="wrap mid">
-        {problem ? (
-          <Sorry p={problem} retry={reload} />
-        ) : !d ? (
-          <Wait tall />
-        ) : !d.length ? (
-          <Empty
-            i={MessageCircle}
-            title="No answers yet"
-            action={
-              <Btn kind="main" to="/answers/new">
-                Ask a question
-              </Btn>
-            }
-          >
-            Ask something, and get an answer you can check: every part points at the page it came from.
-          </Empty>
-        ) : (
-          <div className="table">
-            {d.map((a) => (
-              <A key={a.id} to={`/answers/${a.id}`} className="tr">
-                <span className="name" style={{ gridColumn: 1 }}>
-                  <Tile i={MessageCircle} />
-                  <div>
-                    <div className="b cut">{a.question}</div>
-                    <div className="m cut">
-                      {a.state === 'running'
-                        ? 'Working on it…'
-                        : a.state === 'failed'
-                          ? 'Didn’t finish'
-                          : a.state === 'stopped'
-                            ? 'You stopped it'
-                            : a.answer || (a.kind === 'nothing' ? 'Nothing found' : `The closest parts of ${many(a.read, 'page')}`)}
-                    </div>
-                  </div>
-                </span>
-                <span className="m end time nw">{ago(a.at)}</span>
-              </A>
-            ))}
-          </div>
-        )}
-      </div>
-    </Screen>
-  );
-};
-
 const Cite = ({ n, on, set }: { n: number; on: number; set: (n: number) => void }) => (
   <button type="button" className={`cite ${on === n ? 'on' : ''}`} onClick={() => set(n)} aria-label={`Source ${n}`}>
     {n}
@@ -298,7 +209,7 @@ export const Answer = ({ id }: { id: string }) => {
   useEffect(() => {
     if (b && !on) set(b.main_source || a.sources[0]?.n || 0);
   }, [b]); // eslint-disable-line
-  const crumbs: [string, string][] = a?.collection ? [[a.collection.name, `/collections/${a.collection.id}`]] : [['Answers', '/answers']];
+  const crumbs: [string, string][] = a?.collection ? [[a.collection.name, `/collections/${a.collection.id}`]] : [['Search', '/search']];
   if (problem && !a)
     return (
       <Screen path={crumbs} title="Not here">
@@ -332,17 +243,12 @@ export const Answer = ({ id }: { id: string }) => {
       wait(false);
     }
   };
-  const del = {
-    name: 'Delete',
-    i: Trash2,
-    bad: true,
-    do: async () => {
-      if (await sure('Delete this answer?', 'The pages it read stay in Pages.')) {
-        await api('DELETE', `/answers/${id}`);
-        changed();
-        go('/answers');
-      }
-    },
+  const del = async () => {
+    if (await sure('Delete this answer?', 'The pages it read stay in Pages.')) {
+      await api('DELETE', `/answers/${id}`);
+      changed();
+      go('/search');
+    }
   };
   if (a.state === 'running')
     return (
@@ -352,17 +258,7 @@ export const Answer = ({ id }: { id: string }) => {
     );
   if (a.state === 'failed' || a.state === 'stopped')
     return (
-      <Screen
-        path={crumbs}
-        title={a.question}
-        acts={
-          edit && (
-            <Menu label="More" list={[del]}>
-              More
-            </Menu>
-          )
-        }
-      >
+      <Screen path={crumbs} title={a.question} acts={edit && <Btn i={Trash2} label="Delete this answer" onClick={del} />}>
         <Sorry
           p={{ reason: a.why, title: a.words?.title ?? 'It didn’t finish', body: b?.detail ?? a.words?.body ?? '' }}
           retry={edit ? () => again() : undefined}
@@ -371,6 +267,18 @@ export const Answer = ({ id }: { id: string }) => {
     );
   const good = a.sources.filter((s: any) => s.state === 'read');
   const lost = a.sources.filter((s: any) => s.state !== 'read');
+  const cited = new Set<number>(
+    b.kind === 'answer'
+      ? [
+          b.main_source,
+          ...b.sections.flatMap((s: any) => s.sources),
+          ...(b.compare?.rows ?? []).map((r: any) => r.source),
+          ...b.disagree.flatMap((x: any) => x.sides.map((y: any) => y.source)),
+        ]
+      : good.map((s: any) => s.n),
+  );
+  const used = good.filter((s: any) => cited.has(s.n));
+  const spare = good.filter((s: any) => !cited.has(s.n));
   const cur = a.sources.find((s: any) => s.n === on);
   const text =
     b.kind === 'answer'
@@ -382,26 +290,13 @@ export const Answer = ({ id }: { id: string }) => {
   const c = (l: number[]): ReactNode => l.map((n) => <Cite key={n} n={n} on={on} set={set} />);
   if (b.kind === 'nothing')
     return (
-      <Screen
-        path={crumbs}
-        title={a.question}
-        acts={
-          edit && (
-            <Menu label="More" list={[del]}>
-              More
-            </Menu>
-          )
-        }
-      >
+      <Screen path={crumbs} title={a.question} acts={edit && <Btn i={Trash2} label="Delete this answer" onClick={del} />}>
         <Empty
           i={MessageCircle}
           title="We couldn’t find anything about this"
           action={
             edit && (
-              <Btn
-                kind="main"
-                to={a.collection_id ? `/collections/${a.collection_id}/ask` : `/answers/new?q=${encodeURIComponent(a.question)}`}
-              >
+              <Btn kind="main" to={a.collection_id ? `/collections/${a.collection_id}/ask` : `/search?q=${encodeURIComponent(a.question)}`}>
                 Ask it another way
               </Btn>
             )
@@ -433,11 +328,7 @@ export const Answer = ({ id }: { id: string }) => {
           >
             Copy
           </Btn>
-          {edit && (
-            <Menu label="More" list={[del]}>
-              More
-            </Menu>
-          )}
+          {edit && <Btn i={Trash2} label="Delete this answer" onClick={del} />}
         </>
       }
       fill
@@ -466,7 +357,7 @@ export const Answer = ({ id }: { id: string }) => {
                       These are the closest parts of each page. Connect an AI model and we’ll write one answer from them.
                     </span>
                     {me.user?.role === 'owner' && (
-                      <Btn kind="line" to="/connect/services">
+                      <Btn kind="line" to="/settings/services">
                         Connect a model
                       </Btn>
                     )}
@@ -594,8 +485,20 @@ export const Answer = ({ id }: { id: string }) => {
                     ))}
                   </section>
                 )}
+                {edit && b.next?.length > 0 && (
+                  <section>
+                    <h2>Ask next</h2>
+                    <div className="row wrap" style={{ marginTop: 10, gap: 8 }}>
+                      {b.next.slice(0, 3).map((q: string) => (
+                        <button key={q} type="button" className="chip" onClick={() => void again(q)}>
+                          {q}
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
                 <p className="m s" style={{ marginTop: 22 }}>
-                  Written by {b.by} from the pages on the right.{' '}
+                  Written by {b.by} from these pages.{' '}
                   {b.checked ? 'Every quote was found on its page.' : 'Some quotes couldn’t be found on their page, so we left them out.'}
                 </p>
               </>
@@ -603,15 +506,6 @@ export const Answer = ({ id }: { id: string }) => {
           </div>
           {edit && (
             <div className="follow">
-              {b.next?.length > 0 && (
-                <div className="row wrap" style={{ marginBottom: 14, gap: 8 }}>
-                  {b.next.slice(0, 2).map((q: string) => (
-                    <button key={q} type="button" className="chip" onClick={() => void again(q)}>
-                      {q}
-                    </button>
-                  ))}
-                </div>
-              )}
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -633,10 +527,10 @@ export const Answer = ({ id }: { id: string }) => {
           <p className="b">
             Sources{' '}
             <span className="m" style={{ fontWeight: 400 }}>
-              {good.length}
+              {used.length}
             </span>
           </p>
-          {good.map((s: any) => (
+          {used.map((s: any) => (
             <div
               key={s.n}
               role="button"
@@ -670,6 +564,19 @@ export const Answer = ({ id }: { id: string }) => {
               </div>
             </div>
           ))}
+          {spare.length > 0 && (
+            <div style={{ marginTop: 22 }}>
+              <p className="m s">Also read, but not used</p>
+              {spare.map((s: any) => (
+                <A key={s.n} to={`/pages/${s.page_id}`} className="row s">
+                  <span className="row grow" style={{ minHeight: 32 }}>
+                    <Fav host={s.host} icon={s.icon} s={16} />
+                    <span className="cut">{s.title}</span>
+                  </span>
+                </A>
+              ))}
+            </div>
+          )}
           {lost.length > 0 && (
             <div style={{ marginTop: 22 }}>
               <p className="m s">Couldn’t read {num(lost.length)}</p>

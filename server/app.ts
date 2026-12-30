@@ -18,6 +18,7 @@ import { driver, type Step } from './engine/browser.ts';
 import { compare, type Rule } from './engine/compare.ts';
 import { contrast } from './engine/design.ts';
 import { asPlainData, asTable, DESIGN_FORMATS, toCsv, toXlsx, zip } from './engine/exports.ts';
+import { brandGuide } from './engine/guide.ts';
 import { pdfPicture } from './engine/files.ts';
 import { fromSchema, selectorFor, suggest, type Field } from './engine/pick.ts';
 import { parse, number } from './engine/dom.ts';
@@ -196,7 +197,9 @@ app.get('/side', (c) => {
       answers: one('SELECT COUNT(*) n FROM answers')!.n,
     },
     unread: one('SELECT COUNT(*) n FROM notices WHERE seen=0')!.n,
-    changes: one('SELECT COUNT(*) n FROM changes WHERE seen=0')!.n,
+    changes:
+      one('SELECT COUNT(*) n FROM changes WHERE seen=0')!.n +
+      one("SELECT COUNT(*) n FROM notices WHERE seen=0 AND link NOT LIKE '/watching/changes/%'")!.n,
     working: all(
       "SELECT id,type,title,state,done,total FROM jobs WHERE state IN ('running','waiting') AND type IN ('bulk','site') ORDER BY created DESC LIMIT 5",
     ),
@@ -588,7 +591,7 @@ app.delete('/recipes/:id', (c) => {
   run('DELETE FROM recipes WHERE id=?', c.req.param('id')!);
   return c.json({ ok: true });
 });
-app.get('/pages/:id/receipt', (c) => {
+app.get('/pages/:id/history', (c) => {
   const p = need(c.req.param('id')!);
   const d = p.version_id ? pages.dataOf(p.version_id) : null;
   return c.json({
@@ -600,10 +603,16 @@ app.get('/pages/:id/receipt', (c) => {
     versions: all('SELECT id,at,copy FROM versions WHERE page_id=? ORDER BY at DESC LIMIT 60', p.id),
   });
 });
-app.get('/pages/:id/versions', (c) => {
-  const p = need(c.req.param('id')!);
-  return c.json({ page: pageRow(p), versions: all('SELECT id,at,copy FROM versions WHERE page_id=? ORDER BY at DESC LIMIT 100', p.id) });
-});
+/** Pages from other shops whose name shares most words with this one. */
+const alike = (title: string, list: any[]) => {
+  const words = (s: string) => new Set(s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []);
+  const w = words(title);
+  return list
+    .map((x) => ({ ...x, score: [...words(x.title)].filter((y) => w.has(y)).length / Math.max(1, w.size) }))
+    .filter((x) => x.score >= 0.5)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 12);
+};
 app.get('/pages/:id/prices', (c) => {
   const p = need(c.req.param('id')!);
   const d = pages.dataOf(p.version_id)!;
@@ -616,7 +625,10 @@ app.get('/pages/:id/prices', (c) => {
     first: one('SELECT MIN(at) t FROM versions WHERE page_id=?', p.id)!.t,
     looks: one('SELECT COUNT(*) n FROM usage WHERE page_id=? AND ok=1', p.id)!.n,
     watch: w ? watch.watchRow(w) : null,
-    same: all(`SELECT ${page_} FROM pages WHERE kind='product' AND id!=? AND state='ok' ORDER BY read_at DESC LIMIT 30`, p.id),
+    same: alike(
+      p.title,
+      all(`SELECT ${page_} FROM pages WHERE kind='product' AND host!=? AND state='ok' ORDER BY read_at DESC LIMIT 200`, p.host),
+    ),
   });
 });
 const EXPORTS: Record<string, [string, string]> = {
@@ -691,7 +703,7 @@ app.post('/map', async (c) => {
   spend({
     kind: 'site',
     name: m.host,
-    what: 'Mapped a site',
+    what: 'Listed its pages',
     credits: m.host.endsWith('.example') && !COUNT_SAMPLES ? 0 : CREDITS.page,
     host: m.host,
   });
@@ -933,15 +945,13 @@ app.get('/brands/:id', (c) => {
         formats: DESIGN_FORMATS.map(({ id, name, file, about }) => ({ id, name, file, about })),
         checks: k.design.contrast.length
           ? k.design.contrast
-          : k.design.colors
-              .slice(1, 4)
-              .map((x) => ({
-                text: x.hex,
-                on: k.design.colors[0].hex,
-                ratio: contrast(x.hex, k.design.colors[0].hex),
-                ok: contrast(x.hex, k.design.colors[0].hex) >= 4.5,
-                where: x.role,
-              })),
+          : k.design.colors.slice(1, 4).map((x) => ({
+              text: x.hex,
+              on: k.design.colors[0].hex,
+              ratio: contrast(x.hex, k.design.colors[0].hex),
+              ok: contrast(x.hex, k.design.colors[0].hex) >= 4.5,
+              where: x.role,
+            })),
       })
     : say(c, 'This isn’t here any more', 404);
 });
@@ -949,17 +959,33 @@ app.delete('/brands/:id', (c) => {
   removeKit(c.req.param('id')!);
   return c.json({ ok: true });
 });
-app.get('/brands/:id/export', (c) => {
+/** The guide with its logos inside it, so it opens anywhere. */
+const guideOf = async (k: NonNullable<ReturnType<typeof kit>>, day: string) => {
+  const logos: { src: string; kind: string }[] = [];
+  for (const l of k.brand.logos.slice(0, 4)) {
+    if (l.svg) logos.push({ src: `data:image/svg+xml;base64,${Buffer.from(l.svg).toString('base64')}`, kind: l.kind });
+    else if (l.url) {
+      const r = await asset(l.url);
+      const type = r.headers.get('content-type') ?? '';
+      if (r.ok && type.startsWith('image/'))
+        logos.push({ src: `data:${type};base64,${Buffer.from(await r.arrayBuffer()).toString('base64')}`, kind: l.kind });
+    }
+  }
+  return brandGuide(k.brand, k.design, k.host, day, logos);
+};
+app.get('/brands/:id/export', async (c) => {
   const k = kit(c.req.param('id')!);
   if (!k) return say(c, 'This isn’t here any more', 404);
   const day = new Date(k.at).toISOString().slice(0, 10);
   const as = c.req.query('as') ?? 'design-md';
+  if (as === 'guide') return file(c, `${k.name} brand guide.html`, 'text/html; charset=utf-8', await guideOf(k, day));
   if (as === 'zip')
     return file(
       c,
       `${k.name}-design.zip`,
       'application/zip',
       zip({
+        'Brand guide.html': await guideOf(k, day),
         ...Object.fromEntries(DESIGN_FORMATS.map((f) => [f.file, f.make(k.design, k.host, day)])),
         'brand.json': JSON.stringify(k.brand, null, 2),
       }),
@@ -977,6 +1003,8 @@ app.get('/watching', (c) =>
     changes: all(
       'SELECT c.id,c.at,c.title,c.seen,c.page_id,c.detail,p.title page,p.icon,p.host,p.kind FROM changes c JOIN pages p ON p.id=c.page_id ORDER BY c.at DESC LIMIT 100',
     ).map((x) => ({ ...x, detail: json<any[]>(x.detail, []).slice(0, 4) })),
+    // Everything else worth knowing: work that finished or failed, automations with something new, limits.
+    news: all("SELECT id,at,kind,title,body,link,seen FROM notices WHERE link NOT LIKE '/watching/changes/%' ORDER BY at DESC LIMIT 60"),
     every: watch.EVERY,
     rules: watch.RULES,
     look: CREDITS.look,
@@ -1082,6 +1110,7 @@ app.get('/changes/:id', (c) => {
 });
 app.post('/changes/seen', (c) => {
   run('UPDATE changes SET seen=1');
+  run('UPDATE notices SET seen=1');
   run("UPDATE pages SET note=NULL, note_level=NULL WHERE note_level='change'");
   return c.json({ ok: true });
 });
@@ -1255,8 +1284,10 @@ app.post('/collections/:id/again', (c) => {
 
 // ---- messages to you
 app.get('/notices', (c) => c.json(all('SELECT * FROM notices ORDER BY at DESC LIMIT 60')));
-app.post('/notices/seen', (c) => {
-  run('UPDATE notices SET seen=1');
+app.post('/notices/seen', async (c) => {
+  const { id } = (await c.req.json().catch(() => ({}))) as { id?: string };
+  if (id) run('UPDATE notices SET seen=1 WHERE id=?', String(id));
+  else run('UPDATE notices SET seen=1');
   return c.json({ ok: true });
 });
 app.get('/channels', (c) =>

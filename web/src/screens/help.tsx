@@ -4,14 +4,19 @@ import { A, Card, Icon, useMe } from '../ui.tsx';
 import { Screen } from '../shell.tsx';
 
 const DO = [
-  { i: FileText, t: 'Read a page', b: 'Paste a link on Home. You get what’s on it: prices, jobs, dishes, or just clean text.', to: '/' },
-  { i: Layers, t: 'Read a whole site', b: 'See its pages first, choose the parts you want, and let it run.', to: '/sites/map' },
-  { i: Search, t: 'Search', b: 'Wikipedia, research papers and tech news are free. Connect a service for the whole web.', to: '/searches' },
-  { i: MessageCircle, t: 'Ask a question', b: 'An answer with the page behind every part of it.', to: '/answers/new' },
+  { i: FileText, t: 'Read a page', b: 'Paste a link. You get what’s on it: prices, jobs, dishes, or clean text.', to: '/?do=page' },
+  { i: Layers, t: 'Read a whole site', b: 'See its pages first, choose the parts you want, and let it run.', to: '/?do=site' },
+  { i: MessageCircle, t: 'Ask a question', b: 'An answer with the page behind every part of it.', to: '/search' },
+  {
+    i: Search,
+    t: 'Find pages',
+    b: 'Wikipedia, research papers and tech news are free. Add a service for the whole web.',
+    to: '/search?for=pages',
+  },
   { i: Bell, t: 'Watch for changes', b: 'Tell us what matters on a page. We only speak up about that.', to: '/watching/new' },
   { i: Workflow, t: 'Let it run by itself', b: 'Put steps in order and have them run every day.', to: '/automations/new' },
-  { i: Palette, t: 'Look up a brand', b: 'A company’s logo, colors, fonts and tone, from its website.', to: '/brands/new' },
-  { i: Plug, t: 'Connect an assistant', b: 'Claude, Cursor and others can use all of this too.', to: '/connect' },
+  { i: Palette, t: 'Look up a brand', b: 'A company’s logo, colors, fonts and tone, from its website.', to: '/?do=brand' },
+  { i: Plug, t: 'Connect Claude or Cursor', b: 'They can read pages, search and watch for you too.', to: '/connect' },
 ];
 const QA: [string, string][] = [
   [

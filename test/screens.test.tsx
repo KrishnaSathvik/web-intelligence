@@ -8,7 +8,7 @@ import { EMPTY, errors, ids, servers, show, words } from './stage.tsx';
 servers(['full', 'empty']);
 const JARGON =
   /\b(undefined|null|NaN|\[object|scrap(e|ing)|crawl|extract|payload|endpoint|selector|schema|webhook|DOM|HTTP|latency|token|parse|LLM|MCP|JSON|idempot|boolean|async|cron)\b/;
-const DEV = /^\/connect|^\/settings\/(hosting|health)|\/export|\/behind|\/design|tab=code/;
+const DEV = /^\/connect|^\/settings\/health|\/export|\/behind|\/design|tab=code/;
 
 describe('every screen, with a month of use', () => {
   it('opens, says something, and uses plain words', async () => {

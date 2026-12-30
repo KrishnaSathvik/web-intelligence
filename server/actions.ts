@@ -129,15 +129,13 @@ const jobOut = (id: string, rows = false) => {
     credits: j.credits,
     ...(rows
       ? {
-          items: jobs
-            .items(id, { limit: 500 })
-            .map((i: any) => ({
-              url: i.url,
-              state: i.state,
-              title: i.title ?? undefined,
-              page: i.page_id ?? undefined,
-              problem: i.words?.title,
-            })),
+          items: jobs.items(id, { limit: 500 }).map((i: any) => ({
+            url: i.url,
+            state: i.state,
+            title: i.title ?? undefined,
+            page: i.page_id ?? undefined,
+            problem: i.words?.title,
+          })),
           rows: jobs.rowsOf(id).rows.slice(0, 1000),
         }
       : {}),
@@ -248,7 +246,7 @@ export const ACTIONS: Action[] = [
       try {
         const m = await mapSite(i.url, { max: i.max ?? 500, word: i.word, signal: c.signal });
         const cost = m.host.endsWith('.example') ? 0 : CREDITS.page;
-        spend({ kind: 'site', name: m.host, what: 'Mapped a site', credits: cost, key_id: c.key?.id, host: m.host });
+        spend({ kind: 'site', name: m.host, what: 'Listed its pages', credits: cost, key_id: c.key?.id, host: m.host });
         return {
           site: m.site,
           total: m.total,
@@ -540,17 +538,15 @@ export const ACTIONS: Action[] = [
     input: z.object({}),
     example: {},
     run: async () => ({
-      watches: watch
-        .watches()
-        .map((w: any) => ({
-          id: w.id,
-          name: w.name,
-          page: w.url,
-          state: w.state,
-          tells: w.tells,
-          often: w.often,
-          last_change: w.last?.title,
-        })),
+      watches: watch.watches().map((w: any) => ({
+        id: w.id,
+        name: w.name,
+        page: w.url,
+        state: w.state,
+        tells: w.tells,
+        often: w.often,
+        last_change: w.last?.title,
+      })),
     }),
   }),
   act({

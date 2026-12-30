@@ -329,7 +329,7 @@ const pdf = async (b: Buffer): Promise<Read> => {
     if (n <= 20) images += (await extractImages(doc, n).catch(() => [])).length;
   }
   if (items.length > 400) notes.push('Only the first 400 pages were read.');
-  if (ocr) notes.push('This is a scan. The text was recognised from pictures, so check important numbers.');
+  if (ocr) notes.push('This is a scan. The text was recognized from pictures, so check important numbers.');
   const i = meta?.info ?? {};
   return {
     pages,
@@ -520,7 +520,7 @@ export const readFile = async (b: Buffer, name: string, type = ''): Promise<Omit
       info: { Size: `${im.width} × ${im.height}` },
       ocr: true,
       notes: o.text
-        ? [`The text was recognised from the picture${o.sure < 70 ? ', and some of it was hard to read' : ''}. Check important numbers.`]
+        ? [`The text was recognized from the picture${o.sure < 70 ? ', and some of it was hard to read' : ''}. Check important numbers.`]
         : ['There’s no text we could read in this picture.'],
     };
   } else if (format === 'Web page') {

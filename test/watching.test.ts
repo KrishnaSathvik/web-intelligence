@@ -116,7 +116,7 @@ describe('automations', () => {
       ),
     );
     const c = await run();
-    expect(JSON.stringify(c)).toMatch(/1 of 24 are new/);
+    expect(JSON.stringify(c)).toMatch(/1 of 24 is new/);
     expect((await w.api('GET', `/collections/${col.id}`)).pages.length).toBe(1);
   });
   it('a trial run changes nothing outside', async () => {

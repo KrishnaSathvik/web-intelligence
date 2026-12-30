@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Bell, BellRing, Check, Eye, Pause, Play, Plus, Trash2, Workflow } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Bell, CircleAlert, Check, Eye, Pause, Play, Plus, Trash2, Workflow } from 'lucide-react';
 import {
   ago,
   api,
@@ -19,7 +19,7 @@ import {
   type Problem,
   mid,
 } from '../lib.ts';
-import { A, Btn, Card, Dot, Empty, Fav, Field, Icon, Pick, say, Seg, Sorry, sure, Tabs, Tick, useMe, Wait, Wrong } from '../ui.tsx';
+import { A, Btn, Card, Dot, Empty, Fav, Field, Icon, Pick, say, Seg, Sorry, sure, Tabs, Tick, Tile, useMe, Wait, Wrong } from '../ui.tsx';
 import { Screen } from '../shell.tsx';
 import { Frame } from '../frame.tsx';
 import { PriceLine } from '../chart.tsx';
@@ -33,13 +33,27 @@ const OFTEN = [
   { id: '10080', name: 'Every week' },
 ];
 const every = (m: number) => OFTEN.find((o) => +o.id === m)?.name ?? (m === 15 ? 'Every 15 minutes' : `Every ${m} minutes`);
+/** The tabs over everything about watching. */
+export const WatchTabs = ({ on, fresh, pages }: { on: string; fresh?: number; pages?: number }) => (
+  <Tabs
+    list={[
+      { id: 'changes', name: 'What’s new', n: fresh || undefined },
+      { id: 'pages', name: 'Pages', n: pages || undefined },
+      { id: 'automations', name: 'Automations' },
+      { id: 'alerts', name: 'Where we tell you' },
+    ]}
+    on={on}
+    set={(t) => go(t === 'alerts' ? '/watching/alerts' : t === 'changes' ? '/watching' : `/watching?tab=${t}`)}
+  />
+);
 export const Watching = () => {
   const q = useQuery();
   const tab = q.get('tab') ?? 'changes';
   const { data: d, problem, reload } = useData('/watching', () => 20_000);
   const me = useMe();
   const edit = me.user?.role !== 'viewer';
-  const fresh = (d?.changes ?? []).filter((c: any) => !c.seen).length;
+  const news = d ? merge(d.changes, d.news) : [];
+  const fresh = news.filter((c) => !c.seen).length;
   return (
     <Screen
       title="Watching"
@@ -65,21 +79,9 @@ export const Watching = () => {
       }
     >
       <div className="wrap">
-        <Tabs
-          list={[
-            { id: 'changes', name: 'What changed', n: fresh || undefined },
-            { id: 'pages', name: 'Pages', n: d?.watches.length || undefined },
-            { id: 'automations', name: 'Automations' },
-            { id: 'told', name: 'Messages' },
-          ]}
-          on={tab}
-          set={(t) => setQuery({ tab: t === 'changes' ? null : t })}
-          right={<A to="/connect/alerts">Where alerts go</A>}
-        />
+        <WatchTabs on={tab} fresh={fresh} pages={d?.watches.length} />
         {tab === 'automations' ? (
           <FlowList />
-        ) : tab === 'told' ? (
-          <Told />
         ) : problem && !d ? (
           <Sorry p={problem} retry={reload} />
         ) : !d ? (
@@ -140,7 +142,7 @@ export const Watching = () => {
               ))}
             </div>
           )
-        ) : !d.changes.length ? (
+        ) : !news.length ? (
           d.watches.length ? (
             <Empty
               i={Eye}
@@ -165,7 +167,7 @@ export const Watching = () => {
             <Nothing />
           )
         ) : (
-          <Days list={d.changes} />
+          <Days list={news} />
         )}
       </div>
     </Screen>
@@ -190,14 +192,58 @@ const Nothing = () => {
     </Empty>
   );
 };
-const Days = ({ list }: { list: any[] }) => {
-  const by = new Map<string, any[]>();
+type News = {
+  id: string;
+  at: number;
+  to: string;
+  title: string;
+  sub: string;
+  more: string;
+  seen: boolean;
+  pic: ReactNode;
+  notice?: boolean;
+};
+/** What changed on pages, and everything else worth telling: work that finished or failed, and what automations found. */
+const merge = (changes: any[], notices: any[]): News[] =>
+  [
+    ...changes.map((c) => ({
+      id: c.id,
+      at: c.at,
+      to: `/watching/changes/${c.id}`,
+      title: c.title,
+      sub: `${c.page}, ${c.host}`,
+      more: c.detail
+        .slice(1, 3)
+        .map((x: any) => x.words)
+        .join('. '),
+      seen: !!c.seen,
+      pic: <Fav host={c.host} icon={c.icon} s={28} />,
+    })),
+    ...notices.map((n) => ({
+      id: n.id,
+      at: n.at,
+      to: n.link || '/watching',
+      title: n.title,
+      sub: (n.body ?? '').split('\n').filter(Boolean).join(', '),
+      more: '',
+      seen: !!n.seen,
+      pic: (
+        <Tile
+          i={['failed', 'service', 'limit'].includes(n.kind) ? CircleAlert : n.link?.includes('/automations/') ? Workflow : Check}
+          s={28}
+        />
+      ),
+      notice: true,
+    })),
+  ].sort((a, b) => b.at - a.at);
+const Days = ({ list }: { list: News[] }) => {
+  const by = new Map<string, News[]>();
   for (const c of list) {
     const k = when(c.at).split(',')[0];
     by.set(k, [...(by.get(k) ?? []), c]);
   }
   return (
-    <div className="stack" style={{ marginTop: 20, gap: 26 }}>
+    <div className="stack" style={{ marginTop: 20, gap: 24 }}>
       {[...by].map(([k, l]) => (
         <section key={k}>
           <h2 className="m s" style={{ marginBottom: 8 }}>
@@ -205,104 +251,43 @@ const Days = ({ list }: { list: any[] }) => {
           </h2>
           <Card pad={false}>
             {l.map((c, i) => (
-              <A key={c.id} to={`/watching/changes/${c.id}`} className="row">
-                <div
-                  className="row grow"
-                  style={{
-                    gap: 14,
-                    padding: '14px 18px',
-                    width: '100%',
-                    borderBottom: i < l.length - 1 ? '1px solid var(--line)' : 0,
-                    alignItems: 'flex-start',
-                  }}
-                >
-                  <span style={{ position: 'relative' }}>
-                    <Fav host={c.host} icon={c.icon} s={28} />
-                    {!c.seen && (
-                      <i
-                        className="dot change"
-                        style={{
-                          position: 'absolute',
-                          right: -3,
-                          top: -3,
-                          border: '2px solid var(--pan)',
-                          width: 12,
-                          height: 12,
-                          borderRadius: 6,
-                        }}
-                      />
-                    )}
+              <a
+                key={c.id}
+                href={c.to}
+                className="news"
+                style={{ borderBottom: i < l.length - 1 ? '1px solid var(--line)' : 0 }}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey) return;
+                  e.preventDefault();
+                  if (c.notice && !c.seen) void post('/notices/seen', { id: c.id }).then(changed);
+                  go(c.to);
+                }}
+              >
+                <span className="pic">
+                  {c.pic}
+                  {!c.seen && <i className="dot change" aria-label="New" />}
+                </span>
+                <span className="grow">
+                  <span className="b" style={{ display: 'block' }}>
+                    {c.title}
                   </span>
-                  <div className="grow">
-                    <div className="b">{c.title}</div>
-                    <div className="m s cut">
-                      {c.page}, {c.host}
-                    </div>
-                    {c.detail.length > 1 && (
-                      <div className="m s" style={{ marginTop: 4 }}>
-                        {c.detail
-                          .slice(1, 3)
-                          .map((x: any) => x.words)
-                          .join('. ')}
-                      </div>
-                    )}
-                  </div>
-                  <span className="m s nw">{when(c.at).split(', ').at(-1)}</span>
-                </div>
-              </A>
+                  {c.sub && (
+                    <span className="m s cut" style={{ display: 'block' }}>
+                      {c.sub}
+                    </span>
+                  )}
+                  {c.more && (
+                    <span className="m s" style={{ display: 'block' }}>
+                      {c.more}
+                    </span>
+                  )}
+                </span>
+                <span className="m s nw">{when(c.at).split(', ').at(-1)}</span>
+              </a>
             ))}
           </Card>
         </section>
       ))}
-    </div>
-  );
-};
-const Told = () => {
-  const { data: d } = useData<any[]>('/notices');
-  useEffect(() => {
-    if (d?.some((n) => !n.seen)) void post('/notices/seen');
-  }, [d]);
-  return !d ? (
-    <Wait tall />
-  ) : !d.length ? (
-    <Empty i={BellRing} title="No messages yet">
-      When something changes, finishes or goes wrong, we tell you here.
-    </Empty>
-  ) : (
-    <div className="table" style={{ marginTop: 6 }}>
-      {d.map((n) => {
-        const x = (
-          <>
-            <span>
-              <span className={n.seen ? '' : 'b'}>
-                {n.kind === 'failed' || n.kind === 'service' || n.kind === 'limit' ? (
-                  <span className="status">
-                    <i className="dot bad" />
-                    {n.title}
-                  </span>
-                ) : (
-                  n.title
-                )}
-              </span>
-              {n.body && (
-                <span className="m s" style={{ display: 'block' }}>
-                  {n.body}
-                </span>
-              )}
-            </span>
-            <span className="m end nw time">{ago(n.at)}</span>
-          </>
-        );
-        return n.link ? (
-          <A key={n.id} to={n.link} className="tr">
-            {x}
-          </A>
-        ) : (
-          <div key={n.id} className="tr">
-            {x}
-          </div>
-        );
-      })}
     </div>
   );
 };
@@ -483,7 +468,7 @@ export const WatchNew = () => {
                     .join(', ')}`
                 : ''}
               .{' '}
-              <A to="/connect/alerts" className="link">
+              <A to="/watching/alerts" className="link">
                 Add another place
               </A>
             </p>
@@ -772,7 +757,8 @@ export const ChangeScreen = ({ id }: { id: string }) => {
           </div>
           {c.watch && (
             <div className="foot m s">
-              You asked: {c.watch.tells.charAt(0).toLowerCase() + c.watch.tells.slice(1)}. {c.watch.often}.
+              You asked us to tell you when {c.watch.tells.charAt(0).toLowerCase() + c.watch.tells.slice(1)}. We look{' '}
+              {c.watch.often.charAt(0).toLowerCase() + c.watch.often.slice(1)}.
             </div>
           )}
         </Card>

@@ -404,6 +404,11 @@ export const FlowEdit = ({ id }: { id?: string }) => {
                 label="More"
                 i={Ellipsis}
                 list={[
+                  (d?.versions.length ?? 0) > 1 && {
+                    name: 'Earlier versions',
+                    i: History,
+                    do: () => setQuery({ tab: 'versions' }),
+                  },
                   {
                     name: 'Delete',
                     i: Trash2,
@@ -450,7 +455,6 @@ export const FlowEdit = ({ id }: { id?: string }) => {
             list={[
               { id: 'steps', name: 'Steps' },
               { id: 'runs', name: 'Past runs', n: d?.runs.length || undefined },
-              { id: 'versions', name: 'Earlier versions' },
             ]}
             on={tab}
             set={(t) => setQuery({ tab: t === 'steps' ? null : t })}

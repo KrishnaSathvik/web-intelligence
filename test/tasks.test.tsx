@@ -51,6 +51,19 @@ describe('a new person’s first tasks', () => {
     await click(/^Read \d+ pages?/);
     await see(/Finished/);
   });
+  it('asks a question from Home and lands on the answer', async () => {
+    await show('/', EMPTY);
+    await click('Ask a question', { role: 'radio' }).catch(() => click('Ask a question'));
+    await see(/connect an AI model/);
+    await u.type(screen.getByLabelText('Ask anything'), 'ferries{Enter}');
+    await waitFor(() => expect(at()).toMatch(/^\/answers\/a_/), { timeout: 8000 });
+  });
+  it('looks up a brand and offers the guide', async () => {
+    await show('/?do=brand', EMPTY);
+    await u.type(screen.getByLabelText('Paste a company’s website'), 'ostrahome.example{Enter}');
+    await see('Download guide');
+    expect(at()).toMatch(/^\/brands\/b/);
+  });
   it('makes a collection and puts pages in it', async () => {
     await show('/', EMPTY);
     await click('New collection');
@@ -71,9 +84,9 @@ describe('a new person’s first tasks', () => {
     await u.type(within(d).getByLabelText('Name'), 'My app');
     await click('Make key', { in: d });
     await see('Here’s your key');
-    expect(document.body.textContent).toMatch(/wk_\w{20,}/);
+    expect(document.body.textContent).toMatch(/wk_[\w-]{20,}/);
     await click('Copy and close');
-    await waitFor(() => expect(document.body.textContent).not.toMatch(/wk_\w{20,}/));
+    await waitFor(() => expect(document.body.textContent).not.toMatch(/wk_[\w-]{20,}/));
   });
   it('asks without a model, and gets the closest parts instead of a made-up answer', async () => {
     await show('/pages', EMPTY);
@@ -94,9 +107,11 @@ describe('a new person’s first tasks', () => {
     await see(/What each step did/);
   });
   it('raises the credit limit', async () => {
-    await show('/spending/limits', EMPTY);
-    await u.click(screen.getByRole('button', { name: '500' }));
-    await click('Save');
+    await show('/spending', EMPTY);
+    await click('Set a limit', { role: 'link' });
+    const d = await screen.findByRole('dialog');
+    await u.click(await within(d).findByRole('button', { name: '500' }));
+    await click('Save', { in: d });
     await waitFor(async () => expect((await (await real(`${EMPTY}/api/settings`)).json()).limit).toBe(500));
   });
   it('finds anything from the keyboard', async () => {

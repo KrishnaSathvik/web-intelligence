@@ -292,7 +292,7 @@ export const PickFields = ({ id }: { id: string }) => {
                   >
                     Add a detail
                   </Btn>
-                  <Tick on={ai} set={(v) => (hasAi || !v ? setAi(v) : go('/connect/services'))}>
+                  <Tick on={ai} set={(v) => (hasAi || !v ? setAi(v) : go('/settings/services'))}>
                     <span className="row" style={{ gap: 6 }}>
                       <Icon i={Sparkles} s={14} c="m" />
                       Let AI look for what’s missing
@@ -944,48 +944,107 @@ export const Behind = ({ id }: { id: string }) => {
 };
 
 const WAY: Record<string, string> = {
-  plain: 'Asked the site for the page',
-  browser: 'Opened it in a browser',
-  saved: 'Used your saved copy',
-  sample: 'Opened our sample',
-  file: 'Opened the file',
+  plain: 'We asked the site for the page',
+  browser: 'We opened it in a browser',
+  saved: 'We used your saved copy',
+  sample: 'We opened our sample',
+  file: 'We opened the file',
 };
-export const HowRead = ({ id }: { id: string }) => {
-  const { data: d, problem } = useData(`/pages/${id}/receipt`);
+/** Everything that happened to a page: its versions, each time it was read, and how. */
+export const PageHistory = ({ id }: { id: string }) => {
+  const { data: d, problem } = useData(`/pages/${id}/history`);
+  const [a, set] = useState<string[]>([]);
+  const [all, more] = useState(false);
   if (problem)
     return (
-      <Screen title="How we read it">
+      <Screen title="History">
         <Sorry p={problem} />
       </Screen>
     );
   const h = d?.how;
-  const last = d?.uses.find((u: any) => u.ok && !u.saved) ?? d?.uses[0];
+  const many2 = (d?.versions.length ?? 0) > 1;
   return (
-    <Screen path={back(d)} title="How we read it">
+    <Screen
+      path={back(d)}
+      title="History"
+      acts={
+        many2 && (
+          <Btn
+            kind="main"
+            disabled={a.length !== 2}
+            onClick={() => {
+              const l = d.versions.filter((v: any) => a.includes(v.id)).sort((x: any, y: any) => x.at - y.at);
+              go(`/compare?a=${l[0].id}&b=${l[1].id}`);
+            }}
+          >
+            Compare two
+          </Btn>
+        )
+      }
+    >
       <div className="wrap mid">
         {!d ? (
           <Wait tall />
         ) : (
           <div className="stack wide">
-            <div className="cols c4 stat">
-              {[
-                ['Cost', last ? (last.credits ? many(last.credits, 'credit') : 'Free') : 'Free'],
-                ['Took', h ? took(h.ms) : 'Not read'],
-                ['Size', h?.bytes ? size(h.bytes) : 'Unknown'],
-                ['Last read', ago(d.page.read_at)],
-              ].map(([k, v]) => (
-                <Card key={k}>
-                  <dl>
-                    <dt>{k}</dt>
-                    <dd>{v}</dd>
-                  </dl>
-                </Card>
-              ))}
-            </div>
+            <section>
+              <h2 className="sec">Versions</h2>
+              <p className="m" style={{ marginBottom: 6 }}>
+                {many2
+                  ? 'We keep a new one each time the page really changes. Tick two to compare them.'
+                  : 'Just one so far. We keep a new one each time the page really changes.'}
+              </p>
+              <div className="table slim">
+                {d.versions.map((v: any, i: number) => (
+                  <div key={v.id} className="tr" style={{ gridTemplateColumns: many2 ? '18px 1fr auto' : '1fr auto' }}>
+                    {many2 && (
+                      <Tick
+                        label={`Choose ${when(v.at)}`}
+                        on={a.includes(v.id)}
+                        set={(x) => set((l) => (x ? [...l.slice(-1), v.id] : l.filter((y) => y !== v.id)))}
+                      />
+                    )}
+                    <span>
+                      {when(v.at)}
+                      {i === 0 && many2 && <span className="m"> (newest)</span>}
+                    </span>
+                    <Btn small to={i ? `/pages/${id}?v=${v.id}` : `/pages/${id}`}>
+                      Open
+                    </Btn>
+                  </div>
+                ))}
+              </div>
+            </section>
+            <section>
+              <h2 className="sec" style={{ marginBottom: 6 }}>
+                Every time we read it
+              </h2>
+              <div className="table slim">
+                <div className="tr th" style={{ gridTemplateColumns: '1fr 170px 120px 80px' }}>
+                  <span>What we did</span>
+                  <span>When</span>
+                  <span>Took</span>
+                  <span className="end">Credits</span>
+                </div>
+                {d.uses.slice(0, all ? undefined : 10).map((u: any, i: number) => (
+                  <div key={i} className="tr" style={{ gridTemplateColumns: '1fr 170px 120px 80px' }}>
+                    <span>{u.what}</span>
+                    <span className="m under">{when(u.at)}</span>
+                    <span className="m under">{u.saved > 0 ? 'No wait' : took(u.ms ?? 0)}</span>
+                    <span className={`end ${u.credits ? '' : 'm'}`}>{u.credits || 'Free'}</span>
+                  </div>
+                ))}
+              </div>
+              {!all && d.uses.length > 10 && (
+                <Btn small onClick={() => more(true)}>
+                  Show all {d.uses.length}
+                </Btn>
+              )}
+            </section>
             {h && (
-              <Card title={WAY[h.way]}>
+              <Card title="How we read this version">
                 <p className="m" style={{ marginTop: -8, marginBottom: 18 }}>
-                  {h.why}.
+                  {WAY[h.way]}. {h.why}.
                 </p>
                 <ul className="steps">
                   {h.steps.map((s: any, i: number) => (
@@ -993,10 +1052,7 @@ export const HowRead = ({ id }: { id: string }) => {
                       <span className="n done">
                         <Icon i={Check} s={13} />
                       </span>
-                      <span className="between">
-                        <span>{s.what}</span>
-                        {s.ms !== undefined && <span className="m s nw">{took(s.ms)}</span>}
-                      </span>
+                      <span style={{ paddingTop: 2 }}>{s.what}</span>
                     </li>
                   ))}
                 </ul>
@@ -1014,86 +1070,7 @@ export const HowRead = ({ id }: { id: string }) => {
                 </p>
               </Card>
             )}
-            <section>
-              <h2 className="sec" style={{ marginBottom: 6 }}>
-                Every time we read it
-              </h2>
-              <div className="table slim">
-                <div className="tr th" style={{ gridTemplateColumns: '1fr 170px 120px 80px' }}>
-                  <span>What we did</span>
-                  <span>When</span>
-                  <span>Took</span>
-                  <span className="end">Credits</span>
-                </div>
-                {d.uses.map((u: any, i: number) => (
-                  <div key={i} className="tr" style={{ gridTemplateColumns: '1fr 170px 120px 80px' }}>
-                    <span>{u.what}</span>
-                    <span className="m under">{when(u.at)}</span>
-                    <span className="m under">{u.saved > 0 ? 'No wait' : took(u.ms ?? 0)}</span>
-                    <span className={`end ${u.credits ? '' : 'm'}`}>{u.credits || 'Free'}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
           </div>
-        )}
-      </div>
-    </Screen>
-  );
-};
-export const Versions = ({ id }: { id: string }) => {
-  const { data: d, problem } = useData(`/pages/${id}/versions`);
-  const [a, set] = useState<string[]>([]);
-  if (problem)
-    return (
-      <Screen title="Earlier versions">
-        <Sorry p={problem} />
-      </Screen>
-    );
-  return (
-    <Screen
-      path={back(d)}
-      title="Earlier versions"
-      acts={
-        <Btn
-          kind="main"
-          disabled={a.length !== 2}
-          onClick={() => {
-            const l = d.versions.filter((v: any) => a.includes(v.id)).sort((x: any, y: any) => x.at - y.at);
-            go(`/compare?a=${l[0].id}&b=${l[1].id}`);
-          }}
-        >
-          Compare two
-        </Btn>
-      }
-    >
-      <div className="wrap mid">
-        {!d ? (
-          <Wait tall />
-        ) : (
-          <>
-            <p className="m" style={{ marginBottom: 12 }}>
-              We keep a new version each time the page really changes. Choose two to compare them.
-            </p>
-            <div className="table">
-              {d.versions.map((v: any, i: number) => (
-                <div key={v.id} className="tr" style={{ gridTemplateColumns: '18px 1fr auto' }}>
-                  <Tick
-                    label={`Choose ${when(v.at)}`}
-                    on={a.includes(v.id)}
-                    set={(x) => set((l) => (x ? [...l.slice(-1), v.id] : l.filter((y) => y !== v.id)))}
-                  />
-                  <span>
-                    {when(v.at)}
-                    {i === 0 && <span className="m"> (newest)</span>}
-                  </span>
-                  <Btn small to={`/pages/${id}?v=${v.id}`}>
-                    Open
-                  </Btn>
-                </div>
-              ))}
-            </div>
-          </>
         )}
       </div>
     </Screen>

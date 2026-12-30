@@ -180,7 +180,7 @@ export const save = (
       read_at: at,
       sample: o.sample ?? false,
       note: changed || (old?.note && old.note_level === 'change' && at - (old.read_at ?? 0) < 86_400_000 ? old.note : null),
-      note_level: changed ? 'change' : old?.note_level === 'change' ? 'change' : null,
+      note_level: changed || (old?.note && old.note_level === 'change' && at - (old.read_at ?? 0) < 86_400_000) ? 'change' : null,
     };
     if (old) patch('pages', id, { ...row, version_id: version });
     else insert('pages', { id, ...row, version_id: null, created: at, job_id: o.job ?? null });
@@ -364,7 +364,7 @@ const doGet = async (url: string, o: GetOptions): Promise<Got> => {
     spend({
       kind: o.use ?? 'page',
       name: r.data.title,
-      what: o.use === 'watch' ? 'Looked for changes' : 'Read 1 page',
+      what: o.use === 'watch' ? 'Looked for changes' : 'Read the page',
       credits: cost,
       page_id: saved.id,
       job_id: o.job,

@@ -11,9 +11,10 @@ import {
   SlidersHorizontal,
   Trash2,
 } from 'lucide-react';
-import { ago, api, changed, go, many, post, troubleOf, useData, type Problem, mid } from '../lib.ts';
+import { ago, api, changed, go, many, post, troubleOf, useData, useQuery, setQuery, type Problem, mid } from '../lib.ts';
 import { A, Btn, Card, Empty, Fav, Field, Icon, Pick, say, Seg, Sorry, Tick, Tile, useMe, Wait, Wrong } from '../ui.tsx';
 import { Screen, sideNow } from '../shell.tsx';
+import { AskForm } from './answers.tsx';
 import { Collect } from './page.tsx';
 
 export const SOURCES = [
@@ -32,8 +33,8 @@ const split = (s: string) =>
         .replace(/\/.*$/, ''),
     )
     .filter(Boolean);
-const Form = ({ start, first }: { start?: any; first?: boolean }) => {
-  const [q, set] = useState(start?.query ?? '');
+const Form = ({ start, first, text = '' }: { start?: any; first?: boolean; text?: string }) => {
+  const [q, set] = useState(start?.query ?? text);
   const f = start?.filters ?? {};
   const { data: s } = useData('/sources');
   const [src, from] = useState<string>(f.source ?? '');
@@ -46,7 +47,7 @@ const Form = ({ start, first }: { start?: any; first?: boolean }) => {
   const [bad, fail] = useState<Problem | null>(null);
   const [busy, wait] = useState(false);
   useEffect(() => {
-    set(start?.query ?? '');
+    if (start) set(start.query);
   }, [start?.id]); // eslint-disable-line
   return (
     <form
@@ -97,7 +98,7 @@ const Form = ({ start, first }: { start?: any; first?: boolean }) => {
       {source === 'web' && s && !s.web && (
         <p className="m s" style={{ marginTop: 8 }}>
           Searching the whole web needs a search service you connect.{' '}
-          <A to="/connect/services" className="link">
+          <A to="/settings/services" className="link">
             Connect one
           </A>
         </p>
@@ -168,43 +169,87 @@ const Form = ({ start, first }: { start?: any; first?: boolean }) => {
     </form>
   );
 };
-export const Searches = () => {
-  const { data: d, problem, reload } = useData<any[]>('/searches');
+/** One place to ask or look something up, with everything from before under it. */
+export const SearchHome = () => {
+  const q = useQuery();
+  const kind = q.get('for') === 'pages' ? 'pages' : 'answer';
+  const { data: s, problem, reload } = useData<any[]>('/searches');
+  const { data: a } = useData<any[]>('/answers', (l) => (l.some((x) => x.state === 'running') ? 1500 : false));
   const me = useMe();
+  const all =
+    s && a
+      ? [
+          ...a.map((x) => ({
+            key: x.id,
+            to: `/answers/${x.id}`,
+            i: MessageCircle,
+            name: x.question,
+            at: x.at,
+            sub:
+              x.state === 'running'
+                ? 'Working on it…'
+                : x.state === 'failed'
+                  ? 'Didn’t finish'
+                  : x.state === 'stopped'
+                    ? 'You stopped it'
+                    : x.answer || (x.kind === 'nothing' ? 'Nothing found' : `The closest parts of ${many(x.read, 'page')}`),
+          })),
+          ...s.map((x) => ({
+            key: x.id,
+            to: `/searches/${x.id}`,
+            i: Search,
+            name: x.query,
+            at: x.at,
+            sub: `${many(x.n, 'result')} from ${SOURCES.find((y) => y.id === (x.filters.source ?? 'web'))?.name.toLowerCase() ?? 'the web'}`,
+          })),
+        ].sort((x, y) => y.at - x.at)
+      : null;
   return (
-    <Screen title="Searches">
+    <Screen title="Search">
       <div className="wrap mid">
         {me.user?.role !== 'viewer' && (
-          <div style={{ marginBottom: 28 }}>
-            <Form first />
+          <div style={{ marginBottom: 34 }}>
+            <div className="between" style={{ flexWrap: 'wrap', marginBottom: 14 }}>
+              <h2 className="title">What do you want to know?</h2>
+              <Seg
+                label="What you want back"
+                list={[
+                  { id: 'answer', name: 'A written answer', i: MessageCircle },
+                  { id: 'pages', name: 'A list of pages', i: Search },
+                ]}
+                on={kind}
+                set={(x) => setQuery({ for: x === 'pages' ? 'pages' : null })}
+              />
+            </div>
+            {kind === 'pages' ? (
+              <Form first text={q.get('q') ?? ''} />
+            ) : (
+              <AskForm key={q.get('q')} q={q.get('q') ?? ''} source={q.get('source') ?? ''} />
+            )}
           </div>
         )}
         {problem ? (
           <Sorry p={problem} retry={reload} />
-        ) : !d ? (
+        ) : !all ? (
           <Wait tall />
-        ) : !d.length ? (
-          <Empty i={Search} title="No searches yet">
-            Results stay here, so you can come back to them without searching again.
-          </Empty>
+        ) : !all.length ? (
+          <p className="m">We find pages, read them, and show you which page each part of the answer came from.</p>
         ) : (
           <>
             <h2 className="sec" style={{ marginBottom: 6 }}>
               Earlier
             </h2>
             <div className="table">
-              {d.map((s) => (
-                <A key={s.id} to={`/searches/${s.id}`} className="tr">
-                  <span className="name" style={{ gridColumn: 1 }}>
-                    <Tile i={SOURCES.find((x) => x.id === (s.filters.source ?? 'web'))?.i ?? Search} />
+              {all.map((x) => (
+                <A key={x.key} to={x.to} className="tr">
+                  <span className="name">
+                    <Tile i={x.i} />
                     <div>
-                      <div className="b cut">{s.query}</div>
-                      <div className="m cut">
-                        {s.provider || 'Search'}, {many(s.n, 'result')}
-                      </div>
+                      <div className="b cut">{x.name}</div>
+                      <div className="m cut">{x.sub}</div>
                     </div>
                   </span>
-                  <span className="m end time">{ago(s.at)}</span>
+                  <span className="m end time nw">{ago(x.at)}</span>
                 </A>
               ))}
             </div>
@@ -225,7 +270,7 @@ export const Results = ({ id }: { id: string }) => {
   useEffect(() => pick(new Set()), [id]);
   if (problem)
     return (
-      <Screen path={[['Searches', '/searches']]} title="Not here">
+      <Screen path={[['Search', '/search']]} title="Not here">
         <Sorry p={problem} />
       </Screen>
     );
@@ -267,7 +312,7 @@ export const Results = ({ id }: { id: string }) => {
   };
   return (
     <Screen
-      path={[['Searches', '/searches']]}
+      path={[['Search', '/search']]}
       title={d?.query ?? 'Opening…'}
       acts={
         d &&
@@ -279,13 +324,21 @@ export const Results = ({ id }: { id: string }) => {
               onClick={async () => {
                 await api('DELETE', `/searches/${id}`);
                 changed();
-                go('/searches');
+                go('/search');
               }}
             />
             <Btn
               kind={sel.size ? 'plain' : 'main'}
               i={MessageCircle}
-              to={`/answers/new?q=${encodeURIComponent(d.query)}&source=${d.filters.source ?? ''}`}
+              onClick={async () => {
+                try {
+                  const r = await post('/answers', { question: d.query, mode: 'quick', source: d.filters.source ?? 'web' });
+                  changed();
+                  go(`/answers/${r.id}`);
+                } catch (e) {
+                  say(troubleOf(e).title, 'bad');
+                }
+              }}
             >
               Answer it for me
             </Btn>
@@ -308,7 +361,7 @@ export const Results = ({ id }: { id: string }) => {
                   edit && (
                     <>
                       {(d.filters.source ?? 'web') !== 'web' && (
-                        <Btn kind="line" to={sideNow()?.search ? '/searches' : '/connect/services'}>
+                        <Btn kind="line" to={sideNow()?.search ? '/search?for=pages' : '/settings/services'}>
                           {sideNow()?.search ? 'Search the whole web' : 'Connect a web search'}
                         </Btn>
                       )}

@@ -111,14 +111,12 @@ export const asPlainData = (d: PageData): Record<string, unknown> => {
     ...(d.details.some((x) => x.key === 'price') ? { currency: (d.details.find((x) => x.key === 'price')!.data as any)?.currency } : {}),
     ...(d.kind === 'table' || d.kind === 'file'
       ? {
-          tables: d.tables
-            .slice(0, 20)
-            .map((t) => ({
-              title: t.title,
-              rows: t.head.length
-                ? t.rows.map((r) => Object.fromEntries(t.head.map((h, i) => [h || `column_${i + 1}`, r[i] ?? ''])))
-                : t.rows,
-            })),
+          tables: d.tables.slice(0, 20).map((t) => ({
+            title: t.title,
+            rows: t.head.length
+              ? t.rows.map((r) => Object.fromEntries(t.head.map((h, i) => [h || `column_${i + 1}`, r[i] ?? ''])))
+              : t.rows,
+          })),
         }
       : {}),
   };

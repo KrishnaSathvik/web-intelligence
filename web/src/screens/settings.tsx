@@ -10,7 +10,7 @@ import {
   Moon,
   Plus,
   RefreshCw,
-  Server,
+  Sparkles,
   Sun,
   Trash2,
   User,
@@ -22,23 +22,24 @@ import { Screen } from '../shell.tsx';
 
 const TABS = [
   { id: 'general', name: 'You', i: User },
+  { id: 'services', name: 'AI and search', i: Sparkles },
   { id: 'people', name: 'People', i: Users },
   { id: 'privacy', name: 'Privacy', i: Lock },
-  { id: 'hosting', name: 'Put it online', i: Server },
   { id: 'health', name: 'Health', i: HeartPulse },
 ];
-const Frame = ({ on, children, acts }: { on: string; children: ReactNode; acts?: ReactNode }) => (
+export const SettingsFrame = ({ on, children, acts }: { on: string; children: ReactNode; acts?: ReactNode }) => (
   <Screen title="Settings" acts={acts}>
     <div className="wrap mid">
       <Tabs list={TABS} on={on} set={(t) => go(t === 'general' ? '/settings' : `/settings/${t}`)} />
-      <div className="stack" style={{ paddingTop: 24, gap: 20, maxWidth: on === 'health' ? undefined : 720 }}>
+      <div className="stack" style={{ paddingTop: 24, gap: 20, maxWidth: 720 }}>
         {children}
       </div>
     </div>
   </Screen>
 );
+const Frame = SettingsFrame;
 const Line = ({ title, about, children }: { title: string; about?: ReactNode; children: ReactNode }) => (
-  <div className="between" style={{ padding: '14px 0', borderBottom: '1px solid var(--line)', alignItems: 'flex-start' }}>
+  <div className="between line">
     <div style={{ maxWidth: 480 }}>
       <p className="b">{title}</p>
       {about && <p className="m">{about}</p>}
@@ -236,7 +237,6 @@ export const People = () => {
   const own = me.user?.role === 'owner';
   const [add, set] = useState(false);
   const [link, show] = useState('');
-  const [pw, open] = useState(false);
   if (problem)
     return (
       <Frame on="people">
@@ -249,13 +249,22 @@ export const People = () => {
         <Wait tall />
       </Frame>
     );
+  if (!d.locked)
+    return (
+      <Frame on="people">
+        <Empty i={Users} title="Just you, for now">
+          The app runs on this computer, so nobody else can open it. To share it with others, put it on a server. The steps are in the
+          README that came with it.
+        </Empty>
+      </Frame>
+    );
   const roles = Object.entries<any>(d.roles).map(([id, r]) => ({ id, name: r.name }));
   return (
     <Frame
       on="people"
       acts={
         own && (
-          <Btn kind="main" i={Plus} onClick={() => (d.locked ? set(true) : open(true))}>
+          <Btn kind="main" i={Plus} onClick={() => set(true)}>
             Invite someone
           </Btn>
         )
@@ -373,23 +382,6 @@ export const People = () => {
         </Card>
       )}
       {own && <Log />}
-      {pw && (
-        <Dialog title="Set your own password first" close={() => open(false)}>
-          <p className="m">Other people will be able to open this app, so it has to know who’s who.</p>
-          <div className="acts">
-            <Btn onClick={() => open(false)}>Not now</Btn>
-            <Btn
-              kind="main"
-              onClick={() => {
-                open(false);
-                go('/settings');
-              }}
-            >
-              Set a password
-            </Btn>
-          </div>
-        </Dialog>
-      )}
       {add && (
         <Invite
           roles={roles}
@@ -597,61 +589,6 @@ const DeleteAll = ({ close }: { close: () => void }) => {
   );
 };
 
-export const Hosting = () => {
-  const me = useMe();
-  return (
-    <Frame on="hosting">
-      <Card>
-        <p className="lead">
-          {/localhost|127\./.test(me.url)
-            ? 'This app runs on your own computer, and only you can open it.'
-            : `This app runs at ${me.url.replace(/^https?:\/\//, '')}.`}
-        </p>
-        <p className="m" style={{ marginTop: 6 }}>
-          Put it on a server when you want to open it from anywhere, share it with your team, or keep watching pages while your computer is
-          off. You need a server with Docker. These steps are for whoever looks after it.
-        </p>
-      </Card>
-      <Card title="1. Get it running">
-        <div className="stack">
-          <Code
-            title="On the server"
-            text={`# in the folder with the app\ncp .env.example .env   # then set PUBLIC_URL and SETUP_CODE in it\ndocker compose up -d`}
-          />
-          <p className="m">Its pages, keys and settings live in a Docker volume called data. The browser is already inside.</p>
-        </div>
-      </Card>
-      <Card title="2. Give it an address">
-        <div className="stack">
-          <p className="m">Point your domain at the server and let a web server handle https. With Caddy it’s two lines.</p>
-          <Code title="Caddyfile" text={`read.example.com {\n  reverse_proxy localhost:4310\n}`} />
-        </div>
-      </Card>
-      <Card title="3. Make it yours">
-        <p className="m">
-          Open the address. It asks for your setup code, a name and a password. Until you’ve done that, nobody can use it. After that you
-          can invite people.
-        </p>
-      </Card>
-      <Card title="Good to know">
-        {[
-          ['Backups', 'It makes one every day and keeps the last 7. Download one from Health now and then.'],
-          ['Updates', 'git pull, then docker compose up -d --build.'],
-          ['Company network', 'Set OUTBOUND_PROXY to send every request through your own proxy.'],
-          ['Size', '2 GB of memory is enough. Use 4 GB if you take many pictures of pages.'],
-        ].map(([a, b]) => (
-          <div key={a} className="row" style={{ padding: '8px 0', alignItems: 'flex-start' }}>
-            <span className="b" style={{ width: 130, flex: 'none' }}>
-              {a}
-            </span>
-            <span className="m">{b}</span>
-          </div>
-        ))}
-      </Card>
-    </Frame>
-  );
-};
-
 export const Health = () => {
   const { data: d, problem, reload } = useData('/health', () => 10_000);
   const { data: s } = useData('/settings');
@@ -703,7 +640,7 @@ export const Health = () => {
         <p className="m" style={{ marginTop: 4 }}>
           {s?.paused
             ? 'Nothing runs by itself until you start it again.'
-            : `Running for ${took(d.up).replace('min', d.up > 3_600_000 ? 'minutes' : 'min')}. ${d.today.read ? `${many(d.today.read, 'page')} read in the last day, ${d.today.failed} couldn’t be.` : 'Nothing read in the last day.'}`}
+            : `Running for ${took(d.up).replace('min', d.up > 3_600_000 ? 'minutes' : 'min')}. ${d.today.read ? `${many(d.today.read, 'page')} read in the last day${d.today.failed ? `, ${d.today.failed} couldn’t be` : ''}.` : 'Nothing read in the last day.'}`}
         </p>
       </Card>
       <Card title="The browser" right={d.browser ? <span className="m">Ready</span> : <Dot level="change">Not added yet</Dot>}>
@@ -719,68 +656,14 @@ export const Health = () => {
           </div>
         )}
       </Card>
-      <div className="cols half">
-        <Card title="Right now">
-          {[
-            ['Being read', num(d.line.working)],
-            ['Waiting', num(d.line.waiting + d.waiting)],
-            [
-              'Sites being asked',
-              d.line.sites.length
-                ? d.line.sites
-                    .map((x: any) => x.host)
-                    .slice(0, 3)
-                    .join(', ')
-                : 'None',
-            ],
-          ].map(([a, c]) => (
-            <div key={a} className="between" style={{ padding: '6px 0' }}>
-              <span className="m">{a}</span>
-              <span>{c}</span>
-            </div>
-          ))}
-        </Card>
-        <Card title="Space">
-          {[
-            ['Saved here', size(d.space.total)],
-            ['Pages', `${num(d.counts.pages)}, with ${many(d.counts.versions, 'version')}`],
-            ['Copies of pages', size(d.space.copies)],
-            ['Pictures', size(d.space.pictures)],
-            ...(d.disk ? [['Free on this disk', size(d.disk.free)]] : []),
-          ].map(([a, c]) => (
-            <div key={a} className="between" style={{ padding: '6px 0' }}>
-              <span className="m">{a}</span>
-              <span>{c}</span>
-            </div>
-          ))}
-        </Card>
-      </div>
-      {d.slow.length > 0 && (
-        <Card title="Sites this week" pad={false} className="padhead">
-          <div className="scroll">
-            <table className="grid">
-              <thead>
-                <tr>
-                  <th>Site</th>
-                  <th className="num">Read</th>
-                  <th className="num">Couldn’t</th>
-                  <th className="num">Usual wait</th>
-                </tr>
-              </thead>
-              <tbody>
-                {d.slow.map((x: any) => (
-                  <tr key={x.host}>
-                    <td>{x.host}</td>
-                    <td className="num">{num(x.n - (x.bad ?? 0))}</td>
-                    <td className="num">{num(x.bad ?? 0)}</td>
-                    <td className="num">{took(x.ms ?? 0)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <Card title="Space">
+        {[['Used by this app', size(d.space.total)], ...(d.disk ? [['Free on this computer', size(d.disk.free)]] : [])].map(([a, c]) => (
+          <div key={a} className="between" style={{ padding: '6px 0' }}>
+            <span className="m">{a}</span>
+            <span>{c}</span>
           </div>
-        </Card>
-      )}
+        ))}
+      </Card>
       <Card
         title="Backups"
         right={
@@ -815,14 +698,6 @@ export const Health = () => {
           To bring one back, stop the app, rename it to app.db and put it in the data folder.
         </p>
       </Card>
-      <p className="m s">
-        {d.system}, Node {d.node.slice(1)}, listening on {d.address}, {size(d.memory)} of memory.
-      </p>
     </Frame>
   );
 };
-void Activity;
-void HardDrive;
-void RefreshCw;
-void Icon;
-void useEffect;

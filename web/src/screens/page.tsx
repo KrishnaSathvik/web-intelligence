@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AlignLeft,
   Bell,
@@ -21,17 +21,17 @@ import {
   KeyRound,
   Layers,
   LineChart,
+  Scale,
+  Upload,
   ListChecks,
   Lock,
   MapPin,
   Maximize2,
   MousePointerClick,
-  Network,
   PackageCheck,
   Palette,
   Phone,
   Plus,
-  Receipt,
   RefreshCw,
   Ruler,
   Star,
@@ -57,6 +57,7 @@ import {
   api,
   setQuery,
   size,
+  troubleOf,
   useData,
   useQuery,
   get,
@@ -292,12 +293,11 @@ export const LANGS = [
   { id: 'python', name: 'Python' },
   { id: 'javascript', name: 'JavaScript' },
 ];
-const CodeTab = ({ url, plain, kind }: { url: string; plain: any; kind: string }) => {
+const CodeTab = ({ id, url, plain }: { id: string; url: string; plain: any }) => {
   const me = useMe();
   const [l, set] = useState('terminal');
   const file = url.startsWith('file:');
   const s = samples({ url: me.url, body: { url } }) as any;
-  void kind;
   return (
     <div className="blk stack" style={{ paddingTop: 18 }}>
       {file ? (
@@ -310,6 +310,14 @@ const CodeTab = ({ url, plain, kind }: { url: string; plain: any; kind: string }
         </>
       )}
       <Code title="The details, as data" text={JSON.stringify(plain, null, 2)} max={420} />
+      {!file && (
+        <p className="m">
+          Looking for the data the site itself loads?{' '}
+          <A to={`/pages/${id}/behind`} className="link">
+            See behind the page
+          </A>
+        </p>
+      )}
       {!file && me.user?.role === 'owner' && (
         <Card>
           <p className="b">You’ll need a key</p>
@@ -353,10 +361,10 @@ export const PageList = () => {
             label="Read something new"
             i={Plus}
             list={[
-              { name: 'One page', i: FileText, to: '/', about: 'Paste a link on Home' },
+              { name: 'One page', i: FileText, to: '/?do=page', about: 'Or a file from your computer' },
               { name: 'Many links', i: ListChecks, to: '/bulk', about: 'The same details from each' },
-              { name: 'A whole site', i: Layers, to: '/sites/map', about: 'See its pages first' },
-              { name: 'A brand', i: Palette, to: '/brands/new', about: 'Logo, colors and fonts' },
+              { name: 'A whole site', i: Layers, to: '/?do=site', about: 'See its pages first' },
+              { name: 'A brand', i: Palette, to: '/?do=brand', about: 'Logo, colors and fonts' },
             ]}
           >
             New
@@ -539,7 +547,7 @@ const Jobs = () => {
       title="No sites or lists yet"
       action={
         <>
-          <Btn kind="main" to="/sites/map">
+          <Btn kind="main" to="/?do=site">
             Read a whole site
           </Btn>
           <Btn kind="line" to="/bulk">
@@ -605,7 +613,7 @@ const Kits = () => {
       i={Palette}
       title="No brands yet"
       action={
-        <Btn kind="main" to="/brands/new">
+        <Btn kind="main" to="/?do=brand">
           Look up a brand
         </Btn>
       }
@@ -636,7 +644,7 @@ const Kits = () => {
         ))}
       </div>
       <div className="row" style={{ marginTop: 20 }}>
-        <Btn kind="line" i={Plus} to="/brands/new">
+        <Btn kind="line" i={Plus} to="/?do=brand">
           Look up a brand
         </Btn>
         {d.length > 1 && <Btn to={`/brands/compare?a=${d[0].id}&b=${d[1].id}`}>Compare two brands</Btn>}
@@ -763,6 +771,72 @@ export const Refused = ({ p, again }: { p: any; again: () => unknown }) => {
   );
 };
 
+/** Two versions of a contract or a price list: choose the other one and see every line that's different. */
+const CompareFile = ({ page, version, close }: { page: any; version: string; close: () => void }) => {
+  const { data: d } = useData('/pages?type=files');
+  const [b, set] = useState('');
+  const [busy, wait] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+  const l = (d?.pages ?? []).filter((x: any) => x.id !== page.id);
+  return (
+    <Dialog title="Compare with another file" close={close}>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const o = await get(`/pages/${b}`);
+          go(`/compare?a=${version}&b=${o.version.id}`);
+        }}
+      >
+        <p className="m" style={{ marginBottom: 14 }}>
+          We show every line that’s different from {page.title}.
+        </p>
+        <div className="row">
+          <span className="grow field">
+            <Pick
+              label="The other file"
+              value={b}
+              set={set}
+              list={[...(b ? [] : [{ id: '', name: 'Choose a file' }]), ...l.map((x: any) => ({ id: x.id, name: x.title }))]}
+            />
+          </span>
+          <Btn kind="line" i={Upload} busy={busy} onClick={() => file.current?.click()}>
+            Add a file
+          </Btn>
+        </div>
+        <input
+          ref={file}
+          type="file"
+          hidden
+          aria-label="Add a file"
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            const x = new FormData();
+            x.append('file', f);
+            wait(true);
+            try {
+              const r = await post('/files', x);
+              changed();
+              set(r.id);
+            } catch (y) {
+              say(troubleOf(y).title, 'bad');
+            } finally {
+              wait(false);
+              e.target.value = '';
+            }
+          }}
+        />
+        <div className="acts">
+          <Btn onClick={close}>Cancel</Btn>
+          <Btn kind="main" type="submit" disabled={!b}>
+            Compare
+          </Btn>
+        </div>
+      </form>
+    </Dialog>
+  );
+};
+
 export const Page = ({ id }: { id: string }) => {
   const q = useQuery();
   const v = q.get('v');
@@ -771,6 +845,7 @@ export const Page = ({ id }: { id: string }) => {
   const [on, mark] = useState<{ key: string; el?: string } | null>(null);
   const [col, setCol] = useState(false);
   const [more, setMore] = useState(false);
+  const [other, setOther] = useState(false);
   const [busy, wait] = useState(false);
   const me = useMe();
   const edit = me.user?.role !== 'viewer';
@@ -839,18 +914,15 @@ export const Page = ({ id }: { id: string }) => {
         list={[
           edit && { name: 'Add to a collection', i: FolderPlus, do: () => setCol(true) },
           x?.kind === 'product' && { name: 'Price history', i: LineChart, to: `/pages/${id}/prices` },
-          edit && x && !isFile && { name: 'Pick your own details', i: MousePointerClick, to: `/pages/${id}/pick` },
           x && !isFile && { name: 'Pictures of the page', i: Camera, to: `/pages/${id}/pictures` },
-          edit && !isFile && { name: 'Press buttons first', i: ListChecks, to: `/pages/${id}/steps`, about: 'For pages that hide things' },
-          x && !isFile && { name: 'Behind the page', i: Network, to: `/pages/${id}/behind`, about: 'What it loads while it opens' },
-          !file && {
-            name: 'Brand and design',
-            i: Palette,
-            to: d.kit ? `/brands/${d.kit}` : `/brands/new?url=${encodeURIComponent(`https://${p.host}`)}`,
-          },
-          d.versions > 1 && { name: `Earlier versions (${d.versions})`, i: History, to: `/pages/${id}/versions` },
-          isFile && { name: 'Compare with another file', i: History, to: `/files/compare?a=${id}` },
-          { name: 'How we read it', i: Receipt, to: `/pages/${id}/receipt` },
+          !file &&
+            (d.kit || edit) && {
+              name: 'Brand and colors',
+              i: Palette,
+              to: d.kit ? `/brands/${d.kit}` : `/?do=brand&text=${encodeURIComponent(p.host)}`,
+            },
+          isFile && { name: 'Compare with another file', i: Scale, do: () => setOther(true) },
+          { name: 'History', i: History, to: `/pages/${id}/history`, about: 'Earlier versions, and how we read it' },
           edit && {
             name: 'Delete',
             i: Trash2,
@@ -961,7 +1033,7 @@ export const Page = ({ id }: { id: string }) => {
           />
           <div className="in">
             {tab === 'code' ? (
-              <CodeTab url={p.url} plain={d.plain} kind={x.kind} />
+              <CodeTab id={id} url={p.url} plain={d.plain} />
             ) : tab === 'text' ? (
               <div className="blk">
                 <Reading text={x.text || 'There are no words on this page.'} />
@@ -1103,8 +1175,21 @@ export const Page = ({ id }: { id: string }) => {
                     )}
                   </div>
                 )}
+                {edit && !isFile && !v && (
+                  <div className="blk">
+                    <h2>Not what you need?</h2>
+                    <div className="row wrap" style={{ gap: 8 }}>
+                      <Btn small kind="line" i={MousePointerClick} to={`/pages/${id}/pick`}>
+                        Pick your own details
+                      </Btn>
+                      <Btn small kind="line" i={ListChecks} to={`/pages/${id}/steps`}>
+                        Press a button on the page first
+                      </Btn>
+                    </div>
+                  </div>
+                )}
                 {!!d.collections.length && (
-                  <div className="blk row wrap">
+                  <div className="blk row wrap" style={{ padding: '16px 18px' }}>
                     {d.collections.map((c: any) => (
                       <A key={c.id} to={`/collections/${c.id}`} className="chip">
                         <span className="sq" style={{ background: c.color, margin: 0 }} />
@@ -1119,6 +1204,7 @@ export const Page = ({ id }: { id: string }) => {
         </Card>
       </div>
       {col && <Collect pages={[id]} close={() => setCol(false)} />}
+      {other && <CompareFile page={p} version={d.version.id} close={() => setOther(false)} />}
     </Screen>
   );
 };

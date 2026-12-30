@@ -104,7 +104,7 @@ export const Collection = ({ id, ask }: { id: string; ask?: boolean }) => {
               </Empty>
             ) : (
               <>
-                <AskForm collection={id} big />
+                <AskForm collection={id} />
                 <p className="m" style={{ marginTop: 14 }}>
                   The answer only uses these {many(d.pages.length, 'page')}, and points at the one each part came from.
                 </p>

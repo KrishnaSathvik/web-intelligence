@@ -32,7 +32,7 @@ import {
   type Problem,
 } from '../lib.ts';
 import { A, Bar, Bit, Btn, Card, copy, Dot, Empty, Fav, Icon, Reading, say, Seg, Sorry, Tabs, Tile, useMe, Wait, Wrong } from '../ui.tsx';
-import { Mark, Screen, sideNow, typeOf } from '../shell.tsx';
+import { Mark, Screen, sideNow, typeOf, type Side } from '../shell.tsx';
 import { Frame } from '../frame.tsx';
 import { Details, Rows } from './page.tsx';
 
@@ -81,7 +81,7 @@ const Dots = () => {
 };
 
 const MODES = [
-  { id: 'page', name: 'One page', i: FileText, hint: 'Paste any web address', do: 'Read page', icon: Globe, cost: 1 },
+  { id: 'page', name: 'One page', i: FileText, hint: 'Paste any web address', do: 'Read page', icon: Globe, cost: '1 credit' },
   {
     id: 'site',
     name: 'Whole site',
@@ -89,10 +89,10 @@ const MODES = [
     hint: 'Paste a site’s address, like example.com',
     do: 'See its pages',
     icon: Layers,
-    cost: 1,
+    cost: '1 credit',
   },
-  { id: 'search', name: 'Search the web', i: Search, hint: 'What are you looking for?', do: 'Search', icon: Search, cost: 1 },
-  { id: 'ask', name: 'Ask a question', i: MessageCircle, hint: 'Ask anything', do: 'Ask', icon: MessageCircle, cost: 0 },
+  { id: 'search', name: 'Search the web', i: Search, hint: 'What are you looking for?', do: 'Search', icon: Search, cost: '1 credit' },
+  { id: 'ask', name: 'Ask a question', i: MessageCircle, hint: 'Ask anything', do: 'Ask', icon: MessageCircle, cost: 'Up to 8 credits' },
   {
     id: 'watch',
     name: 'Watch for changes',
@@ -100,14 +100,49 @@ const MODES = [
     hint: 'Paste the page you want to keep an eye on',
     do: 'Choose what to watch',
     icon: Bell,
-    cost: 0,
+    cost: '',
+  },
+  {
+    id: 'brand',
+    name: 'Brand and colors',
+    i: Palette,
+    hint: 'Paste a company’s website',
+    do: 'Look it up',
+    icon: Palette,
+    cost: 'Up to 3 credits',
   },
 ];
-export const AskBox = ({ start = 'page', first }: { start?: string; first?: string }) => {
+const DOING: Record<string, string> = {
+  page: 'Opening the page and working out what’s on it…',
+  search: 'Searching…',
+  ask: 'Getting started…',
+  brand: 'Reading the home page and a few others…',
+};
+/** Says what's missing before anyone types a question, not after. */
+const Before = ({ mode, side }: { mode: string; side: Side | null }) =>
+  mode === 'ask' && side && !side.ai ? (
+    <p className="m s">
+      You’ll get the closest parts of each page. To get a written answer,{' '}
+      <A to="/settings/services" className="link">
+        connect an AI model
+      </A>
+      .
+    </p>
+  ) : mode === 'search' && side && !side.search ? (
+    <p className="m s">
+      This looks in Wikipedia for now. To search the whole web,{' '}
+      <A to="/settings/services" className="link">
+        connect a search service
+      </A>
+      .
+    </p>
+  ) : null;
+export const AskBox = ({ start = 'page', first, text = '' }: { start?: string; first?: string; text?: string }) => {
   const [mode, set] = useState(start);
-  const [v, put] = useState(first ?? '');
+  const [v, put] = useState(first || text);
   const [busy, wait] = useState(false);
   const [bad, fail] = useState<Problem | null>(null);
+  const { data: side } = useData<Side>('/side');
   const m = MODES.find((x) => x.id === mode)!;
   const stop = useRef<AbortController | null>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -128,7 +163,6 @@ export const AskBox = ({ start = 'page', first }: { start?: string; first?: stri
       return go(`/bulk?urls=${encodeURIComponent(links.join('\n'))}`);
     if (mode === 'site') return go(`/sites/map?url=${encodeURIComponent(t)}`);
     if (mode === 'watch') return go(`/watching/new?url=${encodeURIComponent(t)}`);
-    if (mode === 'ask') return go(`/answers/new?q=${encodeURIComponent(t)}`);
     wait(true);
     stop.current = new AbortController();
     try {
@@ -137,6 +171,18 @@ export const AskBox = ({ start = 'page', first }: { start?: string; first?: stri
         const r = await post('/search', { query: t, source: s?.search ? 'web' : 'wikipedia' }, stop.current.signal);
         changed();
         go(`/searches/${r.id}`);
+      } else if (mode === 'ask') {
+        const r = await post(
+          '/answers',
+          { question: t, mode: 'quick', source: sideNow()?.search ? 'web' : 'wikipedia' },
+          stop.current.signal,
+        );
+        changed();
+        go(`/answers/${r.id}`);
+      } else if (mode === 'brand') {
+        const r = await post('/brands', { url: t }, stop.current.signal);
+        changed();
+        go(`/brands/${r.id}`);
       } else {
         const r = await post('/read', { url: t }, stop.current.signal);
         changed();
@@ -219,7 +265,7 @@ export const AskBox = ({ start = 'page', first }: { start?: string; first?: stri
             <Btn i={Upload} label="Read a file from your computer" onClick={() => file.current?.click()} />
           </>
         )}
-        <span className="m nw cost">{m.cost ? '1 credit' : ''}</span>
+        <span className="m nw cost">{m.cost}</span>
         {busy ? (
           <Btn kind="line" onClick={() => stop.current?.abort()}>
             <span className="row">
@@ -232,15 +278,11 @@ export const AskBox = ({ start = 'page', first }: { start?: string; first?: stri
           </Btn>
         )}
       </form>
-      {(bad || busy) && (
+      {bad || busy || (mode === 'ask' && side && !side.ai) || (mode === 'search' && side && !side.search) ? (
         <div className="more">
-          {bad ? (
-            <Wrong p={bad} />
-          ) : (
-            <p className="m s">{mode === 'search' ? 'Searching…' : 'Opening the page and working out what’s on it…'}</p>
-          )}
+          {bad ? <Wrong p={bad} /> : busy ? <p className="m s">{DOING[mode]}</p> : <Before mode={mode} side={side ?? null} />}
         </div>
-      )}
+      ) : null}
     </div>
   );
 };
@@ -289,7 +331,7 @@ export const Recent = ({ items }: { items: any[] }) => (
               <Bar share={x.share} />
               {x.note}
             </span>
-          ) : x.level ? (
+          ) : x.level && x.note ? (
             <Dot level={x.level}>
               <span className="cut">{x.note}</span>
             </Dot>
@@ -347,7 +389,12 @@ export const Home = () => {
             <div className="hero">
               <Dots />
               <h1>{none ? 'Paste a link to read your first page' : 'What do you need from the web?'}</h1>
-              <AskBox key={first} first={first} />
+              <AskBox
+                key={`${first} ${q.get('do')}`}
+                first={first}
+                start={MODES.some((m) => m.id === q.get('do')) ? q.get('do')! : 'page'}
+                text={q.get('text') ?? ''}
+              />
             </div>
           )}
           {!d ? (
@@ -356,7 +403,7 @@ export const Home = () => {
             <>
               <h2 className="sec">Or open a sample to see what you get</h2>
               <p className="m" style={{ marginBottom: 18 }}>
-                Samples are free.
+                Samples are free. They’re websites we made up.
               </p>
               <div className="samples">
                 {d.samples.map((s: any) => (
@@ -628,7 +675,7 @@ export const FindAll = () => {
                         <div>
                           <div className="b cut">{p.title}</div>
                           <div className="m cut">
-                            {p.host}, {p.inside}
+                            {p.url?.startsWith('file:') ? 'Your file' : p.host}, {p.inside}
                           </div>
                         </div>
                       </span>

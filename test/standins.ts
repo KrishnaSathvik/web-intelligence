@@ -38,7 +38,7 @@ const answer = (prompt: string) => {
   if (/cheapest|team of (ten|10)/i.test(q) && at('brightdesk')) {
     const price = /\$(\d+)/.exec(/Team[\s\S]{0,60}/.exec(at('brightdesk')!.text)?.[0] ?? '')?.[1] ?? '29';
     const quotes = [
-      ['brightdesk', /up to 20 people/i],
+      ['brightdesk', /20 people/i],
       ['tallyroom', /\$3/],
       ['fieldnest', /billed yearly/i],
       ['dailyharbor', /\$24 a month/],

@@ -102,19 +102,17 @@ const work = async (id: string, o: Ask, max: number) => {
       const hits = pages.findPassages(o.question, { collection: o.collection, count: 40 });
       const by = new Map<string, Row[]>();
       for (const h of hits) by.set(h.page_id, [...(by.get(h.page_id) ?? []), h]);
-      sources = [...by]
-        .slice(0, max)
-        .map(([pid, l], i) => ({
-          n: i + 1,
-          page_id: pid,
-          title: l[0].title,
-          url: l[0].url,
-          host: l[0].host,
-          icon: l[0].icon,
-          state: 'read',
-          date: new Date(l[0].read_at).toISOString().slice(0, 10),
-          bits: l.slice(0, 3).map((x) => ({ text: x.text.slice(0, 700), heading: x.heading, place: x.place })),
-        }));
+      sources = [...by].slice(0, max).map(([pid, l], i) => ({
+        n: i + 1,
+        page_id: pid,
+        title: l[0].title,
+        url: l[0].url,
+        host: l[0].host,
+        icon: l[0].icon,
+        state: 'read',
+        date: new Date(l[0].read_at).toISOString().slice(0, 10),
+        bits: l.slice(0, 3).map((x) => ({ text: x.text.slice(0, 700), heading: x.heading, place: x.place })),
+      }));
       end(sources.length ? `${sources.length} have something close` : 'Nothing close to this');
     } else {
       let qs = [o.question];

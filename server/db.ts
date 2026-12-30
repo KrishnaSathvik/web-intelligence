@@ -100,7 +100,7 @@ export const json = <T = any>(s: unknown, or: T): T => {
 };
 
 export const DEFAULTS = {
-  limitOn: true,
+  limitOn: false,
   limit: 1000,
   monthly: 0 /* 0 = the number in config */,
   savedCopyMinutes: 60,

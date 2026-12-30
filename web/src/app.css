@@ -195,6 +195,9 @@ img {
 }
 .row.wrap {
   flex-wrap: wrap;
+  max-width: none;
+  margin: 0;
+  padding: 0;
 }
 .grow {
   flex: 1;
@@ -995,6 +998,7 @@ img.fav {
 }
 .table .tr {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 16px;
   min-height: 54px;
@@ -1506,7 +1510,7 @@ mark {
   font-size: 15px;
   line-height: 22px;
 }
-.sample .m {
+.sample span.m {
   grid-column: 1 / -1;
 }
 .strip {
@@ -1544,6 +1548,9 @@ mark {
 }
 .pane > .top .m {
   flex-shrink: 1;
+}
+.pane > .top > span:last-child {
+  margin-right: 8px;
 }
 .pane > .in {
   flex: 1;
@@ -1634,6 +1641,31 @@ mark {
 .sheet figure.on .paper {
   outline: 2px solid var(--ring);
   outline-offset: 3px;
+}
+
+.news {
+  display: flex;
+  gap: 14px;
+  padding: 13px 18px;
+}
+.news:hover {
+  background: var(--side);
+}
+.news .grow {
+  min-width: 0;
+}
+.news .pic {
+  position: relative;
+  height: 28px;
+}
+.news .pic .dot {
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  border: 2px solid var(--pan);
 }
 
 /* answers */
@@ -2045,10 +2077,15 @@ mark {
     padding: 0 6px 0 16px;
     gap: 4px;
   }
-  .head .acts .btn:not(.main) > span:not(.spin) {
+  .head .acts .btn:has(> svg):not(.main) > span:not(.spin) {
     display: none;
   }
-  .head .acts .btn:not(.main) {
+  .line {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 10px;
+  }
+  .head .acts .btn:has(> svg):not(.main) {
     width: 40px;
     height: 40px;
     padding: 0;
@@ -2060,6 +2097,18 @@ mark {
   .crumb a + .ic,
   .crumb a {
     display: none;
+  }
+  .crumb .back {
+    margin: 0 -6px 0 -12px;
+  }
+  .crumb .back a {
+    display: inline-flex;
+    width: 40px;
+    height: 40px;
+  }
+  .crumb .back a .ic {
+    display: block;
+    color: var(--ink);
   }
   .crumb .here {
     font-size: 16px;

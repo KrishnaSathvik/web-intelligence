@@ -201,7 +201,7 @@ export const runFlow = async (id: string, o: { trial?: boolean; body?: Flow; by?
         const n = rows.length;
         if (last) rows = rows.filter((r) => !seen.has(key(r)));
         (l as any).seen = [...new Set([...now_, ...seen])].slice(0, 3000);
-        l.note = last ? `${rows.length} of ${n} are new` : `First run, so all ${n} are new`;
+        l.note = last ? `${rows.length} of ${n} ${rows.length === 1 ? 'is' : 'are'} new` : `First run, so all ${n} are new`;
       } else if (s.do === 'sum') {
         if (!rows.length) {
           l.note = 'Nothing to sum up';

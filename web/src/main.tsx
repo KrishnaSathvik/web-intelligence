@@ -7,18 +7,18 @@ import { Btn, Empty, MeContext, Notes, Sorry, Sure, type Me } from './ui.tsx';
 import { Screen, Shell } from './shell.tsx';
 import { FindAll, Home, Try } from './screens/home.tsx';
 import { Page, PageList } from './screens/page.tsx';
-import { Behind, HowRead, PickFields, Pictures, StepsScreen, Versions } from './screens/tools.tsx';
+import { Behind, PageHistory, PickFields, Pictures, StepsScreen } from './screens/tools.tsx';
 import { Bulk, Job, SiteMapScreen } from './screens/sites.tsx';
-import { Results, Searches } from './screens/search.tsx';
-import { Answer, Answers, AskNew } from './screens/answers.tsx';
-import { BrandCompare, BrandNew, BrandScreen } from './screens/brands.tsx';
-import { CompareScreen, FilesCompare, Prices, SameItem } from './screens/products.tsx';
+import { Results, SearchHome } from './screens/search.tsx';
+import { Answer } from './screens/answers.tsx';
+import { BrandCompare, BrandScreen } from './screens/brands.tsx';
+import { CompareScreen, Prices, SameItem } from './screens/products.tsx';
 import { ChangeScreen, Watching, WatchNew, WatchOne } from './screens/watching.tsx';
 import { FlowEdit, RunScreen } from './screens/automations.tsx';
 import { Collection } from './screens/collections.tsx';
-import { Alerts, Assistants, Docs, Keys, Requests, Services } from './screens/connect.tsx';
-import { Limits, Spending } from './screens/spending.tsx';
-import { General, Health, Hosting, People, Privacy } from './screens/settings.tsx';
+import { Alerts, Assistants, Docs, Keys, Services } from './screens/connect.tsx';
+import { Spending } from './screens/spending.tsx';
+import { General, Health, People, Privacy } from './screens/settings.tsx';
 import { Join, Setup, SignIn } from './screens/gate.tsx';
 import { Help } from './screens/help.tsx';
 
@@ -31,25 +31,21 @@ const ROUTES: [string, (p: Record<string, string>) => ReactNode][] = [
   ['/pages/:id/pictures', (p) => <Pictures id={p.id} />],
   ['/pages/:id/steps', (p) => <StepsScreen id={p.id} />],
   ['/pages/:id/behind', (p) => <Behind id={p.id} />],
-  ['/pages/:id/receipt', (p) => <HowRead id={p.id} />],
-  ['/pages/:id/versions', (p) => <Versions id={p.id} />],
+  ['/pages/:id/history', (p) => <PageHistory id={p.id} />],
   ['/pages/:id/prices', (p) => <Prices id={p.id} />],
   ['/compare', () => <CompareScreen />],
   ['/compare/products', () => <SameItem />],
-  ['/files/compare', () => <FilesCompare />],
   ['/sites/map', () => <SiteMapScreen />],
   ['/bulk', () => <Bulk />],
   ['/jobs/:id', (p) => <Job key={p.id} id={p.id} />],
-  ['/searches', () => <Searches />],
+  ['/search', () => <SearchHome />],
   ['/searches/:id', (p) => <Results id={p.id} />],
-  ['/answers', () => <Answers />],
-  ['/answers/new', () => <AskNew />],
   ['/answers/:id', (p) => <Answer id={p.id} />],
-  ['/brands/new', () => <BrandNew />],
   ['/brands/compare', () => <BrandCompare />],
   ['/brands/:id', (p) => <BrandScreen id={p.id} />],
   ['/brands/:id/:tab', (p) => <BrandScreen id={p.id} tab={p.tab} />],
   ['/watching', () => <Watching />],
+  ['/watching/alerts', () => <Alerts />],
   ['/watching/new', () => <WatchNew />],
   ['/watching/changes/:id', (p) => <ChangeScreen key={p.id} id={p.id} />],
   ['/watching/:id', (p) => <WatchOne key={p.id} id={p.id} />],
@@ -60,16 +56,12 @@ const ROUTES: [string, (p: Record<string, string>) => ReactNode][] = [
   ['/collections/:id/ask', (p) => <Collection key={p.id} id={p.id} ask />],
   ['/connect', () => <Assistants />],
   ['/connect/keys', () => <Keys />],
-  ['/connect/services', () => <Services />],
-  ['/connect/alerts', () => <Alerts />],
-  ['/connect/requests', () => <Requests />],
+  ['/settings/services', () => <Services />],
   ['/connect/docs', () => <Docs />],
   ['/spending', () => <Spending />],
-  ['/spending/limits', () => <Limits />],
   ['/settings', () => <General />],
   ['/settings/people', () => <People />],
   ['/settings/privacy', () => <Privacy />],
-  ['/settings/hosting', () => <Hosting />],
   ['/settings/health', () => <Health />],
   ['/help', () => <Help />],
 ];

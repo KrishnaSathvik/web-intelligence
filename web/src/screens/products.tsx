@@ -195,7 +195,12 @@ export const SameItem = () => {
   const price = (d: any) => v(d, 'price')?.data as any;
   const priced = l.filter(price);
   const same = new Set(priced.map((d) => price(d).currency)).size === 1;
-  const best = same && priced.length > 1 ? priced.reduce((a, b) => (price(b).amount < price(a).amount ? b : a)) : null;
+  // A low price is no use when it's sold out, so name the cheapest one they can buy.
+  const out = (d: any) => /^no\b|sold out|out of stock/i.test(String(v(d, 'in_stock')?.value ?? v(d, 'stock')?.value ?? ''));
+  const low = (x: any[]) => x.reduce((a, b) => (price(b).amount < price(a).amount ? b : a));
+  const have = priced.filter((d) => !out(d));
+  const best = same && priced.length > 1 && have.length ? low(have) : null;
+  const gone = best && low(priced) !== best ? low(priced) : null;
   const keys = useMemo(() => {
     const m = new Map<string, string>();
     for (const d of l)
@@ -228,7 +233,11 @@ export const SameItem = () => {
             {best && (
               <p className="lead" style={{ marginBottom: 18 }}>
                 <b className="b">{best.page.host}</b> is cheapest at <b className="b">{v(best, 'price').value}</b>
-                {priced.length > 1 && (
+                {gone ? (
+                  <span className="m">
+                    . {gone.page.host} asks {v(gone, 'price').value}, but it’s sold out there
+                  </span>
+                ) : (
                   <span className="m">
                     , {money(Math.max(...priced.map((d) => price(d).amount)) - price(best).amount, price(best).currency)} less than the most
                     expensive
@@ -341,10 +350,12 @@ export const DiffList = ({ list }: { list: any[] }) => (
     {list.map((c, i) => (
       <div key={i}>
         <span>
-          <span className="b">{c.label}</span>
-          <span className="m s" style={{ display: 'block' }}>
-            {KIND[c.kind]}
-          </span>
+          <span className="b">{c.label === 'Text' ? 'Wording' : c.label}</span>
+          {['added', 'removed'].includes(c.kind) && (
+            <span className="m s" style={{ display: 'block' }}>
+              {KIND[c.kind]}
+            </span>
+          )}
         </span>
         {c.before && c.after ? (
           <>
@@ -430,96 +441,6 @@ export const CompareScreen = () => {
             <DiffList list={d.changes} />
           </Card>
         )}
-      </div>
-    </Screen>
-  );
-};
-export const FilesCompare = () => {
-  const q = useQuery();
-  const { data: d } = useData('/pages?type=files');
-  const [a, setA] = useState(q.get('a') ?? '');
-  const [b, setB] = useState('');
-  const file = useRef<HTMLInputElement>(null);
-  const [side, to] = useState<'a' | 'b'>('a');
-  const l = d?.pages ?? [];
-  const list = (x: string) => [...(x ? [] : [{ id: '', name: 'Choose a file' }]), ...l.map((p: any) => ({ id: p.id, name: p.title }))];
-  return (
-    <Screen
-      path={[
-        ['Pages', '/pages'],
-        ['Files', '/pages?type=files'],
-      ]}
-      title="Compare two files"
-      acts={
-        <Btn
-          kind="main"
-          disabled={!a || !b || a === b}
-          onClick={async () => {
-            const v = (i: string) =>
-              fetch(`/api/pages/${i}`)
-                .then((r) => r.json())
-                .then((x) => x.version.id);
-            go(`/compare?a=${await v(a)}&b=${await v(b)}`);
-          }}
-        >
-          Compare
-        </Btn>
-      }
-    >
-      <div className="wrap read">
-        <h2 className="title" style={{ margin: '12px 0 6px' }}>
-          Which two files?
-        </h2>
-        <p className="m" style={{ marginBottom: 20 }}>
-          Good for two versions of a contract, a price list or a report. We show every line that’s different.
-        </p>
-        {!d ? (
-          <Wait />
-        ) : (
-          (['a', 'b'] as const).map((k) => (
-            <div key={k} className="row" style={{ marginBottom: 12 }}>
-              <span className="grow">
-                <Pick
-                  label={k === 'a' ? 'First file' : 'Second file'}
-                  value={k === 'a' ? a : b}
-                  set={k === 'a' ? setA : setB}
-                  list={list(k === 'a' ? a : b)}
-                />
-              </span>
-              <Btn
-                kind="line"
-                i={Upload}
-                onClick={() => {
-                  to(k);
-                  file.current?.click();
-                }}
-              >
-                Add a file
-              </Btn>
-            </div>
-          ))
-        )}
-        <input
-          ref={file}
-          type="file"
-          hidden
-          aria-label="Add a file"
-          onChange={async (e) => {
-            const f = e.target.files?.[0];
-            if (!f) return;
-            const x = new FormData();
-            x.append('file', f);
-            try {
-              const r = await post('/files', x);
-              changed();
-              (side === 'a' ? setA : setB)(r.id);
-            } catch (y) {
-              say(troubleOf(y).title, 'bad');
-            } finally {
-              e.target.value = '';
-            }
-          }}
-        />
       </div>
     </Screen>
   );

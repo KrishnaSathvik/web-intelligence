@@ -37,11 +37,11 @@ You need it for pictures of pages, pressing buttons, and looking at the data beh
 
 ## What needs a key of your own
 
-Add these under **Connect apps**, then **Your services**. Keys are encrypted on your computer.
+Add AI and search keys under **Settings**, then **AI and search**, and alerts under **Watching**, then **Where we tell you**. Keys are encrypted on your computer.
 
 | What | Where the key comes from |
 | --- | --- |
-| Written answers, summaries, details that rules can't find | Claude, OpenAI, a model on your computer (Ollama, LM Studio), or any service that works like OpenAI's |
+| Written answers, summaries, details the app can't find by itself | Claude, OpenAI, a model on your computer (Ollama, LM Studio), or any service that works like OpenAI's |
 | Searching the whole web | Brave Search, Tavily, or your own SearXNG |
 | Alerts outside the app | Slack, Discord, Telegram, your own mail server, or any address of yours |
 
@@ -57,12 +57,26 @@ The same key works for the web API at `/v1`. The guide in the app has examples y
 
 ## Put it on a server
 
-```sh
-cp .env.example .env   # set PUBLIC_URL and SETUP_CODE
-docker compose up -d
-```
+Do this when you want to open the app from anywhere, share it with others, or keep watching pages while your computer is off. You need a server with Docker. 2 GB of memory is enough, or 4 GB if you take many pictures of pages.
 
-It listens on port 4310 on that machine only, so put a web server with https in front of it. The first person to open it needs the setup code, and becomes the owner.
+1. In the folder with the app, set your address and a setup code, then start it. The browser is already inside.
+
+   ```sh
+   cp .env.example .env   # set PUBLIC_URL and SETUP_CODE in it
+   docker compose up -d
+   ```
+
+2. It listens on port 4310 on that machine only, so put a web server with https in front of it. With Caddy it's this:
+
+   ```
+   read.example.com {
+     reverse_proxy localhost:4310
+   }
+   ```
+
+3. Open the address. It asks for the setup code, a name and a password, and makes you the owner. Until then nobody can use it. After that you can invite people under **Settings**, then **People**.
+
+Everything lives in a Docker volume called `data`. A backup is made every day and the last 7 are kept; download one from **Settings**, then **Health**, now and then. To update, run `git pull`, then `docker compose up -d --build`. To send every request through your company's proxy, set `OUTBOUND_PROXY`.
 
 ## How it treats websites
 

@@ -109,16 +109,22 @@ export const DayBars = ({ days, today, month }: { days: number[]; today: number;
     h = 220,
     L = 36,
     B = 26,
-    T = 14;
+    T = 24;
   const max = Math.max(4, ...days);
   const t = steps(max, 3);
   const top = t.at(-1)!;
   const sl = (w - L) / days.length;
   const y = (v: number) => T + (1 - v / top) * (h - T - B);
   const i = on ?? today - 1;
-  const label = (d: number) => date(new Date(new Date(month).getFullYear(), new Date(month).getMonth(), d).getTime());
+  const x0 = (k: number) => L + k * sl + sl / 2 > w * 0.68;
+  // The month starts by the server's clock, which can be hours away from this one's.
+  const mid = new Date(month + 10 * 86_400_000);
+  const label = (d: number) => date(new Date(mid.getFullYear(), mid.getMonth(), d).getTime());
+  // Keep the words above the tallest bar they would cross.
+  const near = days.slice(Math.max(0, i - (x0(i) ? 7 : 0)), i + (x0(i) ? 1 : 8));
+  const up = Math.max(...near, 0);
   const x = L + i * sl + sl / 2;
-  const right = x > w * 0.68;
+  const right = x0(i);
   return (
     <svg
       className="chart"
@@ -166,12 +172,7 @@ export const DayBars = ({ days, today, month }: { days: number[]; today: number;
         Today
       </text>
       {(days[i] > 0 || on !== null) && (
-        <text
-          className="strong"
-          x={x + (right ? -sl * 0.6 : sl * 0.6)}
-          y={Math.max(T + 10, y(days[i]) + 10)}
-          textAnchor={right ? 'end' : 'start'}
-        >
+        <text className="strong" x={x + (right ? sl * 0.3 : -sl * 0.3)} y={y(up) - 8} textAnchor={right ? 'end' : 'start'}>
           {num(days[i])} {days[i] === 1 ? 'credit' : 'credits'} {i === today - 1 ? 'today' : `on ${label(i + 1)}`}
         </text>
       )}
